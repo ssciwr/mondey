@@ -335,6 +335,7 @@ class MilestoneAnswerSession(SQLModel, table=True):
             "server_default": func.now(),
         },
     )
+    completed_at: datetime.datetime | None = None
     expired: bool
     completed: bool
     included_in_statistics: bool
@@ -352,6 +353,7 @@ class MilestoneAnswerSessionPublic(SQLModel):
     id: int
     child_id: int
     created_at: datetime.datetime
+    completed_at: datetime.datetime | None = None
     answers: dict[int, MilestoneAnswerPublic]
 
 

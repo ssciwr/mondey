@@ -30,3 +30,4 @@ class ChildSummaryPublic(ChildPublic):
     active_answer_session: bool
     session_progress: float
     session_remaining_seconds: float
+    session_duration_seconds: int

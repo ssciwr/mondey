@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC
 from datetime import datetime
 from typing import Annotated
 
@@ -14,6 +15,7 @@ from sqlalchemy import delete as sqlalchemy_delete
 from sqlmodel import col
 from sqlmodel import delete
 from sqlmodel import select
+from sqlmodel import update
 
 from ..dependencies import CurrentActiveUserDep
 from ..dependencies import SessionDep
@@ -38,6 +40,7 @@ from ..models.users import AccountDeletion
 from ..models.users import UserRead
 from ..models.users import UserUpdate
 from ..models.utils import DeleteResponse
+from ..settings import app_settings
 from ..users import UserManager
 from ..users import fastapi_users
 from ..users import get_user_manager
@@ -109,6 +112,9 @@ def create_router() -> APIRouter:
     @router.get("/children/", response_model=list[ChildSummaryPublic])
     def get_children(session: SessionDep, current_active_user: CurrentActiveUserDep):
         child_summaries: list[ChildSummaryPublic] = []
+        session_duration_seconds = int(
+            app_settings.milestone_answer_session_duration.total_seconds()
+        )
         children = session.exec(
             select(Child).where(col(Child.user_id) == current_active_user.id)
         ).all()
@@ -122,6 +128,7 @@ def create_router() -> APIRouter:
                     "active_answer_session": False,
                     "session_progress": 0,
                     "session_remaining_seconds": 0,
+                    "session_duration_seconds": session_duration_seconds,
                 },
             )
             if milestone_answer_session is not None:
@@ -286,9 +293,14 @@ def create_router() -> APIRouter:
         session.commit()
         session.refresh(milestone_answer_session)
         if all(a.answer >= 0 for a in milestone_answer_session.answers.values()):
-            milestone_answer_session.expired = True
-            milestone_answer_session.completed = True
-            session.add(milestone_answer_session)
+            session.exec(
+                update(MilestoneAnswerSession)
+                .where(
+                    col(MilestoneAnswerSession.id) == milestone_answer_session_id,
+                    ~col(MilestoneAnswerSession.completed),
+                )
+                .values(expired=True, completed=True, completed_at=datetime.now(UTC))
+            )
             session.commit()
             session.refresh(milestone_answer_session)
         return MilestoneAnswerResponse(

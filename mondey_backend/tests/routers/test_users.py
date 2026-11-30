@@ -12,6 +12,7 @@ from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.milestones import SuspiciousState
 from mondey_backend.models.questions import ChildAnswer
+from mondey_backend.settings import app_settings
 
 
 def _is_approx_now(iso_date_string: str, delta=datetime.timedelta(hours=1)) -> bool:
@@ -37,9 +38,17 @@ def test_get_child_fail(
     assert response.status_code == 404
 
 
+@pytest.mark.parametrize("duration_days", [14, 7])
 def test_get_children_of_user(
-    user_client: TestClient, children: list[dict[str, str | bool | int]]
+    user_client: TestClient,
+    children: list[dict[str, str | bool | int]],
+    monkeypatch: pytest.MonkeyPatch,
+    duration_days: int,
 ):
+    monkeypatch.setattr(
+        app_settings, "MILESTONE_ANSWER_SESSION_DURATION_DAYS", duration_days
+    )
+    duration_seconds = datetime.timedelta(days=duration_days).total_seconds()
     response = user_client.get("/users/children/")
     assert response.status_code == 200
     assert len(response.json()) == 2
@@ -48,7 +57,8 @@ def test_get_children_of_user(
             assert response_child[key] == value
         # both children have no active session
         # (child 1 answered all the milestones in their only session so it is completed, child 2 has no sessions at all)
-        assert response.json()[0]["active_answer_session"] is False
+        assert response_child["active_answer_session"] is False
+        assert response_child["session_duration_seconds"] == duration_seconds
 
     # create a new session for both children
     for child_id in [1, 2]:
@@ -63,13 +73,12 @@ def test_get_children_of_user(
     for child, response_child in zip(children, response.json(), strict=False):
         for key, value in child.items():
             assert response_child[key] == value
-        # both children now have an active session with zero progress and approx 14 days remaining
-        assert response.json()[0]["active_answer_session"] is True
-        assert response.json()[0]["session_progress"] == pytest.approx(0.0)
-        seconds_in_a_day = 60 * 60 * 24
-        assert response.json()[0][
-            "session_remaining_seconds"
-        ] / seconds_in_a_day == pytest.approx(14)
+        assert response_child["active_answer_session"] is True
+        assert response_child["session_progress"] == pytest.approx(0.0)
+        assert response_child["session_duration_seconds"] == duration_seconds
+        assert response_child["session_remaining_seconds"] == pytest.approx(
+            duration_seconds, abs=5
+        )
 
 
 def test_get_children_no_children(research_client: TestClient):
@@ -395,6 +404,7 @@ def test_update_milestone_answer_no_current_answer_session(
 ):
     current_answer_session = user_client.get("/users/milestone-answers/2").json()
     assert current_answer_session["child_id"] == 2
+    assert current_answer_session["completed_at"] is None
     # a new answer session is created with id 100 (id 99 is the last one in the db)
     assert current_answer_session["id"] == 100
     # child 2 is 20 months old, so relevant milestones are
@@ -450,6 +460,9 @@ def test_update_milestone_answer_no_current_answer_session(
     assert response.status_code == 200
     assert response.json()["answer"] == new_answer_3
     assert response.json()["session_completed"] is True
+    completed_sessions = user_client.get("/users/milestone-answers-sessions/2")
+    assert completed_sessions.status_code == 200
+    assert _is_approx_now(completed_sessions.json()["100"]["completed_at"])
     # modify milestone 3 relevant ages so that it is no longer relevant for a 20 month old child
     milestone3 = session.get(Milestone, 3)
     assert milestone3 is not None

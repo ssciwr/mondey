@@ -26,6 +26,7 @@ from mondey_backend.models.questions import UserAnswer
 from mondey_backend.models.questions import UserQuestion
 from mondey_backend.models.users import User
 from mondey_backend.models.users import UserCreate
+from mondey_backend.settings import app_settings
 from mondey_backend.timezones import german_time_to_utc
 
 from ...logging import logger
@@ -652,15 +653,18 @@ class ImportManager:
                 logger.info(f"Created child with ID: {child.id}")
 
                 # Create milestone answer session
+                created_at = german_time_to_utc(
+                    datetime.strptime(row["STARTED"], "%Y-%m-%d %H:%M:%S")
+                )
                 answer_session = MilestoneAnswerSession(
                     child_id=child.id,
                     user_id=parent_id,
                     expired=True,
                     included_in_statistics=False,
                     completed=True,
-                    created_at=german_time_to_utc(
-                        datetime.strptime(row["STARTED"], "%Y-%m-%d %H:%M:%S")
-                    ),
+                    created_at=created_at,
+                    completed_at=created_at
+                    + app_settings.milestone_answer_session_duration,
                     suspicious_state=SuspiciousState.not_suspicious,
                 )
                 self.data_manager.session.add(answer_session)

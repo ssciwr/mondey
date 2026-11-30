@@ -35,6 +35,7 @@ import {
 	type MilestoneGroupPublic,
 	type MilestonePublic,
 	type ValidationError,
+	getChildren,
 	getCompletedMilestoneAnswerSessions,
 	getDetailedFeedbackForAnswersession,
 	getMilestonegroupsForSession,
@@ -46,6 +47,7 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
+import { translationIds } from "#lib/translations.ts";
 import {
 	answerSessionIdsNewestFirst,
 	isCurrentAnswerSession,
@@ -62,6 +64,7 @@ let milestoneGroups = $state(
 let detailed = $state({}) as Record<number, any>; // detailed feedback for each milestone
 let summary = $state({}) as Record<number, any>; // summary feedback for each milestonegroup
 let answerSessions = $state({}) as Record<number, MilestoneAnswerSessionPublic>;
+let reviewDeadline = $state<Date>();
 let adminSettings = $state({
 	hide_milestone_feedback: false,
 	hide_milestone_group_feedback: false,
@@ -117,22 +120,21 @@ let numShownAnswersessions = $derived.by(() => {
 
 // if the latest answer session is too old to count as current, an extra
 // "current" tab without feedback is shown in front of the answer sessions
-let latestSessionIsCurrent = $derived.by(() => {
-	const latest = answerSessionIdsNewestFirst(answerSessions)[0];
-	return (
-		latest !== undefined &&
-		isCurrentAnswerSession(answerSessions[latest].created_at)
-	);
-});
+const sessionIds = $derived(answerSessionIdsNewestFirst(answerSessions));
+const latestSession = $derived(answerSessions[sessionIds[0]]);
+const latestSessionIsCurrent = $derived(
+	latestSession !== undefined &&
+		isCurrentAnswerSession(latestSession.created_at),
+);
 
 let relevant_sessionkeys = $derived.by(() => {
 	const upper_limit = Math.min(
 		latestSessionIsCurrent
 			? numShownAnswersessions
 			: Math.max(1, numShownAnswersessions - 1),
-		Object.keys(answerSessions).length,
+		sessionIds.length,
 	);
-	return answerSessionIdsNewestFirst(answerSessions).slice(0, upper_limit);
+	return sessionIds.slice(0, upper_limit);
 }); // record the keys of the answersessions that are currently displayed
 
 // other helper state variables
@@ -240,9 +242,50 @@ async function loadAnswersessions(): Promise<void> {
 		return;
 	}
 	answerSessions = responseAnswerSessions.data;
-	if (Object.keys(answerSessions).length > 0) {
-		await loadData(relevant_sessionkeys[0]);
+	if (latestSession) {
+		await Promise.all([
+			loadData(latestSession.id),
+			latestSessionIsCurrent ? undefined : loadReviewDeadline(currentChild.id),
+		]);
 	}
+}
+
+async function loadReviewDeadline(childId: number): Promise<void> {
+	const { data } = await getChildren();
+	const child = data?.find((entry) => entry.id === childId);
+	if (!child) {
+		return;
+	}
+	const remainingSeconds =
+		child.active_answer_session && child.session_remaining_seconds > 0
+			? child.session_remaining_seconds
+			: child.session_duration_seconds;
+	if (remainingSeconds > 0) {
+		reviewDeadline = new Date(Date.now() + remainingSeconds * 1000);
+	}
+}
+
+function outdatedFeedbackText(
+	session: MilestoneAnswerSessionPublic,
+	deadline: Date | undefined,
+): string {
+	if (!deadline || !session.completed_at) {
+		return (
+			i18n.tr.milestone.noCurrentFeedback ||
+			translationIds.milestone.noCurrentFeedback
+		);
+	}
+	const dateFormat = new Intl.DateTimeFormat(i18n.locale, {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	});
+	const text =
+		i18n.tr.milestone.noCurrentFeedbackWithDates ||
+		translationIds.milestone.noCurrentFeedbackWithDates;
+	return text
+		.replace("{updatedDate}", dateFormat.format(new Date(session.completed_at)))
+		.replace("{deadline}", dateFormat.format(deadline));
 }
 
 /**
@@ -712,7 +755,7 @@ async function printReport(): Promise<void> {
     <Tabs tabStyle="full" class="justify-center flex rounded-lg divide-x rtl:divide-x-reverse divide-gray-200 shadow-xs dark:divide-gray-700">
         <div class="flex flex-col md:flex-row justify-between text-sm md:text-base ">
             {#if !latestSessionIsCurrent}
-                {@render noCurrentFeedback(relevant_sessionkeys.length === 0 ? i18n.tr.milestone.noFeedback : i18n.tr.milestone.noCurrentFeedback)}
+                {@render noCurrentFeedback(latestSession ? outdatedFeedbackText(latestSession, reviewDeadline) : i18n.tr.milestone.noFeedback)}
             {/if}
             {#each relevant_sessionkeys as aid}
                 <TabItem                          activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"

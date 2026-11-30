@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
+from pydantic import PositiveInt
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 from pydantic_settings import SettingsConfigDict
@@ -37,10 +40,15 @@ class AppSettings(BaseSettings):
     # who doesn't read their email straight away can still use it.
     VERIFICATION_TOKEN_LIFETIME_SECONDS: int = 24 * 3600
     MILESTONE_MIN_ANSWERS_FOR_CURVE_FIT: int = 100
+    MILESTONE_ANSWER_SESSION_DURATION_DAYS: PositiveInt = 14
     SESSION_IDLE_TIMEOUT_SECONDS: int = 3600
     SESSION_ABSOLUTE_TIMEOUT_SECONDS: int = 8 * 3600
     SESSION_TOUCH_INTERVAL_SECONDS: int = 300
     SESSION_WARNING_SECONDS: int = 300
+
+    @property
+    def milestone_answer_session_duration(self) -> timedelta:
+        return timedelta(days=self.MILESTONE_ANSWER_SESSION_DURATION_DAYS)
 
     @model_validator(mode="after")
     def validate_secret(self):

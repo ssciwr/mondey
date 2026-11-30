@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 import pandas as pd
@@ -27,6 +28,7 @@ async def test_import_milestones_links_persisted_ids(session, user_session):
     ).one()
     assert child.id is not None
     assert answer_session.child_id == child.id
+    assert answer_session.completed_at == answer_session.created_at + timedelta(days=14)
     assert answer_session.answers[1].milestone_group_id == 1
     assert answer_session.answers[1].answer == 3
 

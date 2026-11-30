@@ -17,6 +17,7 @@ vi.hoisted(() => {
 
 const mocks = vi.hoisted(() => ({
 	getAdminSettings: vi.fn(),
+	getChildren: vi.fn(),
 	getCompletedMilestoneAnswerSessions: vi.fn(),
 	getDetailedFeedbackForAnswersession: vi.fn(),
 	getMilestonegroupsForSession: vi.fn(),
@@ -46,7 +47,7 @@ const sessions = {
 	1: { id: 1, created_at: new Date().toISOString() },
 };
 
-describe("printing feedback reports", () => {
+describe("the feedback page", () => {
 	const printWindow = {
 		document: { write: vi.fn(), close: vi.fn() },
 		print: vi.fn(),
@@ -66,6 +67,16 @@ describe("printing feedback reports", () => {
 		});
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
 			data: sessions,
+		});
+		mocks.getChildren.mockResolvedValue({
+			data: [
+				{
+					id: 1,
+					active_answer_session: false,
+					session_remaining_seconds: 0,
+					session_duration_seconds: 7 * 24 * 60 * 60,
+				},
+			],
 		});
 		mocks.getMilestonegroupsForSession.mockResolvedValue({
 			data: {
@@ -88,6 +99,7 @@ describe("printing feedback reports", () => {
 	afterEach(() => {
 		cleanup();
 		vi.restoreAllMocks();
+		vi.useRealTimers();
 	});
 
 	async function printReport() {
@@ -118,6 +130,56 @@ describe("printing feedback reports", () => {
 		expect(
 			screen.queryByRole("button", { name: tr.milestone.printReport }),
 		).toBeNull();
+	});
+
+	it("shows the most recent completion date and the deadline for the ongoing round", async () => {
+		vi.setSystemTime(new Date(2025, 2, 12, 12));
+		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
+			data: {
+				1: {
+					id: 1,
+					created_at: new Date(2025, 1, 8, 12).toISOString(),
+					completed_at: new Date(2025, 1, 11, 12).toISOString(),
+				},
+			},
+		});
+		mocks.getChildren.mockResolvedValue({
+			data: [
+				{
+					id: 2,
+					active_answer_session: true,
+					session_remaining_seconds: 86400,
+					session_duration_seconds: 7 * 24 * 60 * 60,
+				},
+				{
+					id: 1,
+					active_answer_session: true,
+					session_remaining_seconds: 172800,
+					session_duration_seconds: 7 * 24 * 60 * 60,
+				},
+			],
+		});
+		render(FeedbackPage);
+		await screen.findByText(
+			"Die Daten wurden zuletzt am 11.02.2025 aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum 14.03.2025 alle Meilensteine erneut.",
+		);
+	});
+
+	it("uses the backfilled completion date and the configured duration for a new round", async () => {
+		vi.setSystemTime(new Date(2025, 2, 12, 12));
+		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
+			data: {
+				1: {
+					id: 1,
+					created_at: new Date(2025, 1, 8, 12).toISOString(),
+					completed_at: new Date(2025, 1, 22, 12).toISOString(),
+				},
+			},
+		});
+		render(FeedbackPage);
+		await screen.findByText(
+			"Die Daten wurden zuletzt am 22.02.2025 aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum 19.03.2025 alle Meilensteine erneut.",
+		);
 	});
 
 	it("prints group summaries when detailed feedback is disabled", async () => {
