@@ -27,18 +27,13 @@ test("/userLand/children - The gallery of children includes feedback with the re
 
 	await page.locator('button:has-text("Feedback zur Entwicklung")').click();
 
+	const feedback = page.getByRole("tabpanel");
+	await expect(feedback.getByText("Textlesen", { exact: true })).toBeVisible();
 	await expect(
-		page.locator('span:has-text("Textlesen")').first(),
-	).toBeAttached();
-	await expect(
-		page.locator('span:has-text("Tanzfähigkeiten")').first(),
-	).toBeAttached();
+		feedback.getByText("Tanzfähigkeiten", { exact: true }),
+	).toBeVisible();
 
 	await expect(
-		page.locator('span:has-text("Tanzfähigkeiten")').last(),
-	).toBeAttached();
-
-	await expect(
-		page.getByText("Noch nicht genügend Daten für Feedback"),
+		feedback.getByText("Noch nicht genügend Daten für Feedback"),
 	).toBeVisible();
 });
