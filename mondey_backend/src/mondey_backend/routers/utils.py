@@ -196,10 +196,9 @@ def delete_texts_for_language(session: SessionDep, lang_id: str):
 def session_remaining_seconds(
     milestone_answer_session: MilestoneAnswerSession,
 ) -> float:
-    session_lifetime_days = 14
     return (
         milestone_answer_session.created_at
-        + datetime.timedelta(days=session_lifetime_days)
+        + app_settings.milestone_answer_session_duration
         - datetime.datetime.now(datetime.UTC)
     ).total_seconds()
 

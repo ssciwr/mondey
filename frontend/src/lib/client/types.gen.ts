@@ -512,6 +512,10 @@ export type ChildSummaryPublic = {
      * Session Remaining Seconds
      */
     session_remaining_seconds: number;
+    /**
+     * Session Duration Seconds
+     */
+    session_duration_seconds: number;
 };
 
 /**
@@ -914,6 +918,10 @@ export type MilestoneAnswerSession = {
      */
     created_at?: string;
     /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
      * Expired
      */
     expired: boolean;
@@ -969,6 +977,10 @@ export type MilestoneAnswerSessionPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
     /**
      * Answers
      */

@@ -34,6 +34,7 @@ Settings with defaults that are usually fine, but which can be overridden:
 | `PRIVATE_FILES_PATH` | `./private` | files that are not publicly served (children's images, data imports) |
 | `POSTGRES_DATA_PATH_MONDEY` / `POSTGRES_DATA_PATH_USER` | `./db/mondey`, `./db/users` | postgres data directories |
 | `POSTGRES_DATA_PATH_MONDEY_BACKUPS` / `POSTGRES_DATA_PATH_USER_BACKUPS` | `./db_backups/mondey`, `./db_backups/users` | database backup directories |
+| `MILESTONE_ANSWER_SESSION_DURATION_DAYS` | 14 | number of days an observation round stays open after it starts |
 | `SESSION_IDLE_TIMEOUT_SECONDS` | 3600 | how long a session survives without activity |
 | `SESSION_ABSOLUTE_TIMEOUT_SECONDS` | 28800 | maximum session lifetime regardless of activity |
 | `SESSION_WARNING_SECONDS` | 300 | how long before a session expires the user is warned |

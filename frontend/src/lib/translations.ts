@@ -65,6 +65,8 @@ export const translationIds = {
 		current: "Aktuell",
 		noCurrentFeedback:
 			"Keine aktuellen Daten: Die letzte abgeschlossene Beobachtungsrunde wurde vor mehr als drei Wochen begonnen. Bewerten Sie die Meilensteine erneut, um aktuelles Feedback zu erhalten.",
+		noCurrentFeedbackWithDates:
+			"Die Daten wurden zuletzt am {updatedDate} aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum {deadline} alle Meilensteine erneut.",
 		toTheMilestone: "Zum Meilenstein",
 		older: "Weiter zurück",
 		newer: "Weiter vor",
