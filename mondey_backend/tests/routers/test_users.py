@@ -74,7 +74,7 @@ def test_get_children_of_user(
         for key, value in child.items():
             assert response_child[key] == value
         assert response_child["active_answer_session"] is True
-        assert response_child["session_progress"] == pytest.approx(0.0)
+        assert response_child["session_progress"] == (1.0 if child["id"] == 1 else 0.0)
         assert response_child["session_duration_seconds"] == duration_seconds
         assert response_child["session_remaining_seconds"] == pytest.approx(
             duration_seconds, abs=5
@@ -375,28 +375,47 @@ def test_get_milestone_answers_child3_current_answer_session(
         "5": {
             "milestone_id": 5,
             "answer": -1,
+            "answered_at": None,
         },
     }
     assert _is_approx_now(response.json()["created_at"])
 
 
-def test_get_milestone_answers_child1_no_current_answer_session(
+def test_new_milestone_round_copies_scores_from_before_timestamps_were_recorded(
     user_client: TestClient,
 ):
     response = user_client.get("/users/milestone-answers/1")
     assert response.status_code == 200
     assert response.json()["child_id"] == 1
     assert _is_approx_now(response.json()["created_at"])
+    assert response.json()["completed_at"] is None
     assert response.json()["answers"] == {
         "1": {
             "milestone_id": 1,
-            "answer": -1,
+            "answer": 2,
+            "answered_at": None,
         },
         "2": {
             "milestone_id": 2,
-            "answer": -1,
+            "answer": 0,
+            "answered_at": None,
         },
     }
+
+
+def test_new_milestone_round_prefers_the_latest_round_with_backfilled_dates(
+    user_client: TestClient, session: Session
+):
+    older = session.get(MilestoneAnswerSession, 2)
+    latest = session.get(MilestoneAnswerSession, 4)
+    assert older is not None and latest is not None
+    older.created_at = latest.created_at - datetime.timedelta(days=1)
+    older.answers[1].answered_at = latest.created_at + datetime.timedelta(days=4)
+    session.commit()
+
+    response = user_client.get("/users/milestone-answers/1")
+    assert response.status_code == 200
+    assert response.json()["answers"]["1"]["answer"] == latest.answers[1].answer
 
 
 def test_update_milestone_answer_no_current_answer_session(
@@ -405,6 +424,7 @@ def test_update_milestone_answer_no_current_answer_session(
     current_answer_session = user_client.get("/users/milestone-answers/2").json()
     assert current_answer_session["child_id"] == 2
     assert current_answer_session["completed_at"] is None
+    assert current_answer_session["can_complete"] is False
     # a new answer session is created with id 100 (id 99 is the last one in the db)
     assert current_answer_session["id"] == 100
     # child 2 is 20 months old, so relevant milestones are
@@ -426,12 +446,19 @@ def test_update_milestone_answer_no_current_answer_session(
         f"/users/milestone-answers/{current_answer_session['id']}", json=new_answer_4
     )
     assert response.status_code == 200
-    assert response.json()["answer"] == new_answer_4
+    saved_answer_4 = response.json()["answer"]
+    assert saved_answer_4 == {
+        **new_answer_4,
+        "answered_at": saved_answer_4["answered_at"],
+    }
+    assert _is_approx_now(saved_answer_4["answered_at"])
     assert response.json()["session_completed"] is False
     # check that the answer session is still the same one
     new_answer_session = user_client.get("/users/milestone-answers/2").json()
     assert new_answer_session["id"] == 100
-    assert new_answer_session["answers"]["4"] == new_answer_4
+    assert new_answer_session["answers"]["4"] == saved_answer_4
+    incomplete = user_client.post("/users/milestone-answers/100/complete")
+    assert incomplete.status_code == 409
 
     # answer milestone 5
     new_answer_5 = {
@@ -442,12 +469,17 @@ def test_update_milestone_answer_no_current_answer_session(
         f"/users/milestone-answers/{current_answer_session['id']}", json=new_answer_5
     )
     assert response.status_code == 200
-    assert response.json()["answer"] == new_answer_5
+    saved_answer_5 = response.json()["answer"]
+    assert saved_answer_5 == {
+        **new_answer_5,
+        "answered_at": saved_answer_5["answered_at"],
+    }
+    assert _is_approx_now(saved_answer_5["answered_at"])
     assert response.json()["session_completed"] is False
     # check that the answer session is still the same one
     new_answer_session = user_client.get("/users/milestone-answers/2").json()
     assert new_answer_session["id"] == 100
-    assert new_answer_session["answers"]["5"] == new_answer_5
+    assert new_answer_session["answers"]["5"] == saved_answer_5
 
     # answer the final milestone in the session
     new_answer_3 = {
@@ -458,11 +490,28 @@ def test_update_milestone_answer_no_current_answer_session(
         f"/users/milestone-answers/{current_answer_session['id']}", json=new_answer_3
     )
     assert response.status_code == 200
-    assert response.json()["answer"] == new_answer_3
-    assert response.json()["session_completed"] is True
+    saved_answer_3 = response.json()["answer"]
+    assert saved_answer_3 == {
+        **new_answer_3,
+        "answered_at": saved_answer_3["answered_at"],
+    }
+    assert _is_approx_now(saved_answer_3["answered_at"])
+    assert response.json()["session_completed"] is False
+    ready_round = user_client.get("/users/milestone-answers/2").json()
+    assert ready_round["id"] == 100
+    assert ready_round["can_complete"] is True
+    assert ready_round["completed_at"] is None
     completed_sessions = user_client.get("/users/milestone-answers-sessions/2")
     assert completed_sessions.status_code == 200
-    assert _is_approx_now(completed_sessions.json()["100"]["completed_at"])
+    assert completed_sessions.json() == {}
+    completion = user_client.post("/users/milestone-answers/100/complete")
+    assert completion.status_code == 200
+    assert completion.json()["can_complete"] is False
+    completed_at = completion.json()["completed_at"]
+    assert _is_approx_now(completed_at)
+    retry = user_client.post("/users/milestone-answers/100/complete")
+    assert retry.status_code == 200
+    assert retry.json()["completed_at"] == completed_at
     # modify milestone 3 relevant ages so that it is no longer relevant for a 20 month old child
     milestone3 = session.get(Milestone, 3)
     assert milestone3 is not None
@@ -473,53 +522,154 @@ def test_update_milestone_answer_no_current_answer_session(
     # check that we get a new answer session
     new_answer_session = user_client.get("/users/milestone-answers/2").json()
     assert new_answer_session["id"] == 101
-    # answers are initially set to -1
     # milestone 3 is still included because it was previously asked and not achieved, even though it is no longer relevant for the child's age
-    assert "3" in new_answer_session["answers"]
-    assert new_answer_session["answers"]["3"]["answer"] == -1
-    assert "4" in new_answer_session["answers"]
-    assert new_answer_session["answers"]["4"]["answer"] == -1
     # milestone 5 would be age relevant but was already achieved in the previous session, so is not included
-    assert "5" not in new_answer_session["answers"]
+    assert new_answer_session["answers"] == {"3": saved_answer_3, "4": saved_answer_4}
+    assert new_answer_session["completed_at"] is None
+    assert new_answer_session["can_complete"] is True
+    assert set(user_client.get("/users/milestone-answers-sessions/2").json()) == {"100"}
+
+    response = user_client.put(
+        "/users/milestone-answers/101", json={"milestone_id": 4, "answer": 1}
+    )
+    assert response.status_code == 200
+    assert response.json()["session_completed"] is False
+    assert set(user_client.get("/users/milestone-answers-sessions/2").json()) == {"100"}
+    completion = user_client.post("/users/milestone-answers/101/complete")
+    assert completion.status_code == 200
+    completed_round = user_client.get("/users/milestone-answers-sessions/2").json()[
+        "101"
+    ]
+    assert completed_round["answers"]["3"] == saved_answer_3
+    assert completed_round["answers"]["4"] == response.json()["answer"]
 
 
 def test_update_milestone_answer_update_existing_answer(user_client: TestClient):
-    current_answer_session = user_client.get("/users/milestone-answers/1").json()
-    assert current_answer_session["answers"]["1"] == {
-        "milestone_id": 1,
+    current_answer_session = user_client.get("/users/milestone-answers/2").json()
+    assert current_answer_session["answers"]["3"] == {
+        "milestone_id": 3,
         "answer": -1,
+        "answered_at": None,
     }
-    new_answer = {
-        "milestone_id": 1,
-        "answer": 2,
-    }
+    path = f"/users/milestone-answers/{current_answer_session['id']}"
+    answered_dates = []
+    for score in (1, 2, 2):
+        answer = {"milestone_id": 3, "answer": score}
+        response = user_client.put(path, json=answer)
+        assert response.status_code == 200
+        assert response.json()["session_completed"] is False
+        saved_answer = response.json()["answer"]
+        assert saved_answer == {**answer, "answered_at": saved_answer["answered_at"]}
+        answered_dates.append(
+            datetime.datetime.fromisoformat(saved_answer["answered_at"])
+        )
+    assert answered_dates[0] < answered_dates[1] < answered_dates[2]
+    assert (
+        user_client.get("/users/milestone-answers/2").json()["answers"]["3"]
+        == saved_answer
+    )
+
+
+def test_new_milestone_round_copies_answers_from_expired_unfinished_rounds(
+    user_client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(app_settings, "MILESTONE_ANSWER_SESSION_DURATION_DAYS", 1)
+    path = "/users/milestone-answers/2"
+    response = user_client.get(path)
+    assert response.status_code == 200
+    first_round = response.json()
+    first_round_id = first_round["id"]
     response = user_client.put(
-        f"/users/milestone-answers/{current_answer_session['id']}", json=new_answer
+        f"/users/milestone-answers/{first_round_id}",
+        json={"milestone_id": 3, "answer": 0},
     )
     assert response.status_code == 200
-    assert response.json()["answer"] == new_answer
     assert response.json()["session_completed"] is False
-    assert (
-        user_client.get("/users/milestone-answers/1").json()["answers"]["1"]
-        == new_answer
+
+    # Simulate time passing beyond the end of the observation window.
+    first_session = session.get(MilestoneAnswerSession, first_round_id)
+    assert first_session is not None
+    first_session.created_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(
+        days=2
     )
+    answered_at = first_session.created_at + datetime.timedelta(hours=1)
+    first_session.answers[3].answered_at = answered_at
+    session.commit()
+
+    response = user_client.get(path)
+    assert response.status_code == 200
+    new_round = response.json()
+    assert new_round["id"] != first_round_id
+    copied_answer = new_round["answers"]["3"]
+    assert copied_answer["answer"] == 0
+    assert datetime.datetime.fromisoformat(copied_answer["answered_at"]) == answered_at
+    assert new_round["answers"]["4"]["answer"] == -1
+    completed_rounds = user_client.get("/users/milestone-answers-sessions/2")
+    assert completed_rounds.status_code == 200
+    assert completed_rounds.json() == {}
+    expired = user_client.post(f"/users/milestone-answers/{first_round_id}/complete")
+    assert expired.status_code == 409
+
+
+@pytest.mark.parametrize("attempt_late_save", [False, True])
+def test_fully_answered_round_completes_at_its_deadline(
+    user_client: TestClient, session: Session, attempt_late_save: bool
+):
+    current = user_client.get("/users/milestone-answers/1").json()
+    assert current["can_complete"] is True  # All scores were carried forward.
+    assert current["completed_at"] is None
+    session_id = current["id"]
+    answer_session = session.get(MilestoneAnswerSession, session_id)
+    assert answer_session is not None
+    deadline = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=1)
+    answer_session.created_at = (
+        deadline - app_settings.milestone_answer_session_duration
+    )
+    session.commit()
+
+    if attempt_late_save:
+        late_save = user_client.put(
+            f"/users/milestone-answers/{session_id}",
+            json={"milestone_id": 1, "answer": 3},
+        )
+        assert late_save.status_code == 401
+
+    completed_rounds = user_client.get("/users/milestone-answers-sessions/1")
+    assert completed_rounds.status_code == 200
+    completed_round = completed_rounds.json()[str(session_id)]
+    assert datetime.datetime.fromisoformat(completed_round["completed_at"]) == deadline
+    assert completed_round["can_complete"] is False
+    assert completed_round["answers"] == current["answers"]
+    session.refresh(answer_session)
+    assert answer_session.expired
+
+
+def test_empty_round_cannot_complete(user_client: TestClient, session: Session):
+    current = user_client.get("/users/milestone-answers/2").json()
+    answer_session = session.get(MilestoneAnswerSession, current["id"])
+    assert answer_session is not None
+    for answer in answer_session.answers.values():
+        session.delete(answer)
+    session.commit()
+    assert user_client.get("/users/milestone-answers/2").json()["can_complete"] is False
+    incomplete = user_client.post(f"/users/milestone-answers/{current['id']}/complete")
+    assert incomplete.status_code == 409
 
 
 @pytest.mark.parametrize("invalid_answer", [-1, 4, 2**31])
 def test_update_milestone_answer_rejects_out_of_range_answer(
     user_client: TestClient, invalid_answer: int
 ):
-    current_answer_session = user_client.get("/users/milestone-answers/1").json()
+    current_answer_session = user_client.get("/users/milestone-answers/2").json()
     response = user_client.put(
         f"/users/milestone-answers/{current_answer_session['id']}",
-        json={"milestone_id": 1, "answer": invalid_answer},
+        json={"milestone_id": 3, "answer": invalid_answer},
     )
 
     assert response.status_code == 422
-    assert (
-        user_client.get("/users/milestone-answers/1").json()["answers"]["1"]["answer"]
-        == -1
-    )
+    saved_answer = user_client.get("/users/milestone-answers/2").json()["answers"]["3"]
+    assert saved_answer["answer"] == -1
+    assert saved_answer["answered_at"] is None
 
 
 def test_update_milestone_answer_invalid_user(research_client: TestClient):

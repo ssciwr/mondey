@@ -14,6 +14,7 @@ from PIL import Image
 from PIL import ImageOps
 from scipy.optimize import least_squares
 from sqlalchemy import func
+from sqlalchemy import select as sqlalchemy_select
 from sqlmodel import SQLModel
 from sqlmodel import col
 from sqlmodel import delete
@@ -23,6 +24,8 @@ from webp import WebPPreset
 from ..dependencies import SessionDep
 from ..logging import logger
 from ..models.children import Child
+from ..models.milestones import MILESTONE_ANSWER_MIN
+from ..models.milestones import MILESTONE_ANSWER_UNANSWERED
 from ..models.milestones import AdminSettings
 from ..models.milestones import Milestone
 from ..models.milestones import MilestoneAdmin
@@ -30,6 +33,7 @@ from ..models.milestones import MilestoneAgeCurveParams
 from ..models.milestones import MilestoneAgeScoreCollection
 from ..models.milestones import MilestoneAgeScoreCollectionPublic
 from ..models.milestones import MilestoneAnswer
+from ..models.milestones import MilestoneAnswerPublic
 from ..models.milestones import MilestoneAnswerSession
 from ..models.milestones import MilestoneGroup
 from ..models.milestones import MilestoneGroupAdmin
@@ -95,8 +99,14 @@ def write_pdf_file(file: UploadFile, filename: pathlib.Path | str):
         file.file.close()
 
 
-def get[Entity](session: SessionDep, entity: type[Entity], ident: int | str) -> Entity:
-    instance = session.get(entity, ident)
+def get[Entity](
+    session: SessionDep,
+    entity: type[Entity],
+    ident: int | str,
+    *,
+    for_update: bool | None = None,
+) -> Entity:
+    instance = session.get(entity, ident, with_for_update=for_update)
     if not instance:
         raise HTTPException(
             status_code=404, detail=f"{entity} with id {ident} not found"
@@ -197,19 +207,57 @@ def session_remaining_seconds(
     milestone_answer_session: MilestoneAnswerSession,
 ) -> float:
     return (
-        milestone_answer_session.created_at
-        + app_settings.milestone_answer_session_duration
+        _milestone_answer_session_deadline(milestone_answer_session)
         - datetime.datetime.now(datetime.UTC)
     ).total_seconds()
 
 
-def _session_has_expired(milestone_answer_session: MilestoneAnswerSession) -> bool:
-    return session_remaining_seconds(milestone_answer_session) <= 0
+def _milestone_answer_session_deadline(
+    answer_session: MilestoneAnswerSession,
+) -> datetime.datetime:
+    return answer_session.created_at + app_settings.milestone_answer_session_duration
+
+
+def expire_milestone_answer_session_if_due(
+    answer_session: MilestoneAnswerSession, now: datetime.datetime
+) -> bool:
+    deadline = _milestone_answer_session_deadline(answer_session)
+    if answer_session.expired or answer_session.completed or now < deadline:
+        return False
+    if answer_session.can_complete:
+        answer_session.mark_completed(deadline)
+    else:
+        answer_session.expired = True
+    return True
+
+
+def expire_due_milestone_answer_sessions(
+    session: SessionDep, user_id: int, child_id: int | None
+) -> None:
+    now = datetime.datetime.now(datetime.UTC)
+    cutoff = now - app_settings.milestone_answer_session_duration
+    due_sessions = session.exec(
+        select(MilestoneAnswerSession)
+        .where(
+            col(MilestoneAnswerSession.user_id) == user_id,
+            col(MilestoneAnswerSession.child_id) == child_id,
+            ~col(MilestoneAnswerSession.expired),
+            ~col(MilestoneAnswerSession.completed),
+            col(MilestoneAnswerSession.created_at) <= cutoff,
+        )
+        .order_by(col(MilestoneAnswerSession.id))
+        .with_for_update()
+    ).all()
+    if due_sessions:
+        for answer_session in due_sessions:
+            expire_milestone_answer_session_if_due(answer_session, now)
+        session.commit()
 
 
 def current_milestone_answer_session(
     session: SessionDep, current_active_user: User, child: Child
 ) -> MilestoneAnswerSession | None:
+    expire_due_milestone_answer_sessions(session, current_active_user.id, child.id)
     milestone_answer_session = session.exec(
         select(MilestoneAnswerSession)
         .where(col(MilestoneAnswerSession.user_id) == current_active_user.id)
@@ -242,15 +290,7 @@ def get_or_create_current_milestone_answer_session(
     milestone_answer_session = current_milestone_answer_session(
         session, current_active_user, child
     )
-    if milestone_answer_session and (
-        _session_has_expired(milestone_answer_session)
-        or milestone_answer_session.completed
-    ):
-        milestone_answer_session.expired = True
-        session.add(milestone_answer_session)
-        session.commit()
-        session.refresh(milestone_answer_session)
-    if milestone_answer_session is None or milestone_answer_session.expired:
+    if milestone_answer_session is None:
         milestone_answer_session = MilestoneAnswerSession(
             child_id=child.id,
             user_id=current_active_user.id,
@@ -259,7 +299,6 @@ def get_or_create_current_milestone_answer_session(
             included_in_statistics=False,
             suspicious_state=SuspiciousState.unknown,
         )
-        add(session, milestone_answer_session)
         child_age_months = get_child_age_in_months(child)
         # get all age-relevant milestones for this child
         milestones = session.exec(
@@ -275,6 +314,7 @@ def get_or_create_current_milestone_answer_session(
             .where(col(MilestoneAnswerSession.child_id) == child.id)
             .where(col(MilestoneAnswerSession.completed))
         ).all()
+        milestones_to_answer = []
         for milestone in milestones:
             # only include milestones if they have not already been achieved by this child
             if (
@@ -291,16 +331,7 @@ def get_or_create_current_milestone_answer_session(
                 ).first()
                 is None
             ):
-                if milestone.group_id is None:
-                    raise ValueError(f"Milestone {milestone.id} has no group ID")
-                session.add(
-                    MilestoneAnswer(
-                        answer_session_id=milestone_answer_session.id,
-                        milestone_id=milestone.id,
-                        milestone_group_id=milestone.group_id,
-                        answer=-1,
-                    )
-                )
+                milestones_to_answer.append(milestone)
         # also include any unachieved milestones from the previous session
         if prev_answer_session is not None:
             relevant_milestone_ids = {m.id for m in milestones}
@@ -314,20 +345,90 @@ def get_or_create_current_milestone_answer_session(
                 ):
                     prev_milestone = session.get(Milestone, prev_milestone_id)
                     if prev_milestone is not None:
-                        if prev_milestone.group_id is None:
-                            raise ValueError(
-                                f"Milestone {prev_milestone_id} has no group ID"
-                            )
-                        session.add(
-                            MilestoneAnswer(
-                                answer_session_id=milestone_answer_session.id,
-                                milestone_id=prev_milestone_id,
-                                milestone_group_id=prev_milestone.group_id,
-                                answer=-1,
-                            )
-                        )
+                        milestones_to_answer.append(prev_milestone)
+
+        session.add(milestone_answer_session)
+        session.flush()
+        previous_answers = _get_previous_milestone_answers(
+            session,
+            milestone_answer_session,
+            [milestone.id for milestone in milestones_to_answer],
+        )
+        for milestone in milestones_to_answer:
+            if milestone.group_id is None:
+                raise ValueError(f"Milestone {milestone.id} has no group ID")
+            if milestone.id is None:
+                raise ValueError("Milestone has no ID")
+            previous_answer = previous_answers.get(milestone.id)
+            session.add(
+                MilestoneAnswer(
+                    answer_session_id=milestone_answer_session.id,
+                    milestone_id=milestone.id,
+                    milestone_group_id=milestone.group_id,
+                    answer=previous_answer.answer
+                    if previous_answer
+                    else MILESTONE_ANSWER_UNANSWERED,
+                    answered_at=previous_answer.answered_at
+                    if previous_answer
+                    else None,
+                )
+            )
         session.commit()
     return milestone_answer_session
+
+
+def _get_previous_milestone_answers(
+    session: SessionDep,
+    current_session: MilestoneAnswerSession,
+    milestone_ids: Sequence[int | None],
+) -> dict[int, MilestoneAnswerPublic]:
+    if not milestone_ids:
+        return {}
+
+    # Round order also works for scores with estimated or carried-forward dates.
+    ranked_answers = (
+        sqlalchemy_select(
+            col(MilestoneAnswer.milestone_id),
+            col(MilestoneAnswer.answer),
+            col(MilestoneAnswer.answered_at),
+            func.row_number()
+            .over(
+                partition_by=col(MilestoneAnswer.milestone_id),
+                order_by=(
+                    col(MilestoneAnswerSession.created_at).desc(),
+                    col(MilestoneAnswerSession.id).desc(),
+                ),
+            )
+            .label("answer_rank"),
+        )
+        .join(
+            MilestoneAnswerSession,
+            col(MilestoneAnswerSession.id) == col(MilestoneAnswer.answer_session_id),
+        )
+        .where(
+            col(MilestoneAnswerSession.child_id) == current_session.child_id,
+            col(MilestoneAnswerSession.user_id) == current_session.user_id,
+            col(MilestoneAnswerSession.id) != current_session.id,
+            col(MilestoneAnswer.milestone_id).in_(milestone_ids),
+            col(MilestoneAnswer.answer) >= MILESTONE_ANSWER_MIN,
+        )
+        .subquery()
+    )
+    rows = session.exec(
+        select(
+            ranked_answers.c.milestone_id,
+            ranked_answers.c.answer,
+            ranked_answers.c.answered_at,
+        ).where(ranked_answers.c.answer_rank == 1)
+    )
+    return {
+        milestone_id: MilestoneAnswerPublic(
+            milestone_id=milestone_id,
+            answer=answer,
+            answered_at=answered_at,
+        )
+        for milestone_id, answer, answered_at in rows
+    }
 
 
 def get_previously_achieved_milestone_ids(
