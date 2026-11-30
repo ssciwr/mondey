@@ -121,9 +121,10 @@ async function setup(): Promise<SetupResult | null> {
 			progress: computeProgress(item.milestones, answerSession.data),
 			disabled: item.milestones.length === 0,
 			onclick: () => {
-				goto("/userLand/milestone/overview");
 				contentStore.milestoneGroup = item.id;
 				contentStore.milestoneGroupData = item;
+				contentStore.showIncompleteMilestonesOnly = false;
+				goto("/userLand/milestone/overview");
 			},
 		};
 	});

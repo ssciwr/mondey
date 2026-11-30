@@ -94,6 +94,7 @@ async function selectAnswer(answer: number) {
 		}
 		answerSession.answers[`${milestone.id}`] = data.answer;
 		if (
+			!contentStore.showIncompleteMilestonesOnly &&
 			!answerSession.can_complete &&
 			Object.values(answerSession.answers).every(({ answer }) => answer >= 0)
 		) {
@@ -109,23 +110,29 @@ async function selectAnswer(answer: number) {
 }
 
 function goToNextMilestone() {
-	if (
-		!contentStore.milestoneGroupData ||
-		!contentStore.milestoneGroupData.milestones
-	) {
+	const milestones: MilestonePublic[] | undefined =
+		contentStore.milestoneGroupData?.milestones;
+	if (!milestones) return;
+
+	const incompleteOnly = contentStore.showIncompleteMilestonesOnly;
+	const nextIndex = incompleteOnly
+		? milestones.findIndex(
+				(milestone, index) =>
+					index > currentMilestoneIndex &&
+					(milestoneAnswerSession?.answers[milestone.id]?.answer ?? -1) < 0,
+			)
+		: currentMilestoneIndex + 1;
+	if (nextIndex === -1 || nextIndex >= milestones.length) {
+		goto(
+			incompleteOnly
+				? "/userLand/milestone/overview"
+				: "/userLand/milestone/group",
+		);
 		return;
 	}
-	if (
-		currentMilestoneIndex + 1 ===
-		contentStore.milestoneGroupData.milestones.length
-	) {
-		goto("/userLand/milestone/group");
-		return;
-	}
-	currentMilestoneIndex += 1;
+	currentMilestoneIndex = nextIndex;
 	currentImageIndex = 0;
-	currentMilestone =
-		contentStore.milestoneGroupData.milestones[currentMilestoneIndex];
+	currentMilestone = milestones[nextIndex];
 }
 
 async function setup() {

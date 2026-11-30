@@ -71,8 +71,6 @@ async function setup(): Promise<{
 	return { answerSession: data, showCompletion };
 }
 
-let showIncompleteOnly = $state(false);
-
 const promise = $state(setup());
 
 const breadcrumbdata: any[] = [
@@ -115,11 +113,11 @@ const breadcrumbdata: any[] = [
                 {i18n.tr.milestone.milestoneOverviewMobileHint}
             </p>
         </div>
-        <GalleryDisplay bind:showIncompleteOnly={showIncompleteOnly}>
+        <GalleryDisplay bind:showIncompleteOnly={contentStore.showIncompleteMilestonesOnly}>
             {#each contentStore.milestoneGroupData.milestones as milestone, idx}
                 {@const title = milestone?.text?.[i18n.locale]?.title ?? ""}
                 {@const complete = (answerSession?.answers?.[`${milestone.id}`]?.answer ?? -1) >= 0}
-                {#if !(showIncompleteOnly && complete)}
+                {#if !(contentStore.showIncompleteMilestonesOnly && complete)}
                     <CardDisplay {title}
                                  cardClasses="dark:text-white text-white bg-milestone-300 dark:bg-milestone-300 hover:bg-milestone-500 dark:hover:bg-milestone-500"
                                  titleClasses="text-center"

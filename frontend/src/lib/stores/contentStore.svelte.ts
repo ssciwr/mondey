@@ -18,6 +18,12 @@ function createContent() {
 		get milestoneIndex() {
 			return content.milestoneIndex;
 		},
+		set showIncompleteMilestonesOnly(value: boolean) {
+			content.showIncompleteMilestonesOnly = value;
+		},
+		get showIncompleteMilestonesOnly(): boolean {
+			return content.showIncompleteMilestonesOnly ?? false;
+		},
 		get milestone() {
 			return content.milestone;
 		},
