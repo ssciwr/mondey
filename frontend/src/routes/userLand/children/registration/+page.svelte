@@ -169,15 +169,15 @@ async function setup(): Promise<{
 			answers = currentAnswers.data;
 			disableEdit = true;
 		}
-	} else {
-		// if the child doesn't exist yet (i.e. user clicked "new") then we need empty answers for all questions
-		for (const question of questionnaire) {
-			answers[question.id] = {
-				question_id: question.id,
-				answer: "",
-				additional_answer: "",
-			};
-		}
+	}
+
+	// Existing children may have no saved answer for a newly added question.
+	for (const question of questionnaire) {
+		answers[question.id] ??= {
+			question_id: question.id,
+			answer: "",
+			additional_answer: "",
+		};
 	}
 
 	return { questionnaire: questionnaire, answers: answers };
