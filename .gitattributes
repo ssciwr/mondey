@@ -1,0 +1,3 @@
+# Generated OpenAPI schema and client
+/mondey_backend/openapi.json -diff
+/frontend/src/lib/client/** -diff

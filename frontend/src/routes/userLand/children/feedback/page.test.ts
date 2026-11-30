@@ -111,6 +111,34 @@ describe("the feedback page", () => {
 		return printWindow.document.write.mock.calls[0][0] as string;
 	}
 
+	it("shows a feedback card without an expand button when it has no details", async () => {
+		mocks.getSummaryFeedbackForAnswersession.mockResolvedValue({
+			data: { 10: 1 },
+		});
+		render(FeedbackPage);
+		await screen.findByText("Movement");
+		expect(screen.queryByRole("button", { name: "Movement" })).toBeNull();
+	});
+
+	it("toggles feedback details while keeping the status icon and click area stable", async () => {
+		mocks.getDetailedFeedbackForAnswersession.mockResolvedValue({
+			data: { 10: { 100: 0 } },
+		});
+		render(FeedbackPage);
+		const card = await screen.findByRole("button", { name: "Movement" });
+		const statusIcon = card.querySelector(".text-feedback-1");
+		expect(statusIcon).not.toBeNull();
+		expect(card.className).not.toContain("hover:scale-");
+		expect(card.getAttribute("aria-expanded")).toBe("false");
+		await fireEvent.click(card);
+		await screen.findByText("Walking");
+		expect(card.getAttribute("aria-expanded")).toBe("true");
+		expect(card.querySelector(".text-feedback-1")).toBe(statusIcon);
+		expect(card.className).not.toContain("hover:scale-");
+		await fireEvent.click(card);
+		expect(card.getAttribute("aria-expanded")).toBe("false");
+	});
+
 	it("hides the print button when all feedback is disabled", async () => {
 		mocks.getAdminSettings.mockResolvedValue({
 			data: { hide_all_feedback: true },

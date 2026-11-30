@@ -124,6 +124,14 @@ export function answerSessionIdsNewestFirst(
 		.sort((a, b) => createdAt(b) - createdAt(a) || b - a);
 }
 
+export function formatLocalizedDate(date: Date, locale: string): string {
+	return new Intl.DateTimeFormat(locale, {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).format(date);
+}
+
 export function overallFeedback(groupFeedback: Record<number, number>): number {
 	const values = Object.values(groupFeedback).filter((value) => value !== -2);
 	return values.length === 0 ? -2 : Math.min(...values);

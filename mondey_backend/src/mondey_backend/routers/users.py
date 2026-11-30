@@ -15,7 +15,6 @@ from sqlalchemy import delete as sqlalchemy_delete
 from sqlmodel import col
 from sqlmodel import delete
 from sqlmodel import select
-from sqlmodel import update
 
 from ..dependencies import CurrentActiveUserDep
 from ..dependencies import SessionDep
@@ -51,6 +50,8 @@ from .utils import child_image_path
 from .utils import count_users_mondey_data
 from .utils import current_milestone_answer_session
 from .utils import delete_users_mondey_data
+from .utils import expire_due_milestone_answer_sessions
+from .utils import expire_milestone_answer_session_if_due
 from .utils import get
 from .utils import get_admin_settings
 from .utils import get_childs_answering_sessions
@@ -60,6 +61,15 @@ from .utils import get_milestonegroups_for_answersession
 from .utils import get_or_create_current_milestone_answer_session
 from .utils import session_remaining_seconds
 from .utils import write_image_file
+
+
+def _get_owned_answer_session_for_update(
+    session: SessionDep, session_id: int, user_id: int
+) -> MilestoneAnswerSession:
+    answer_session = get(session, MilestoneAnswerSession, session_id, for_update=True)
+    if answer_session.user_id != user_id:
+        raise HTTPException(401)
+    return answer_session
 
 
 def create_router() -> APIRouter:
@@ -258,16 +268,18 @@ def create_router() -> APIRouter:
 
     # milestone endpoints
     @router.get(
-        "/milestone-answers/{child_id}", response_model=MilestoneAnswerSessionPublic
+        "/milestone-answers/{child_id}",
+        response_model=MilestoneAnswerSessionPublic,
     )
     def get_current_milestone_answer_session(
-        session: SessionDep, current_active_user: CurrentActiveUserDep, child_id: int
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
     ):
         child = get_db_child(session, current_active_user, child_id)
-        milestone_answer_session = get_or_create_current_milestone_answer_session(
+        return get_or_create_current_milestone_answer_session(
             session, current_active_user, child
         )
-        return milestone_answer_session
 
     @router.put(
         "/milestone-answers/{milestone_answer_session_id}",
@@ -279,34 +291,51 @@ def create_router() -> APIRouter:
         milestone_answer_session_id: int,
         answer: MilestoneAnswerUpdate,
     ):
-        milestone_answer_session = get(
-            session, MilestoneAnswerSession, milestone_answer_session_id
+        answer_session = _get_owned_answer_session_for_update(
+            session, milestone_answer_session_id, current_active_user.id
         )
-        if milestone_answer_session.user_id != current_active_user.id:
-            raise HTTPException(401)
-        if milestone_answer_session.expired:
+        now = datetime.now(UTC)
+        if expire_milestone_answer_session_if_due(answer_session, now):
+            session.commit()
+        if answer_session.expired or answer_session.completed:
             raise HTTPException(401, "Answer session has expired")
-        milestone_answer = milestone_answer_session.answers.get(answer.milestone_id)
+        milestone_answer = answer_session.answers.get(answer.milestone_id)
         if milestone_answer is None:
             raise HTTPException(401)
         milestone_answer.answer = answer.answer
+        milestone_answer.answered_at = now
         session.commit()
-        session.refresh(milestone_answer_session)
-        if all(a.answer >= 0 for a in milestone_answer_session.answers.values()):
-            session.exec(
-                update(MilestoneAnswerSession)
-                .where(
-                    col(MilestoneAnswerSession.id) == milestone_answer_session_id,
-                    ~col(MilestoneAnswerSession.completed),
-                )
-                .values(expired=True, completed=True, completed_at=datetime.now(UTC))
-            )
-            session.commit()
-            session.refresh(milestone_answer_session)
         return MilestoneAnswerResponse(
             answer=MilestoneAnswerPublic.model_validate(milestone_answer),
-            session_completed=milestone_answer_session.completed,
+            session_completed=False,
         )
+
+    @router.post(
+        "/milestone-answers/{milestone_answer_session_id}/complete",
+        response_model=MilestoneAnswerSessionPublic,
+    )
+    def complete_milestone_answer_session(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        milestone_answer_session_id: int,
+    ):
+        answer_session = _get_owned_answer_session_for_update(
+            session, milestone_answer_session_id, current_active_user.id
+        )
+        now = datetime.now(UTC)
+        if expire_milestone_answer_session_if_due(answer_session, now):
+            session.commit()
+        if answer_session.completed:
+            return answer_session
+        if answer_session.expired:
+            raise HTTPException(409, "Answer session has expired")
+        if not answer_session.can_complete:
+            raise HTTPException(
+                409, "Answer all milestones before completing the session"
+            )
+        answer_session.mark_completed(now)
+        session.commit()
+        return answer_session
 
     # Endpoints for answers to user question
     @router.get("/user-answers/", response_model=list[UserAnswerPublic])
@@ -390,6 +419,7 @@ def create_router() -> APIRouter:
     def get_completed_milestone_answer_sessions(
         session: SessionDep, current_active_user: CurrentActiveUserDep, child_id: int
     ) -> dict[int, MilestoneAnswerSessionPublic]:
+        expire_due_milestone_answer_sessions(session, current_active_user.id, child_id)
         milestone_answer_sessions = {
             mas.id: mas  # type: ignore
             for mas in session.exec(

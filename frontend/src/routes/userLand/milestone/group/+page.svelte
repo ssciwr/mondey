@@ -1,16 +1,18 @@
 <svelte:options runes={true}/>
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { Spinner } from "flowbite-svelte";
+import { Button, Spinner } from "flowbite-svelte";
 import {
 	GridPlusSolid,
 	RectangleListOutline,
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
-import { getAdminSettings } from "#lib/client/index.ts";
+import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
 	type MilestoneAnswerSessionPublic,
 	type MilestonePublic,
+	completeMilestoneAnswerSession,
+	getAdminSettings,
 	getCurrentMilestoneAnswerSession,
 	getMilestoneGroups,
 } from "#lib/client/index.ts";
@@ -22,6 +24,7 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import { translationIds } from "#lib/translations.ts";
 
 function computeProgress(
 	milestones: MilestonePublic[] | undefined,
@@ -53,6 +56,7 @@ type MilestoneGroupDisplayData = {
 type SetupResult = {
 	milestoneGroupData: MilestoneGroupDisplayData[];
 	showProgress: boolean;
+	answerSession: MilestoneAnswerSessionPublic;
 };
 
 async function setup(): Promise<SetupResult | null> {
@@ -124,7 +128,35 @@ async function setup(): Promise<SetupResult | null> {
 		};
 	});
 
-	return { milestoneGroupData, showProgress };
+	return {
+		milestoneGroupData,
+		showProgress,
+		answerSession: answerSession.data,
+	};
+}
+
+let completing = $state(false);
+
+async function completeRound(sessionId: number) {
+	if (completing) return;
+	completing = true;
+	try {
+		const { error } = await completeMilestoneAnswerSession({
+			path: { milestone_answer_session_id: sessionId },
+		});
+		if (error) throw error;
+		await goto("/userLand/children/feedback");
+	} catch {
+		alertStore.showAlert(
+			i18n.tr.milestone.alertMessageError,
+			i18n.tr.milestone.completeRoundError ||
+				translationIds.milestone.completeRoundError,
+			true,
+			false,
+		);
+	} finally {
+		completing = false;
+	}
 }
 
 const breadcrumbdata: any[] = [
@@ -167,6 +199,13 @@ let showIncompleteOnly = $state(false);
             <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
             </h3>
+            {#if result.answerSession.can_complete}
+                <div class="my-4 flex justify-start">
+                    <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(result.answerSession.id)}>
+                        {i18n.tr.milestone.completeRound || translationIds.milestone.completeRound}
+                    </Button>
+                </div>
+            {/if}
             <GalleryDisplay bind:showIncompleteOnly={showIncompleteOnly}>
                 {#each milestoneGroups as milestoneGroup}
                     {#if !(showIncompleteOnly && (milestoneGroup.disabled || milestoneGroup.progress === 1.0))}

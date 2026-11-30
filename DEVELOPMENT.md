@@ -192,6 +192,9 @@ The frontend talks to the backend using a typed client that is generated from th
 so `mondey_backend/openapi.json` and `frontend/src/lib/client` should not be edited by hand -
 the CI regenerates them on every pull request and commits any changes.
 
+`git diff` shows a change summary for the generated files. To see their text diff, run
+`git diff --text -- mondey_backend/openapi.json frontend/src/lib/client/`.
+
 To regenerate them yourself after changing a backend endpoint or model:
 
 ```sh

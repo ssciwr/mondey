@@ -50,6 +50,7 @@ import { user } from "#lib/stores/userStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
 import {
 	answerSessionIdsNewestFirst,
+	formatLocalizedDate,
 	isCurrentAnswerSession,
 	overallFeedback,
 } from "#lib/util.ts";
@@ -275,17 +276,15 @@ function outdatedFeedbackText(
 			translationIds.milestone.noCurrentFeedback
 		);
 	}
-	const dateFormat = new Intl.DateTimeFormat(i18n.locale, {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	});
 	const text =
 		i18n.tr.milestone.noCurrentFeedbackWithDates ||
 		translationIds.milestone.noCurrentFeedbackWithDates;
 	return text
-		.replace("{updatedDate}", dateFormat.format(new Date(session.completed_at)))
-		.replace("{deadline}", dateFormat.format(deadline));
+		.replace(
+			"{updatedDate}",
+			formatLocalizedDate(new Date(session.completed_at), i18n.locale),
+		)
+		.replace("{deadline}", formatLocalizedDate(deadline, i18n.locale));
 }
 
 /**
@@ -636,32 +635,31 @@ async function printReport(): Promise<void> {
     {#if !adminSettings.hide_milestone_group_feedback}
         <Accordion class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 gap-4">
             {#each Object.entries(summary[aid]) as [mid, score]}
+                {@const group = milestoneGroups[aid][Number(mid)]}
+                {@const groupDetails = Object.entries(detailed[aid][mid] ?? {})}
                 <div class="flex flex-col">
-                    {#if adminSettings.hide_milestone_feedback}
-                        <div class="hover:scale-105 md:hover:scale-1 flex flex-col rounded-lg text-white dark:text-white bg-milestone-800 dark:bg-milestone-800 hover:bg-milestone-700 dark:hover:bg-milestone-700 items-center justify-between w-full font-medium text-left p-1">
+                    {#if adminSettings.hide_milestone_feedback || groupDetails.length === 0}
+                        <div class="flex flex-col rounded-lg text-white dark:text-white bg-milestone-800 dark:bg-milestone-800 items-center justify-between w-full font-medium text-left p-1">
                             <div class="items-center flex justify-center py-1">
-                                {@render evaluation(milestoneGroups[aid][Number(mid)], score as number, false)}
+                                {@render evaluation(group, score as number, false)}
                             </div>
                         </div>
                     {:else}
                         <!-- Show full accordion with milestone details -->
                         <AccordionItem
                                 classes={{
-                                    active: "hover:scale-105 md:hover:scale-1 flex flex-col rounded-lg text-white dark:text-white bg-milestone-700 dark:bg-milestone-700 hover:bg-milestone-600 dark:hover:bg-milestone-600 items-center justify-between w-full font-medium text-left p-1",
-                                    inactive: "hover:scale-105 md:hover:scale-1 flex flex-col rounded-lg text-white dark:text-white bg-milestone-800 dark:bg-milestone-800 hover:bg-milestone-700 dark:hover:bg-milestone-700 items-center justify-between w-full font-medium text-left p-1",
+                                    active: "flex flex-col rounded-lg text-white dark:text-white bg-milestone-700 dark:bg-milestone-700 hover:bg-milestone-600 dark:hover:bg-milestone-600 items-center justify-between w-full font-medium text-left p-1",
+                                    inactive: "flex flex-col rounded-lg text-white dark:text-white bg-milestone-800 dark:bg-milestone-800 hover:bg-milestone-700 dark:hover:bg-milestone-700 items-center justify-between w-full font-medium text-left p-1",
                                 }}
                         >
                             {#snippet header()}
                             <span class="items-center flex justify-center py-1">
-                                {@render evaluation(milestoneGroups[aid][Number(mid)], score as number, false)}
+                                {@render evaluation(group, score as number, false)}
                             </span>
                             {/snippet}
-                            {#each Object.entries(detailed[aid][mid] ?? {}) as [ms_id, ms_score]}
+                            {#each groupDetails as [ms_id, ms_score]}
                                 {@render evaluation(
-                                    milestoneGroups[aid][Number(mid)].milestones.find((element: any) =>
-                                    {
-                                        return element.id === Number(ms_id);
-                                    }),
+                                    group?.milestones.find((milestone) => milestone.id === Number(ms_id)),
                                     Number(ms_score),
                                     true
                                 )}

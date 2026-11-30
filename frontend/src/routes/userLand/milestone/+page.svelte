@@ -29,6 +29,7 @@ import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
+import { formatLocalizedDate } from "#lib/util.ts";
 
 onMount(() => {
 	if (contentStore.milestoneGroupData?.milestones) {
@@ -64,14 +65,17 @@ function prevMilestone() {
 // true while an answer is being saved, to ignore further answers until the next milestone is shown
 let savingAnswer = false;
 
-async function nextMilestone() {
+async function selectAnswer(answer: number) {
 	if (
-		!contentStore.milestoneGroupData ||
-		!contentStore.milestoneGroupData.milestones ||
+		savingAnswer ||
+		!contentStore.milestoneGroupData?.milestones ||
 		!currentMilestone ||
-		selectedAnswer === undefined ||
 		!milestoneAnswerSession
 	) {
+		return;
+	}
+	if (answer === -1) {
+		goToNextMilestone();
 		return;
 	}
 	const milestone = currentMilestone;
@@ -79,7 +83,7 @@ async function nextMilestone() {
 	savingAnswer = true;
 	try {
 		const { data, error } = await updateMilestoneAnswer({
-			body: { milestone_id: milestone.id, answer: selectedAnswer },
+			body: { milestone_id: milestone.id, answer },
 			path: {
 				milestone_answer_session_id: answerSession.id,
 			},
@@ -89,8 +93,11 @@ async function nextMilestone() {
 			return;
 		}
 		answerSession.answers[`${milestone.id}`] = data.answer;
-		if (data.session_completed) {
-			goto("/userLand/children/feedback");
+		if (
+			!answerSession.can_complete &&
+			Object.values(answerSession.answers).every(({ answer }) => answer >= 0)
+		) {
+			await goto("/userLand/milestone/group");
 			return;
 		}
 		goToNextMilestone();
@@ -119,31 +126,6 @@ function goToNextMilestone() {
 	currentImageIndex = 0;
 	currentMilestone =
 		contentStore.milestoneGroupData.milestones[currentMilestoneIndex];
-}
-
-function selectAnswer(answer: number) {
-	if (savingAnswer) {
-		return;
-	}
-	if (!currentMilestone) {
-		console.log("selectAnswer: missing currentMilestone");
-		return;
-	}
-	if (!milestoneAnswerSession) {
-		console.log("selectAnswer: missing milestoneAnswerSession");
-		return;
-	}
-	if (answer === -1) {
-		goToNextMilestone();
-		return;
-	}
-	milestoneAnswerSession.answers[`${currentMilestone.id}`] = {
-		milestone_id: currentMilestone.id,
-		answer: answer,
-	};
-	if (selectedAnswer !== undefined) {
-		void nextMilestone();
-	}
 }
 
 async function setup() {
@@ -177,9 +159,21 @@ let milestoneAnswerSession = $state(
 let currentMilestoneIndex = $state(contentStore.milestoneIndex);
 let currentMilestone = $state(undefined as MilestonePublic | undefined);
 let modalImagePreviewOpen = $state(false);
-let selectedAnswer = $derived(
-	milestoneAnswerSession?.answers?.[`${currentMilestone?.id}`]?.answer,
+const currentAnswer = $derived(
+	milestoneAnswerSession?.answers[`${currentMilestone?.id}`],
 );
+const lastAnswerText = $derived.by(() => {
+	if (!currentAnswer?.answered_at) return;
+
+	const text =
+		i18n.tr.milestone.lastAnswerWithDate ||
+		translationIds.milestone.lastAnswerWithDate;
+	const formattedDate = formatLocalizedDate(
+		new Date(currentAnswer.answered_at),
+		i18n.locale,
+	);
+	return text.replace("{date}", formattedDate);
+});
 let currentImageIndex = $state(0);
 const promise = setup();
 const breadcrumbdata = $derived([
@@ -316,13 +310,14 @@ const breadcrumbdata = $derived([
                             {i18n.tr.milestone.milestoneDescriptionMobileHint}
                         </p>
                     </div>
+                    {#if lastAnswerText}
+                        <p class="mx-1 mb-2 text-sm text-gray-700 dark:text-gray-300">{lastAnswerText}</p>
+                    {/if}
                     {#each answerIndices as answerIndex}
                         <MilestoneButton
                                 index={answerIndex}
-                                selected={answerIndex !== -1 && selectedAnswer === answerIndex}
-                                onClick={()=>{
-							        selectAnswer(answerIndex);}
-                                }
+                                selected={answerIndex !== -1 && currentAnswer?.answer === answerIndex}
+                                onClick={() => { void selectAnswer(answerIndex); }}
                                 tooltip={i18n.tr.milestone[`answer${answerIndex}Desc`]}
                         >
                             {i18n.tr.milestone[`answer${answerIndex}Text`]}

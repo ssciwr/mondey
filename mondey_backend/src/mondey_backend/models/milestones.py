@@ -267,6 +267,7 @@ class MilestoneAnswerPublic(SQLModel):
         ge=MILESTONE_ANSWER_UNANSWERED,
         le=MILESTONE_ANSWER_MAX,
     )
+    answered_at: datetime.datetime | None = None
 
 
 class MilestoneAnswerUpdate(SQLModel):
@@ -294,6 +295,7 @@ class MilestoneAnswer(SQLModel, table=True):
     )
     # 0 means "noch gar nichts", 3 means "zuverlässig", and -1 means unanswered.
     answer: int
+    answered_at: datetime.datetime | None = None
     milestone: Milestone = back_populates("answers")
 
 
@@ -317,6 +319,7 @@ class SuspiciousState(enum.StrEnum):
 
 class MilestoneAnswerSession(SQLModel, table=True):
     __table_args__ = (
+        Index("ix_milestoneanswersession_child_user", "child_id", "user_id"),
         Index(
             "ix_milestoneanswersession_completed_child_created_id",
             "completed",
@@ -348,12 +351,30 @@ class MilestoneAnswerSession(SQLModel, table=True):
     )
     answers: Mapped[dict[int, MilestoneAnswer]] = dict_relationship(key="milestone_id")
 
+    @property
+    def can_complete(self) -> bool:
+        return (
+            not self.completed
+            and not self.expired
+            and bool(self.answers)
+            and all(
+                answer.answer >= MILESTONE_ANSWER_MIN
+                for answer in self.answers.values()
+            )
+        )
+
+    def mark_completed(self, completed_at: datetime.datetime) -> None:
+        self.completed = True
+        self.expired = True
+        self.completed_at = completed_at
+
 
 class MilestoneAnswerSessionPublic(SQLModel):
     id: int
     child_id: int
     created_at: datetime.datetime
     completed_at: datetime.datetime | None = None
+    can_complete: bool
     answers: dict[int, MilestoneAnswerPublic]
 
 

@@ -884,6 +884,10 @@ export type MilestoneAnswerPublic = {
      * Answer
      */
     answer: number;
+    /**
+     * Answered At
+     */
+    answered_at?: string | null;
 };
 
 /**
@@ -981,6 +985,10 @@ export type MilestoneAnswerSessionPublic = {
      * Completed At
      */
     completed_at?: string | null;
+    /**
+     * Can Complete
+     */
+    can_complete: boolean;
     /**
      * Answers
      */
@@ -3419,6 +3427,36 @@ export type UpdateMilestoneAnswerResponses = {
 };
 
 export type UpdateMilestoneAnswerResponse = UpdateMilestoneAnswerResponses[keyof UpdateMilestoneAnswerResponses];
+
+export type CompleteMilestoneAnswerSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Milestone Answer Session Id
+         */
+        milestone_answer_session_id: number;
+    };
+    query?: never;
+    url: '/users/milestone-answers/{milestone_answer_session_id}/complete';
+};
+
+export type CompleteMilestoneAnswerSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompleteMilestoneAnswerSessionError = CompleteMilestoneAnswerSessionErrors[keyof CompleteMilestoneAnswerSessionErrors];
+
+export type CompleteMilestoneAnswerSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: MilestoneAnswerSessionPublic;
+};
+
+export type CompleteMilestoneAnswerSessionResponse = CompleteMilestoneAnswerSessionResponses[keyof CompleteMilestoneAnswerSessionResponses];
 
 export type GetCurrentUserAnswersData = {
     body?: never;
