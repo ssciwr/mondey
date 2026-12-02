@@ -44,7 +44,11 @@ import { translationIds as tr } from "#lib/translations.ts";
 import FeedbackPage from "./+page.svelte";
 
 const sessions = {
-	1: { id: 1, created_at: new Date().toISOString() },
+	1: {
+		id: 1,
+		created_at: new Date().toISOString(),
+		completed_at: new Date().toISOString(),
+	},
 };
 
 describe("the feedback page", () => {
@@ -160,7 +164,7 @@ describe("the feedback page", () => {
 		).toBeNull();
 	});
 
-	it("shows the most recent completion date and the deadline for the ongoing round", async () => {
+	it("shows the same completion date in the historical tab and the update message", async () => {
 		vi.setSystemTime(new Date(2025, 2, 12, 12));
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
 			data: {
@@ -188,6 +192,7 @@ describe("the feedback page", () => {
 			],
 		});
 		render(FeedbackPage);
+		await screen.findByRole("tab", { name: "11.02.2025" });
 		await screen.findByText(
 			"Die Daten wurden zuletzt am 11.02.2025 aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum 14.03.2025 alle Meilensteine erneut.",
 		);
@@ -244,7 +249,14 @@ describe("the feedback page", () => {
 			name: tr.milestone.printReport,
 		});
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
-			data: { ...sessions, 2: { id: 2, created_at: "2020-01-01T00:00:00Z" } },
+			data: {
+				...sessions,
+				2: {
+					id: 2,
+					created_at: "2020-01-01T00:00:00Z",
+					completed_at: "2020-01-02T00:00:00Z",
+				},
+			},
 		});
 		mocks.getDetailedFeedbackForAnswersession.mockImplementation(
 			async ({ path }) =>

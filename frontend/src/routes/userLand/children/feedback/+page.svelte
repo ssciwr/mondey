@@ -55,6 +55,10 @@ import {
 	overallFeedback,
 } from "#lib/util.ts";
 
+type CompletedAnswerSession = MilestoneAnswerSessionPublic & {
+	completed_at: string;
+};
+
 // data needed for displaying the page's content
 let alertMessage = $state(
 	i18n.tr.childData.alertMessageError as string | ValidationError[] | undefined,
@@ -64,7 +68,7 @@ let milestoneGroups = $state(
 );
 let detailed = $state({}) as Record<number, any>; // detailed feedback for each milestone
 let summary = $state({}) as Record<number, any>; // summary feedback for each milestonegroup
-let answerSessions = $state({}) as Record<number, MilestoneAnswerSessionPublic>;
+let answerSessions = $state({}) as Record<number, CompletedAnswerSession>;
 let reviewDeadline = $state<Date>();
 let adminSettings = $state({
 	hide_milestone_feedback: false,
@@ -242,7 +246,11 @@ async function loadAnswersessions(): Promise<void> {
 		);
 		return;
 	}
-	answerSessions = responseAnswerSessions.data;
+	// The endpoint returns completed sessions, whose dates are set on completion or backfilled.
+	answerSessions = responseAnswerSessions.data as Record<
+		number,
+		CompletedAnswerSession
+	>;
 	if (latestSession) {
 		await Promise.all([
 			loadData(latestSession.id),
@@ -266,11 +274,15 @@ async function loadReviewDeadline(childId: number): Promise<void> {
 	}
 }
 
+function formatCompletionDate(session: CompletedAnswerSession): string {
+	return formatLocalizedDate(new Date(session.completed_at), i18n.locale);
+}
+
 function outdatedFeedbackText(
-	session: MilestoneAnswerSessionPublic,
+	session: CompletedAnswerSession,
 	deadline: Date | undefined,
 ): string {
-	if (!deadline || !session.completed_at) {
+	if (!deadline) {
 		return (
 			i18n.tr.milestone.noCurrentFeedback ||
 			translationIds.milestone.noCurrentFeedback
@@ -280,10 +292,7 @@ function outdatedFeedbackText(
 		i18n.tr.milestone.noCurrentFeedbackWithDates ||
 		translationIds.milestone.noCurrentFeedbackWithDates;
 	return text
-		.replace(
-			"{updatedDate}",
-			formatLocalizedDate(new Date(session.completed_at), i18n.locale),
-		)
+		.replace("{updatedDate}", formatCompletionDate(session))
 		.replace("{deadline}", formatLocalizedDate(deadline, i18n.locale));
 }
 
@@ -758,7 +767,7 @@ async function printReport(): Promise<void> {
             {#each relevant_sessionkeys as aid}
                 <TabItem                          activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"
                          inactiveClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-500 dark:bg-additional-color-500 hover:bg-additional-color-400 dark:hover:bg-additional-color-600 border-additional-color-600 dark:border-additional-color-600"
-                         title={aid === relevant_sessionkeys[0] && latestSessionIsCurrent ? i18n.tr.milestone.current : formatDate(answerSessions[aid].created_at)}
+                         title={aid === relevant_sessionkeys[0] && latestSessionIsCurrent ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
                          open={aid === relevant_sessionkeys[0] && latestSessionIsCurrent}
                 >
                     {#await loadData(aid)}
