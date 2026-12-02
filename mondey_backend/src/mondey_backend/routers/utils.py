@@ -4,7 +4,9 @@ import dataclasses
 import datetime
 import pathlib
 from collections.abc import Iterable
+from collections.abc import Mapping
 from collections.abc import Sequence
+from typing import Literal
 
 import numpy as np
 import webp
@@ -13,16 +15,22 @@ from fastapi import UploadFile
 from PIL import Image
 from PIL import ImageOps
 from scipy.optimize import least_squares
+from sqlalchemy import and_
 from sqlalchemy import func
+from sqlalchemy import or_
 from sqlalchemy import select as sqlalchemy_select
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import SQLModel
 from sqlmodel import col
+from sqlmodel import delete
 from sqlmodel import select
 from webp import WebPPreset
 
 from ..dependencies import SessionDep
 from ..logging import logger
 from ..models.children import Child
+from ..models.children import ChildObserver
+from ..models.children import ChildObserverInvitation
 from ..models.milestones import MILESTONE_ANSWER_MIN
 from ..models.milestones import MILESTONE_ANSWER_UNANSWERED
 from ..models.milestones import AdminSettings
@@ -32,7 +40,6 @@ from ..models.milestones import MilestoneAgeCurveParams
 from ..models.milestones import MilestoneAgeScoreCollection
 from ..models.milestones import MilestoneAgeScoreCollectionPublic
 from ..models.milestones import MilestoneAnswer
-from ..models.milestones import MilestoneAnswerPublic
 from ..models.milestones import MilestoneAnswerSession
 from ..models.milestones import MilestoneGroup
 from ..models.milestones import MilestoneGroupAdmin
@@ -230,15 +237,12 @@ def expire_milestone_answer_session_if_due(
     return True
 
 
-def expire_due_milestone_answer_sessions(
-    session: SessionDep, user_id: int, child_id: int | None
-) -> None:
+def expire_due_milestone_answer_sessions(session: SessionDep, child_id: int) -> None:
     now = datetime.datetime.now(datetime.UTC)
     cutoff = now - app_settings.milestone_answer_session_duration
     due_sessions = session.exec(
         select(MilestoneAnswerSession)
         .where(
-            col(MilestoneAnswerSession.user_id) == user_id,
             col(MilestoneAnswerSession.child_id) == child_id,
             ~col(MilestoneAnswerSession.expired),
             ~col(MilestoneAnswerSession.completed),
@@ -247,20 +251,17 @@ def expire_due_milestone_answer_sessions(
         .order_by(col(MilestoneAnswerSession.id))
         .with_for_update()
     ).all()
-    if due_sessions:
-        for answer_session in due_sessions:
-            expire_milestone_answer_session_if_due(answer_session, now)
-        session.commit()
+    for answer_session in due_sessions:
+        expire_milestone_answer_session_if_due(answer_session, now)
 
 
 def current_milestone_answer_session(
-    session: SessionDep, current_active_user: User, child: Child
+    session: SessionDep, child_id: int
 ) -> MilestoneAnswerSession | None:
-    expire_due_milestone_answer_sessions(session, current_active_user.id, child.id)
+    expire_due_milestone_answer_sessions(session, child_id)
     milestone_answer_session = session.exec(
         select(MilestoneAnswerSession)
-        .where(col(MilestoneAnswerSession.user_id) == current_active_user.id)
-        .where(col(MilestoneAnswerSession.child_id) == child.id)
+        .where(col(MilestoneAnswerSession.child_id) == child_id)
         .where(~col(MilestoneAnswerSession.expired))
         .where(~col(MilestoneAnswerSession.completed))
         .order_by(col(MilestoneAnswerSession.created_at).desc())
@@ -269,29 +270,34 @@ def current_milestone_answer_session(
 
 
 def latest_completed_milestone_answer_session(
-    session: SessionDep, current_active_user: User, child: Child
+    session: SessionDep, child_id: int
 ) -> MilestoneAnswerSession | None:
     milestone_answer_session = session.exec(
         select(MilestoneAnswerSession)
-        .where(col(MilestoneAnswerSession.user_id) == current_active_user.id)
-        .where(col(MilestoneAnswerSession.child_id) == child.id)
+        .where(col(MilestoneAnswerSession.child_id) == child_id)
         .where(col(MilestoneAnswerSession.completed))
-        .order_by(col(MilestoneAnswerSession.created_at).desc())
+        .order_by(
+            col(MilestoneAnswerSession.created_at).desc(),
+            col(MilestoneAnswerSession.id).desc(),
+        )
     ).first()
     return milestone_answer_session
 
 
 def get_or_create_current_milestone_answer_session(
-    session: SessionDep, current_active_user: User, child: Child
+    session: SessionDep, current_active_user: User, child_id: int
 ) -> MilestoneAnswerSession:
-    if child.id is None:
-        raise ValueError("Child must have an ID before creating an answer session")
-    milestone_answer_session = current_milestone_answer_session(
-        session, current_active_user, child
-    )
+    # Lock the child before looking up or creating the round. Access and round
+    # creation then serialize with invitation acceptance, revocation and deletion.
+    child = get_db_child(session, current_active_user, child_id, for_update=True)
+    milestone_answer_session = current_milestone_answer_session(session, child_id)
     if milestone_answer_session is None:
+        if not has_child_access(session, current_active_user.id, child):
+            # A superuser viewing someone else's child must not start the round
+            # (and its deadline) that the family shares.
+            raise HTTPException(404, detail="Child has no open milestone round")
         milestone_answer_session = MilestoneAnswerSession(
-            child_id=child.id,
+            child_id=child_id,
             user_id=current_active_user.id,
             completed=False,
             expired=False,
@@ -306,11 +312,11 @@ def get_or_create_current_milestone_answer_session(
             .where(child_age_months <= col(Milestone.relevant_age_max))
         ).all()
         prev_answer_session = latest_completed_milestone_answer_session(
-            session, current_active_user, child
+            session, child_id
         )
         all_prev_answer_session_ids = session.exec(
             select(MilestoneAnswerSession.id)
-            .where(col(MilestoneAnswerSession.child_id) == child.id)
+            .where(col(MilestoneAnswerSession.child_id) == child_id)
             .where(col(MilestoneAnswerSession.completed))
         ).all()
         milestones_to_answer = []
@@ -347,7 +353,15 @@ def get_or_create_current_milestone_answer_session(
                         milestones_to_answer.append(prev_milestone)
 
         session.add(milestone_answer_session)
-        session.flush()
+        try:
+            session.flush()
+        except IntegrityError:
+            session.rollback()
+            get_db_child(session, current_active_user, child_id, for_update=True)
+            existing = current_milestone_answer_session(session, child_id)
+            if existing is None:
+                raise
+            return existing
         previous_answers = _get_previous_milestone_answers(
             session,
             milestone_answer_session,
@@ -370,6 +384,7 @@ def get_or_create_current_milestone_answer_session(
                     answered_at=previous_answer.answered_at
                     if previous_answer
                     else None,
+                    user_id=previous_answer.user_id if previous_answer else None,
                 )
             )
         session.commit()
@@ -380,7 +395,7 @@ def _get_previous_milestone_answers(
     session: SessionDep,
     current_session: MilestoneAnswerSession,
     milestone_ids: Sequence[int | None],
-) -> dict[int, MilestoneAnswerPublic]:
+) -> dict[int, MilestoneAnswer]:
     if not milestone_ids:
         return {}
 
@@ -388,8 +403,7 @@ def _get_previous_milestone_answers(
     ranked_answers = (
         sqlalchemy_select(
             col(MilestoneAnswer.milestone_id),
-            col(MilestoneAnswer.answer),
-            col(MilestoneAnswer.answered_at),
+            col(MilestoneAnswer.answer_session_id),
             func.row_number()
             .over(
                 partition_by=col(MilestoneAnswer.milestone_id),
@@ -406,7 +420,6 @@ def _get_previous_milestone_answers(
         )
         .where(
             col(MilestoneAnswerSession.child_id) == current_session.child_id,
-            col(MilestoneAnswerSession.user_id) == current_session.user_id,
             col(MilestoneAnswerSession.id) != current_session.id,
             col(MilestoneAnswer.milestone_id).in_(milestone_ids),
             col(MilestoneAnswer.answer) >= MILESTONE_ANSWER_MIN,
@@ -414,19 +427,21 @@ def _get_previous_milestone_answers(
         .subquery()
     )
     rows = session.exec(
-        select(
-            ranked_answers.c.milestone_id,
-            ranked_answers.c.answer,
-            ranked_answers.c.answered_at,
-        ).where(ranked_answers.c.answer_rank == 1)
+        select(MilestoneAnswer)
+        .join(
+            ranked_answers,
+            (col(MilestoneAnswer.milestone_id) == ranked_answers.c.milestone_id)
+            & (
+                col(MilestoneAnswer.answer_session_id)
+                == ranked_answers.c.answer_session_id
+            ),
+        )
+        .where(ranked_answers.c.answer_rank == 1)
     )
     return {
-        milestone_id: MilestoneAnswerPublic(
-            milestone_id=milestone_id,
-            answer=answer,
-            answered_at=answered_at,
-        )
-        for milestone_id, answer, answered_at in rows
+        answer.milestone_id: answer
+        for answer in rows
+        if answer.milestone_id is not None
     }
 
 
@@ -524,16 +539,77 @@ def get_child_age_in_months(child: Child, date: datetime.date | None = None) -> 
     return (date.year - child.birth_year) * 12 + (date.month - child.birth_month)
 
 
+def child_access_condition(user_id: int):
+    """The children the user owns or observes, excluding deleted children."""
+    return and_(
+        col(Child.deleted_at).is_(None),
+        or_(
+            col(Child.user_id) == user_id,
+            col(Child.id).in_(
+                select(ChildObserver.child_id).where(
+                    col(ChildObserver.user_id) == user_id
+                )
+            ),
+        ),
+    )
+
+
+def child_observer_ids(session: SessionDep, child: Child) -> set[int]:
+    """The users who observe the child, not including its owner."""
+    return set(
+        session.exec(
+            select(ChildObserver.user_id).where(col(ChildObserver.child_id) == child.id)
+        )
+    )
+
+
+def owned_children_condition(user_id: int, *, shared: bool):
+    """The user's own children that others observe (shared) or that nobody does."""
+    observed_ids = select(ChildObserver.child_id)
+    return and_(
+        col(Child.user_id) == user_id,
+        col(Child.deleted_at).is_(None),
+        col(Child.id).in_(observed_ids)
+        if shared
+        else col(Child.id).not_in(observed_ids),
+    )
+
+
+def has_child_access(session: SessionDep, user_id: int, child: Child) -> bool:
+    """Whether the user owns or observes the child."""
+    return (
+        child.user_id == user_id
+        or session.get(ChildObserver, (child.id, user_id)) is not None
+    )
+
+
+# view: owner, observers and superusers; observe: owner and observers; own: owner
+ChildAccess = Literal["view", "observe", "own"]
+
+
 def get_db_child(
-    session: SessionDep, current_active_user: User, child_id: int
+    session: SessionDep,
+    current_active_user: User,
+    child_id: int,
+    *,
+    for_update: bool = False,
+    access: ChildAccess = "view",
+    forbidden_status: int = 404,
 ) -> Child:
-    child = get(session, Child, child_id)
-    if child.deleted_at is not None or (
-        child.user_id != current_active_user.id and not current_active_user.is_superuser
+    child = get(session, Child, child_id, for_update=for_update)
+    # deleted children are hidden from everyone, including superusers
+    if child.deleted_at is not None:
+        raise HTTPException(404, detail=f"Child with id {child_id} not found")
+    if not (
+        (access == "view" and current_active_user.is_superuser)
+        or has_child_access(session, current_active_user.id, child)
     ):
         raise HTTPException(
-            404, detail=f"User does not have access to Child with id {child_id}"
+            forbidden_status,
+            detail=f"User does not have access to Child with id {child_id}",
         )
+    if access == "own" and child.user_id != current_active_user.id:
+        raise HTTPException(403, "Only the child’s owner can do this")
     return child
 
 
@@ -541,22 +617,30 @@ def get_db_milestone_answer_session(
     session: SessionDep,
     current_active_user: User,
     answer_session_id: int,
+    *,
+    for_update: bool = False,
 ) -> MilestoneAnswerSession:
-    answer_session = get(session, MilestoneAnswerSession, answer_session_id)
-    if (
-        answer_session.user_id != current_active_user.id
-        and not current_active_user.is_superuser
-    ):
-        raise HTTPException(
-            404,
-            detail=(
-                "User does not have access to MilestoneAnswerSession "
-                f"with id {answer_session_id}"
-            ),
+    if not for_update:
+        answer_session = get(session, MilestoneAnswerSession, answer_session_id)
+        get_db_child(session, current_active_user, answer_session.child_id)
+        return answer_session
+    # Lock the child before the round, in the same order as the other writes
+    child_id = session.exec(
+        select(MilestoneAnswerSession.child_id).where(
+            col(MilestoneAnswerSession.id) == answer_session_id
         )
-    # hides the answer sessions of deleted children
-    get_db_child(session, current_active_user, answer_session.child_id)
-    return answer_session
+    ).first()
+    if child_id is None:
+        raise HTTPException(404, "Observation round not found")
+    get_db_child(
+        session,
+        current_active_user,
+        child_id,
+        for_update=True,
+        access="observe",
+        forbidden_status=401,
+    )
+    return get(session, MilestoneAnswerSession, answer_session_id, for_update=True)
 
 
 def get_answer_session_child_age_in_months(
@@ -868,27 +952,124 @@ def count_milestone_answers_for_milestone(
     return session.exec(count_query).one()
 
 
-def get_childs_answering_sessions(
-    session: SessionDep, child_id: int
-) -> list[MilestoneAnswerSession]:
-    select_answering_sessions = select(MilestoneAnswerSession).where(
-        col(MilestoneAnswerSession.child_id) == child_id
-    )
-    return list(session.exec(select_answering_sessions).all())
+def remove_observer(session: SessionDep, child: Child, user_id: int) -> bool:
+    """Remove the user's shared access to the child, if they had any.
+
+    Returns whether they had it. The caller commits.
+    """
+    observer = session.get(ChildObserver, (child.id, user_id))
+    if observer is None:
+        return False
+    session.delete(observer)
+    return True
 
 
-def get_users_children(session: SessionDep, user_id: int) -> Sequence[Child]:
-    """The user's children, excluding those that the user has deleted."""
-    return session.exec(
-        select(Child).where(
-            col(Child.user_id) == user_id, col(Child.deleted_at).is_(None)
+def transfer_child_ownership(
+    session: SessionDep, child: Child, observer_id: int
+) -> None:
+    """Make an observer of the child its owner, in place of the current owner.
+
+    The current owner loses access to the child, and their pending invitations to
+    observe it are withdrawn. The caller commits.
+    """
+    observer = session.get(ChildObserver, (child.id, observer_id))
+    if observer is None:
+        raise HTTPException(409, "The new owner must be an observer of the child")
+    session.execute(
+        delete(ChildObserverInvitation).where(
+            col(ChildObserverInvitation.child_id) == child.id,
+            col(ChildObserverInvitation.status) == "pending",
         )
-    ).all()
+    )
+    session.delete(observer)
+    child.user_id = observer_id
+
+
+def delete_child_record(session: SessionDep, child: Child) -> None:
+    """Delete the child for everyone with access to it.
+
+    The child is hidden, its name and image and the invitations to observe it are
+    removed, but the child, its answers, its observers and its links to independent
+    children are retained for research, as agreed to on registration. The caller
+    commits, and then removes the child's photo.
+    """
+    session.execute(
+        delete(ChildObserverInvitation).where(
+            col(ChildObserverInvitation.child_id) == child.id
+        )
+    )
+    child.name = ""
+    child.has_image = False
+    child.deleted_at = datetime.datetime.now(datetime.UTC)
+
+
+def leave_child(
+    session: SessionDep, user_id: int, child: Child, inheritor_id: int | None
+) -> bool:
+    """Remove the user's access to the child, and delete it once nobody has access.
+
+    - an observer loses their access, and the child stays with everyone else
+    - the owner of a shared child must name an observer to inherit it, and then
+      loses their access
+    - the owner of a child nobody else observes deletes it (see `delete_child_record`)
+
+    Returns whether the child was deleted. The caller commits, and then removes the
+    photo of a deleted child.
+    """
+    if child.user_id != user_id:
+        remove_observer(session, child, user_id)
+        return False
+    if child_observer_ids(session, child):
+        if inheritor_id is None:
+            raise HTTPException(
+                409, "Choose an observer to inherit the child before deleting it"
+            )
+        transfer_child_ownership(session, child, inheritor_id)
+        return False
+    delete_child_record(session, child)
+    return True
+
+
+def remove_child_for_user(
+    session: SessionDep, user: User, child: Child, inheritor_id: int | None
+) -> None:
+    """Delete the child for the user (see `leave_child`).
+
+    A superuser without access to the child deletes it for everyone. Commits, and
+    removes the photo of a deleted child.
+    """
+    if has_child_access(session, user.id, child):
+        deleted = leave_child(session, user.id, child, inheritor_id)
+    elif user.is_superuser:
+        delete_child_record(session, child)
+        deleted = True
+    else:
+        raise HTTPException(403, "Only the child’s owner can do this")
+    session.commit()
+    if deleted:
+        remove_child_images([child.id])  # type: ignore[list-item]
+
+
+def remove_child_images(child_ids: Iterable[int]) -> None:
+    for child_id in child_ids:
+        try:
+            child_image_path(child_id).unlink(missing_ok=True)
+        except OSError:
+            logger.exception(
+                "Could not remove the photo for deleted child %s", child_id
+            )
 
 
 def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]:
-    """Count the data a user can see in the mondey database, for the deletion dry run."""
-    child_ids = [child.id for child in get_users_children(session, user_id)]
+    """Count the data that deleting the user's account would delete, for the dry run.
+
+    These are the children only the user has access to, which are deleted with the
+    account, and their answers, and the user's own answers, which are retained for
+    research but no longer visible to anyone.
+    """
+    child_ids = session.exec(
+        select(col(Child.id)).where(owned_children_condition(user_id, shared=False))
+    ).all()
     affected_answers = session.exec(
         select(func.count())
         .select_from(MilestoneAnswer)
@@ -911,17 +1092,76 @@ def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]
     }
 
 
-def remove_children(session: SessionDep, children: Iterable[Child]) -> None:
-    """Delete children for their user.
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
 
-    The children are hidden from their user, and their names and images are removed,
-    but the children and their answers are retained for research, as agreed to on
-    registration.
+
+def owned_shared_children(
+    session: SessionDep, user_id: int
+) -> list[tuple[Child, list[int]]]:
+    """The children the user owns that others observe, with their observers' ids."""
+    rows = session.exec(
+        select(Child, ChildObserver.user_id)
+        .join(ChildObserver, col(ChildObserver.child_id) == col(Child.id))
+        .where(owned_children_condition(user_id, shared=True))
+        .order_by(col(Child.id), col(ChildObserver.user_id))
+    ).all()
+    shared: dict[int | None, tuple[Child, list[int]]] = {}
+    for child, observer_id in rows:
+        shared.setdefault(child.id, (child, []))[1].append(observer_id)
+    return list(shared.values())
+
+
+def remove_users_children(
+    session: SessionDep,
+    user_id: int,
+    email: str,
+    inheritors: Mapping[int, int] | None = None,
+) -> None:
+    """Remove a user who deletes their account from the children they have access to.
+
+    Each child the user shares passes to the observer that `inheritors` names for
+    it, the user leaves the children they observe, and the children only they have
+    access to are deleted (see `delete_child_record`). The user's answers are
+    retained. Raises a 409 error if `inheritors` lacks an observer for one of the
+    user's shared children; the caller then doesn't commit.
     """
-    deleted_at = datetime.datetime.now(datetime.UTC)
-    for child in children:
-        child_image_path(child.id).unlink(missing_ok=True)  # type: ignore
-        child.name = ""
-        child.has_image = False
-        child.deleted_at = deleted_at
+    inheritors = inheritors or {}
+    email = normalize_email(email)
+    invitation_child_ids = select(ChildObserverInvitation.child_id).where(
+        or_(
+            col(ChildObserverInvitation.sender_user_id) == user_id,
+            col(ChildObserverInvitation.recipient_email) == email,
+        )
+    )
+    affected_children = session.exec(
+        select(Child)
+        .where(
+            or_(
+                child_access_condition(user_id),
+                col(Child.id).in_(invitation_child_ids),
+            )
+        )
+        .order_by(col(Child.id))
+        .with_for_update()
+    ).all()
+    deleted_child_ids = [
+        child.id
+        for child in affected_children
+        if leave_child(session, user_id, child, inheritors.get(child.id))  # type: ignore[arg-type]
+    ]
+    # Pending invitations to this user's address stay with their sender, so the
+    # sender can't tell that the account was deleted.
+    session.execute(
+        delete(ChildObserverInvitation).where(
+            or_(
+                col(ChildObserverInvitation.sender_user_id) == user_id,
+                and_(
+                    col(ChildObserverInvitation.recipient_email) == email,
+                    col(ChildObserverInvitation.status) != "pending",
+                ),
+            )
+        )
+    )
     session.commit()
+    remove_child_images(deleted_child_ids)  # type: ignore[arg-type]

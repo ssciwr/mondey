@@ -19,8 +19,6 @@ let {
 	deleteDryRunnableRequest,
 	afterDelete,
 	intendedConfirmCode,
-	willAffectText,
-	notice,
 }: {
 	open: boolean;
 	deleteDryRunnableRequest: (
@@ -28,10 +26,6 @@ let {
 	) => Promise<DeleteRequestResult> | undefined;
 	afterDelete: () => void;
 	intendedConfirmCode: string;
-	/** replaces the default heading of the list of affected items */
-	willAffectText?: string;
-	/** an optional note shown below the list of affected items */
-	notice?: string;
 } = $props();
 
 let deletionWillAffectTotals = $state<DeleteResponse["children"]>({});
@@ -102,7 +96,7 @@ $effect(() => {
                 <Spinner/>
             </div>
         {:else}
-            {willAffectText ?? i18n.tr.admin.deletionWillAffect}
+            {i18n.tr.admin.deletionWillAffect}
             <div class="text-black bg-[rgb(255,220,220)] border-2 border-[darkred] rounded-[10px] p-2.5">
                 <ul>
                     {#each Object.entries(deletionWillAffectTotals) as [translationKey, total]}
@@ -110,10 +104,6 @@ $effect(() => {
                     {/each}
                 </ul>
             </div>
-
-            {#if notice}
-                <p class="mt-5">{notice}</p>
-            {/if}
 
             <div class="mt-10 mb-5">
                 <p>{i18n.tr.admin.deletionConfirm}:</p>

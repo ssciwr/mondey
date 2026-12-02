@@ -86,3 +86,6 @@ class SessionReauthentication(BaseModel):
 
 class AccountDeletion(BaseModel):
     password: SecretStr
+    # the observer who becomes the new owner of each child the user shares,
+    # by child id: required for every child the user owns that others observe
+    inheritors: dict[int, int] = {}

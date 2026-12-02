@@ -213,7 +213,7 @@ async def test_calculate_statistics_with_empty_milestone_group(session, user_ses
 
 def test_make_datatable_no_data():
     df = make_datatable(
-        [], pd.DataFrame([]), pd.DataFrame([]), pd.DataFrame([]), {}, {}
+        [], pd.DataFrame([]), pd.DataFrame([]), pd.DataFrame([]), {}, {}, {}
     )
     assert df.shape == (0, 0)
 
@@ -235,6 +235,7 @@ def test_make_datatable_includes_research_group_id():
         pd.DataFrame([]),
         {42: 12},
         {3: 123451},
+        {2: 3},
     )
 
     assert df.loc[42, "research_group_id"] == 123451

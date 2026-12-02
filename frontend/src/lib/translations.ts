@@ -3,6 +3,45 @@
 // The actual text values are downloaded at runtime from the server, and are editable from the admin frontend.
 
 export const translationIds = {
+	childSharing: {
+		title: "Beobachtende",
+		share: "Teilen",
+		inbox: "Einladungen und Anfragen",
+		inviteObserver: "Beobachtende Person einladen",
+		email: "E-Mail-Adresse",
+		observationType: "Art der Beobachtung",
+		shared: "Gemeinsame Beobachtung",
+		independent: "Unabhängige Beobachtung",
+		sharedDetails:
+			"Beide Personen bearbeiten denselben Kinderdatensatz und dieselben Bewertungen.",
+		independentDetails:
+			"Die eingeladene Person erhält eine Kopie der Kinderdaten und gibt eigene Bewertungen ab.",
+		sendInvitation: "Einladen",
+		acceptedObservers: "Freigegebener Zugriff",
+		pendingInvitations: "Offene Einladungen",
+		revoke: "Zugriff widerrufen",
+		cancelInvitation: "Einladung zurückziehen",
+		accept: "Annehmen",
+		decline: "Ablehnen",
+		sharedWithYou: "Dieses Kind wird gemeinsam beobachtet.",
+		sharedBy: "{email} hat dieses Kind mit Ihnen geteilt.",
+		inheritor: "Nachfolge",
+		chooseInheritor: "Beobachtende Person auswählen",
+		inheritorHint:
+			"Bevor Sie dieses Kind löschen, wählen Sie eine beobachtende Person, die es übernimmt.",
+		transferNotice:
+			"Das Kind wird an {email} übergeben und bleibt für die anderen Beobachtenden erhalten. Sie verlieren den Zugriff.",
+		leaveNotice:
+			"Sie verlieren den Zugriff auf dieses Kind. Für die anderen Beobachtenden bleibt es erhalten.",
+		invitationBy: "Einladung von {email}",
+		error: "Die Änderung konnte nicht gespeichert werden.",
+		invitationHint:
+			"Die Einladung erscheint, sobald sich die Person mit dieser E-Mail-Adresse bei MONDEY anmeldet.",
+		tooManyRequests:
+			"Zu viele Anfragen. Bitte versuchen Sie es in einigen Minuten erneut.",
+		invitationConflict:
+			"Für diese E-Mail-Adresse gibt es bereits eine Einladung oder einen Zugriff.",
+	},
 	milestone: {
 		openImagePreview: "Bild vergrößern",
 		closeImagePreview: "Bildvorschau schließen",
@@ -318,6 +357,12 @@ export const translationIds = {
 		documentError: "Fehler beim Verarbeiten des Dokuments",
 	},
 	researcher: {
+		downloadAnswerSessionObservers:
+			"Beobachtende je Beobachtungsrunde herunterladen",
+		downloadObserverAnswers:
+			"Fragebogenantworten der Beobachtenden herunterladen",
+		downloadIndependentLinks:
+			"Verknüpfungen unabhängiger Beobachtungen herunterladen",
 		label: "Wissenschaft",
 		images: "Bilder",
 		downloadAsCsv: "als CSV herunterladen",
@@ -332,6 +377,7 @@ export const translationIds = {
 		userAnswers: "Antworten der Eltern laden…",
 		childAnswers: "Angaben zu den Kindern laden…",
 		researchGroups: "Forschungscodes zuordnen…",
+		observerTables: "Tabellen zu den Beobachtenden erstellen…",
 		assembling: "Antworten zur Forschungstabelle zusammenführen…",
 		transferring:
 			"Forschungstabelle für die Übertragung vorbereiten und herunterladen…",
@@ -475,6 +521,8 @@ export const translationIds = {
 		deleteAccountAreYouSure:
 			"Sind Sie sicher, dass Sie Ihr Konto löschen möchten?",
 		deleteAccountWillAffect: "Sie verlieren dabei den Zugriff auf:",
+		deleteAccountInheritors:
+			"Diese Kinder beobachten Sie gemeinsam mit anderen. Bitte wählen Sie für jedes Kind, wer es übernimmt:",
 		deleteAccountIrreversible:
 			"Das Konto kann danach nicht wiederhergestellt werden.",
 		deleteAccountEnterPassword:
@@ -504,7 +552,12 @@ export const translationIds = {
 		alertMessageTitle: "Fehler",
 		submitButtonLabel: "Abschließen",
 		deleteButtonLabel: "Kind löschen",
-		deleteChildWillAffect: "Sie verlieren dabei den Zugriff auf:",
+		deleteChildAreYouSure: "Möchten Sie dieses Kind wirklich löschen?",
+		deleteChildEnterConfirmCode: "Bitte geben Sie zur Bestätigung „{code}“ ein",
+		deleteChildConfirmCode: "Löschen",
+		deleteChildConfirm: "Ja, Kind löschen",
+		deleteChildCancel: "Abbrechen",
+		deleteChildError: "Das Kind konnte nicht gelöscht werden.",
 		deleteChildRetentionNotice:
 			"Name und Foto des Kindes werden entfernt. Die Beobachtungen bleiben, wie bei der Registrierung vereinbart, für Forschungszwecke gespeichert.",
 		changeData: "Daten vollständig, zum bearbeiten klicken",

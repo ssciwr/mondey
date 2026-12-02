@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { translationIds } from "#lib/translations.ts";
+import { researchStages } from "../../src/routes/userLand/research/utilTypes";
 import { test } from "./test";
 
 // Return a random integer from the inclusive range [min, max]
@@ -35,6 +36,7 @@ async function mock_research_data_route(
 	n_answer_sessions: number,
 	n_milestones: number,
 	transform = (row: Record<string, string | number | null>) => row,
+	observerTables = {},
 ) {
 	await page.route("**/research/data/**", async (route) => {
 		const data = make_research_data(n_answer_sessions, n_milestones).map(
@@ -42,7 +44,7 @@ async function mock_research_data_route(
 		);
 		await route.fulfill({
 			contentType: "application/jsonl",
-			body: `${JSON.stringify({ type: "progress", stage: "assembling" })}\n${JSON.stringify({ type: "data", data })}\n`,
+			body: `${JSON.stringify({ type: "progress", stage: "assembling" })}\n${JSON.stringify({ type: "data", data, observerTables })}\n`,
 		});
 	});
 }
@@ -290,6 +292,41 @@ test("Research page: a failed download keeps the loaded data usable", async ({
 	await expect(page.getByTestId("researchProcessingError")).toHaveCount(0);
 });
 
+test("Research page: observer tables download without another request", async ({
+	page,
+}) => {
+	await mock_research_data_route(page, 20, 5, undefined, {
+		answer_session_observers: {
+			columns: ["child_id", "answer_session_id", "observer_id"],
+			data: [[1, 1, 2]],
+		},
+		observer_answers: { columns: ["observer_id"], data: [] },
+		independent_child_links: {
+			columns: ["child_id_a", "child_id_b"],
+			data: [[1, 3]],
+		},
+	});
+	await mock_research_names_route(page, 5);
+	await page.goto("/userLand/research");
+	await expect_research_data_loaded(page);
+	let requests = 0;
+	page.on("request", () => {
+		requests++;
+	});
+	const downloadPromise = page.waitForEvent("download");
+	await page
+		.getByRole("button", {
+			name: translationIds.researcher.downloadIndependentLinks,
+		})
+		.click();
+	const download = await downloadPromise;
+	expect(download.suggestedFilename()).toBe("independent_child_links.csv");
+	expect(fs.readFileSync(await download.path(), "utf8")).toBe(
+		'"child_id_a","child_id_b"\n"1","3"\n',
+	);
+	expect(requests).toBe(0);
+});
+
 test("Research page: progress stays visible until browser preparation finishes", async ({
 	page,
 }) => {
@@ -315,7 +352,10 @@ test("Research page: progress stays visible until browser preparation finishes",
 		translationIds.admin.cancel,
 	);
 	await expect(loading).toContainText(translationIds.researcher.loadingNames);
-	await expect(loading.getByRole("progressbar")).toHaveAttribute("value", "9");
+	await expect(loading.getByRole("progressbar")).toHaveAttribute(
+		"value",
+		String(researchStages.indexOf("loadingNames")),
+	);
 	await expect(page.getByTestId("downloadAllResearchData")).toBeDisabled();
 	await page.keyboard.press("Escape");
 	await expect(modal).toBeVisible();

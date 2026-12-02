@@ -24,12 +24,14 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
 import { type PlotData } from "#lib/util.ts";
 import {
+	type ObserverTableName,
 	type ResearchStage,
 	type WorkerError,
 	type WorkerFullData,
 	type WorkerFullDataRequest,
 	type WorkerInit,
 	type WorkerInitializeRequest,
+	type WorkerObserverTableRequest,
 	type WorkerProcessDataRequest,
 	type WorkerProgress,
 	WorkerRequestTypes,
@@ -132,7 +134,7 @@ function createWorker(): Worker {
 			const blob = new Blob([response.csv_data], {
 				type: "text/csv;charset=utf-8;",
 			});
-			saveAs(blob, `mondey_all_${new Date().toISOString().replace(/T.*/, "")}`);
+			saveAs(blob, response.filename);
 			is_downloading = false;
 		}
 	};
@@ -251,6 +253,29 @@ function handleDownloadAll() {
 	}
 }
 
+const observerTables = $derived([
+	{
+		name: "answer_session_observers",
+		label: research_text.downloadAnswerSessionObservers,
+	},
+	{ name: "observer_answers", label: research_text.downloadObserverAnswers },
+	{
+		name: "independent_child_links",
+		label: research_text.downloadIndependentLinks,
+	},
+] satisfies { name: ObserverTableName; label: string }[]);
+
+// The tables were loaded with the research data, so the worker only writes the CSV
+function downloadObserverTable(table: ObserverTableName) {
+	processing_error = false;
+	is_downloading = true;
+	const message: WorkerObserverTableRequest = {
+		requestType: WorkerRequestTypes.OBSERVER_TABLE,
+		table,
+	};
+	worker.postMessage(message);
+}
+
 let headers = $derived.by(() => {
 	if (!json_data || json_data.length === 0) {
 		return [];
@@ -285,6 +310,13 @@ let headers = $derived.by(() => {
             <p role="status" class="my-4">{research_text.noData}</p>
         {/if}
         <Button class="mt-9 mb-3" disabled={!initialized || !columns || columns.length === 0 || is_downloading} onclick={handleDownloadAll} data-testid="downloadAllResearchData">{research_text.downloadAll}</Button>
+        {#if initialized}
+            <div class="mb-3 flex flex-wrap gap-2">
+                {#each observerTables as table (table.name)}
+                    <Button color="light" disabled={is_downloading} onclick={() => downloadObserverTable(table.name)}>{table.label}</Button>
+                {/each}
+            </div>
+        {/if}
         {#if is_downloading}
             <div class="text-center">
                 <Spinner class="mt-5" /> <span class="tertiary">{research_text.downloadingAllResearchData}</span>

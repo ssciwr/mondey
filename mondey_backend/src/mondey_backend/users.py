@@ -68,6 +68,18 @@ def send_reset_password_link(email: str, token: str) -> None:
     send_email(msg)
 
 
+def send_child_invitation_email(email: str, sender_email: str) -> None:
+    link = f"https://{app_settings.MONDEY_HOST}/userLand/children"
+    msg = EmailMessage()
+    msg["From"] = f"no-reply@{app_settings.MONDEY_HOST}"
+    msg["To"] = email
+    msg["Subject"] = "Einladung zur Beobachtung eines Kindes in MONDEY"
+    msg.set_content(
+        f"{sender_email} hat Sie eingeladen, ein Kind in MONDEY zu beobachten. Bitte melden Sie sich an, um die Einladung anzunehmen oder abzulehnen:\n\n{link}\n\n-----\n\n{sender_email} has invited you to observe a child in MONDEY. Please log in to accept or decline the invitation:\n\n{link}"
+    )
+    send_email(msg)
+
+
 TEST_ACCOUNT_EMAIL_SUFFIX = "tester@testaccount.com"
 
 

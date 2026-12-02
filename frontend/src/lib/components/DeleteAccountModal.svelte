@@ -1,10 +1,14 @@
 <svelte:options runes={true}/>
 
 <script lang="ts">
-import { Button, Input, Label, Modal, Spinner } from "flowbite-svelte";
+import { Button, Input, Label, Modal, Select, Spinner } from "flowbite-svelte";
 import ExclamationCircleOutline from "flowbite-svelte-icons/ExclamationCircleOutline.svelte";
 import { buttonClasses } from "#lib/buttonClasses.ts";
-import type { DeleteResponse } from "#lib/client/index.ts";
+import {
+	type DeleteResponse,
+	type OwnedSharedChild,
+	getOwnedSharedChildren,
+} from "#lib/client/index.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 
@@ -22,6 +26,7 @@ let {
 	deleteRequest: (
 		dryRun: boolean,
 		password: string,
+		inheritors: Record<string, number>,
 	) => Promise<DeleteRequestResult> | undefined;
 	afterDelete: () => void;
 } = $props();
@@ -29,15 +34,36 @@ let {
 let deletionWillAffectTotals = $state<DeleteResponse["children"]>({});
 let password: string = $state("");
 let deletionInProgress: boolean = $state(false);
+// the children the user shares, each of which needs an observer to inherit it
+let sharedChildren = $state<OwnedSharedChild[]>([]);
+// the dropdowns' placeholder binds an empty string until an observer is chosen
+let inheritors = $state<Record<string, number | "" | undefined>>({});
+let allInheritorsChosen = $derived(
+	sharedChildren.every((child) => typeof inheritors[child.id] === "number"),
+);
+
+async function loadSharedChildren() {
+	const resp = await getOwnedSharedChildren();
+	if (resp.error) {
+		throw resp.error;
+	}
+	sharedChildren = resp.data ?? [];
+}
 
 let settingsText = $derived(i18n.tr.settings as Record<string, string>);
 
 let sendDeleteRequest = async () => {
-	if (password === "") {
+	if (password === "" || !allInheritorsChosen) {
 		return;
 	}
 	deletionInProgress = true;
-	const resp = await deleteRequest(false, password);
+	const resp = await deleteRequest(
+		false,
+		password,
+		Object.fromEntries(
+			sharedChildren.map((child) => [child.id, inheritors[child.id] as number]),
+		),
+	);
 	const data = (resp?.data ?? {}) as Partial<DeleteResponse>;
 
 	if (resp && !resp.error && data.ok && data.dry_run === false) {
@@ -51,6 +77,8 @@ let sendDeleteRequest = async () => {
 			false,
 		);
 		console.error(resp?.error);
+		// someone may have joined or left a shared child in the meantime
+		await loadSharedChildren().catch(console.error);
 	}
 	deletionInProgress = false;
 };
@@ -58,6 +86,8 @@ let sendDeleteRequest = async () => {
 $effect(() => {
 	if (!open) {
 		deletionWillAffectTotals = {};
+		sharedChildren = [];
+		inheritors = {};
 		password = "";
 		deletionInProgress = false;
 		return;
@@ -65,11 +95,17 @@ $effect(() => {
 	let cancelled = false;
 	void (async () => {
 		// a dry run first, so that the user is told what they are about to lose
-		const resp = await deleteRequest(true, "");
+		const [resp, sharedChildrenLoaded] = await Promise.all([
+			deleteRequest(true, "", {}),
+			loadSharedChildren().then(
+				() => true,
+				() => false,
+			),
+		]);
 		if (cancelled) {
 			return;
 		}
-		if (!resp || resp.error) {
+		if (!resp || resp.error || !sharedChildrenLoaded) {
 			alertStore.showAlert(
 				i18n.tr.settings.alertTitle,
 				i18n.tr.settings.deleteAccountError,
@@ -110,6 +146,21 @@ $effect(() => {
                 </ul>
             </div>
 
+            {#if sharedChildren.length}
+                <div class="mt-5 text-left">
+                    <p class="mb-3">{i18n.tr.settings.deleteAccountInheritors}</p>
+                    {#each sharedChildren as child (child.id)}
+                        <Label for="inheritor-{child.id}" class="mt-3 font-semibold">{child.name}</Label>
+                        <Select
+                                id="inheritor-{child.id}"
+                                bind:value={inheritors[child.id]}
+                                placeholder={i18n.tr.childSharing.chooseInheritor}
+                                items={child.observers.map((observer) => ({value: observer.user_id, name: observer.email}))}
+                        />
+                    {/each}
+                </div>
+            {/if}
+
             <p class="mt-5">{i18n.tr.settings.deleteAccountIrreversible}</p>
 
             <div class="mt-6 mb-5">
@@ -127,7 +178,7 @@ $effect(() => {
                 />
             </div>
 
-            <Button color="red" class="me-2" disabled={password === "" || deletionInProgress}
+            <Button color="red" class="me-2" disabled={password === "" || !allInheritorsChosen || deletionInProgress}
                     onclick={sendDeleteRequest}>
                 {#if deletionInProgress}
                     <Spinner class="me-2" size="4"/>
