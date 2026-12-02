@@ -1,7 +1,11 @@
 import pathlib
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from mondey_backend.dependencies import current_active_user
+from mondey_backend.models.users import UserRead
 
 
 @pytest.mark.parametrize(
@@ -72,8 +76,15 @@ def test_get_milestone_groups_invalid_child_id(
 
 
 def test_order_milestones_and_milestone_groups_child1(
-    admin_client: TestClient, milestone_group1: dict, milestone_group2: dict
+    admin_client: TestClient,
+    app: FastAPI,
+    active_user: UserRead,
+    active_admin_user: UserRead,
+    milestone_group1: dict,
+    milestone_group2: dict,
 ):
+    # the child's owner views the milestones, the admin re-orders them
+    app.dependency_overrides[current_active_user] = lambda: active_user
     milestone_groups = admin_client.get("/milestone-groups/1").json()
     # initial milestone group order:
     assert milestone_groups[0]["id"] == 2
@@ -111,3 +122,20 @@ def test_submit_milestone_image_endpoint_removed(
             files={"file": ("img.jpg", f, "image/jpeg")},
         )
     assert response.status_code == 404
+
+
+def test_admin_viewing_child_does_not_start_its_round(
+    admin_client: TestClient,
+    app: FastAPI,
+    active_user: UserRead,
+    active_admin_user: UserRead,
+):
+    # child 1 belongs to user 3 and has no open round
+    assert admin_client.get("/milestone-groups/1").status_code == 404
+    assert admin_client.get("/users/milestone-answers/1").status_code == 404
+    app.dependency_overrides[current_active_user] = lambda: active_user
+    round_id = admin_client.get("/users/milestone-answers/1").json()["id"]
+    # once the family has started a round, the admin can view it
+    app.dependency_overrides[current_active_user] = lambda: active_admin_user
+    assert admin_client.get("/users/milestone-answers/1").json()["id"] == round_id
+    assert admin_client.get("/milestone-groups/1").status_code == 200

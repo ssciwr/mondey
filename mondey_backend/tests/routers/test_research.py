@@ -6,6 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mondey_backend import statistics
+from mondey_backend.models.milestones import MILESTONE_ANSWER_MAX
+from mondey_backend.models.milestones import MilestoneAnswer
+from mondey_backend.models.milestones import MilestoneAnswerSession
 
 
 def research_data(client: TestClient) -> list[dict]:
@@ -42,6 +45,7 @@ def test_research_data_stream(request, client_fixture):
             "userAnswers",
             "childAnswers",
             "researchGroups",
+            "observerTables",
             "assembling",
             "transferring",
         ]
@@ -116,7 +120,7 @@ async def test_research_progress_delivered_before_work_even_with_gzip(
         ),
         timeout=5,
     )
-    assert len(events) == 10
+    assert len(events) == 11
     assert events[-1]["type"] == "data"
     assert len(events[-1]["data"]) == 3
 
@@ -192,6 +196,26 @@ def test_research_data_admin_suspicious_excluded(admin_client: TestClient):
         == 200
     )
     assert len(research_data(admin_client)) == 4
+
+
+def test_research_data_out_of_range_answer_excluded(admin_client: TestClient, session):
+    assert len(research_data(admin_client)) == 4
+    # a session with a corrupt answer is excluded, without breaking the export
+    session.get(MilestoneAnswer, (1, 1)).answer = MILESTONE_ANSWER_MAX + 1
+    session.commit()
+    assert len(research_data(admin_client)) == 3
+
+
+def test_research_data_test_account_observations_excluded(
+    admin_client: TestClient, session, active_test_account_user
+):
+    assert len(research_data(admin_client)) == 4
+    # a test account observing a real child: a session it saved a rating in...
+    session.get(MilestoneAnswer, (1, 1)).user_id = active_test_account_user.id
+    # ...or started is excluded
+    session.get(MilestoneAnswerSession, 2).user_id = active_test_account_user.id
+    session.commit()
+    assert len(research_data(admin_client)) == 2
 
 
 def test_research_names(research_client: TestClient):

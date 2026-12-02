@@ -11,6 +11,7 @@ from sqlmodel import col
 from sqlmodel import select
 
 from mondey_backend.models.children import Child
+from mondey_backend.models.children import ChildObserver
 from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.questions import ChildAnswer
@@ -34,6 +35,69 @@ async def _set_password(user_session: AsyncSession, user_id: int) -> User:
     user.hashed_password = PasswordHelper().hash(PASSWORD)
     await user_session.commit()
     return user
+
+
+@pytest.mark.asyncio
+async def test_delete_owner_transfers_shared_child_to_chosen_inheritor(
+    app: FastAPI,
+    user_session: AsyncSession,
+    session: Session,
+):
+    owner = await _set_password(user_session, USER_ID)
+    session.add(ChildObserver(child_id=1, user_id=4))
+    session.add(ChildObserver(child_id=1, user_id=2))
+    answer = session.get(MilestoneAnswer, (1, 1))
+    assert answer is not None
+    score = answer.answer
+    answer.user_id = USER_ID
+    session.commit()
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
+    ) as client:
+        assert (
+            await client.post(
+                "/auth/login", data={"username": owner.email, "password": PASSWORD}
+            )
+        ).status_code == 204
+        shared = (await client.get("/users/child-sharing/owned")).json()
+        assert [
+            (child["id"], [observer["user_id"] for observer in child["observers"]])
+            for child in shared
+        ] == [(1, [2, 4])]
+        # the account can't be deleted until each shared child has a new owner
+        for inheritors in ({}, {1: 3}, {1: 5}):
+            response = await client.request(
+                "DELETE",
+                "/users/me/account?dry_run=false",
+                json={"password": PASSWORD, "inheritors": inheritors},
+            )
+            assert response.status_code == 409
+            account = await user_session.get(User, USER_ID, populate_existing=True)
+            assert account is not None and account.deleted_at is None
+        response = await client.request(
+            "DELETE",
+            "/users/me/account?dry_run=false",
+            json={"password": PASSWORD, "inheritors": {1: 2}},
+        )
+
+    assert (
+        response.status_code == 200
+        and response.json()["children"]["affectedChildren"] == 1
+    )
+    session.expire_all()
+    child = session.get(Child, 1)
+    assert child is not None and child.user_id == 2 and child.deleted_at is None
+    assert session.get(ChildObserver, (1, 2)) is None
+    assert session.get(ChildObserver, (1, 4)) is not None
+    # the deleted account's answers are retained, with their attribution
+    round_data = session.get(MilestoneAnswerSession, 1)
+    assert round_data is not None and round_data.user_id == USER_ID
+    retained_answer = session.get(MilestoneAnswer, (1, 1))
+    assert retained_answer is not None
+    assert retained_answer.user_id == USER_ID and retained_answer.answer == score
+    deleted_user = await user_session.get(User, USER_ID, populate_existing=True)
+    assert deleted_user is not None and deleted_user.deleted_at is not None
 
 
 def _users_mondey_data(session: Session, user_id: int) -> dict[str, int]:

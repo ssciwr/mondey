@@ -51,6 +51,17 @@ def create_router() -> APIRouter:
         def to_json_bytes(df: pd.DataFrame) -> bytes:
             return df.to_json(orient="records").encode()
 
+        def observer_tables_json(tables: dict[str, pd.DataFrame]) -> bytes:
+            # As columns and rows, so that an empty table still has its header
+            return (
+                "{"
+                + ",".join(
+                    f'"{name}":{table.to_json(orient="split", index=False)}'
+                    for name, table in tables.items()
+                )
+                + "}"
+            ).encode()
+
         async def events():
             try:
                 async for update in iter_research_data(
@@ -60,11 +71,14 @@ def create_router() -> APIRouter:
                         yield progress(update)
                     else:
                         yield progress("transferring")
-                        data = await run_in_threadpool(to_json_bytes, update)
+                        data = await run_in_threadpool(to_json_bytes, update.data)
+                        observer_tables = await run_in_threadpool(
+                            observer_tables_json, update.observer_tables
+                        )
                         # Sent whole so it is compressed as a single block.
                         yield b'{"type":"data","data":'
                         yield data
-                        yield b"}\n"
+                        yield b',"observerTables":' + observer_tables + b"}\n"
             except Exception:
                 logger.exception("Research data extraction failed")
                 # HTTP headers have already been sent; report failure in-band.

@@ -7,12 +7,15 @@ import type { PlotData } from "#lib/util.ts";
 import { serializeCsv } from "./csv";
 import { readResearchStream } from "./progress";
 import {
+	type ObserverTableName,
+	type ResearchExport,
 	type ResearchStage,
 	type WorkerError,
 	type WorkerFullData,
 	type WorkerFullDataRequest,
 	type WorkerInit,
 	type WorkerInitializeRequest,
+	type WorkerObserverTableRequest,
 	type WorkerProcessDataRequest,
 	type WorkerProgress,
 	WorkerRequestTypes,
@@ -25,6 +28,7 @@ let df_in = null as DataFrame | null;
 let milestone_ids = [] as SelectOptionType<string>[];
 let columns = [] as SelectOptionType<string>[];
 let names = {} as GetResearchNamesResponse;
+let observer_tables = {} as ResearchExport["observerTables"];
 
 function progress(stage: ResearchStage) {
 	const message: WorkerProgress = { type: WorkerTypes.PROGRESS, stage };
@@ -50,7 +54,7 @@ async function init(locale: string) {
 		baseUrl: import.meta.env.VITE_MONDEY_API_URL,
 	});
 	// The names are usually ready by the time the much larger data has arrived.
-	const [data, res_names] = await Promise.all([
+	const [{ data, observerTables }, res_names] = await Promise.all([
 		loadResearchData(),
 		getResearchNames({
 			query: { lang_id: locale },
@@ -61,6 +65,7 @@ async function init(locale: string) {
 	}
 	progress("preparing");
 	df_in = data.length ? new DataFrame(data) : new DataFrame();
+	observer_tables = observerTables;
 	names = res_names.data;
 	columns = df_in.columns
 		.filter((c) => {
@@ -222,13 +227,30 @@ function retrieve_all_data() {
 	const message: WorkerFullData = {
 		type: WorkerTypes.FULL_DATA,
 		csv_data: csvVersionOfData,
+		filename: `mondey_all_${new Date().toISOString().replace(/T.*/, "")}`,
+	};
+	self.postMessage(message);
+}
+
+function retrieve_observer_table(name: ObserverTableName) {
+	const table = observer_tables[name];
+	if (!table) {
+		throw new Error(`Observer table ${name} was not loaded`);
+	}
+	const message: WorkerFullData = {
+		type: WorkerTypes.FULL_DATA,
+		csv_data: serializeCsv(table.columns, table.data),
+		filename: `${name}.csv`,
 	};
 	self.postMessage(message);
 }
 
 self.onmessage = async (
 	event: MessageEvent<
-		WorkerInitializeRequest | WorkerProcessDataRequest | WorkerFullDataRequest
+		| WorkerInitializeRequest
+		| WorkerProcessDataRequest
+		| WorkerFullDataRequest
+		| WorkerObserverTableRequest
 	>,
 ) => {
 	try {
@@ -239,6 +261,8 @@ self.onmessage = async (
 			update_data(selected_milestones, selected_columns);
 		} else if (event.data.requestType === WorkerRequestTypes.FULL_DATA) {
 			retrieve_all_data();
+		} else if (event.data.requestType === WorkerRequestTypes.OBSERVER_TABLE) {
+			retrieve_observer_table(event.data.table);
 		} else {
 			console.warn("Request Type not matched for dataWorker message.");
 		}

@@ -9,9 +9,11 @@ export type ClientOptions = {
  */
 export type AccountDeletion = {
     /**
-     * Password
+     * Inheritors
      */
-    password: string;
+    inheritors?: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -473,6 +475,38 @@ export type ChildQuestionText = {
 };
 
 /**
+ * ChildSharingInbox
+ */
+export type ChildSharingInbox = {
+    /**
+     * Invitations
+     */
+    invitations: Array<ReceivedObserverInvitation>;
+};
+
+/**
+ * ChildSharingPublic
+ */
+export type ChildSharingPublic = {
+    /**
+     * Is Owner
+     */
+    is_owner: boolean;
+    /**
+     * Owner Email
+     */
+    owner_email: string | null;
+    /**
+     * Observers
+     */
+    observers: Array<SharedChildObserver>;
+    /**
+     * Invitations
+     */
+    invitations: Array<SentObserverInvitation>;
+};
+
+/**
  * ChildSummaryPublic
  */
 export type ChildSummaryPublic = {
@@ -538,6 +572,20 @@ export type ChildUpdate = {
      * Has Image
      */
     has_image: boolean;
+};
+
+/**
+ * CreateObserverInvitation
+ */
+export type CreateObserverInvitation = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Kind
+     */
+    kind: 'shared' | 'independent';
 };
 
 /**
@@ -1258,6 +1306,34 @@ export type MilestoneTextPublic = {
 };
 
 /**
+ * ObserverInvitationResponse
+ */
+export type ObserverInvitationResponse = {
+    /**
+     * Action
+     */
+    action: 'accept' | 'decline' | 'cancel';
+};
+
+/**
+ * OwnedSharedChild
+ */
+export type OwnedSharedChild = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Observers
+     */
+    observers: Array<SharedChildObserver>;
+};
+
+/**
  * QuestionTextPublic
  */
 export type QuestionTextPublic = {
@@ -1276,6 +1352,28 @@ export type QuestionTextPublic = {
 };
 
 /**
+ * ReceivedObserverInvitation
+ */
+export type ReceivedObserverInvitation = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Child Name
+     */
+    child_name: string;
+    /**
+     * Sender Email
+     */
+    sender_email: string;
+    /**
+     * Kind
+     */
+    kind: 'shared' | 'independent';
+};
+
+/**
  * ResearchGroup
  */
 export type ResearchGroup = {
@@ -1286,6 +1384,24 @@ export type ResearchGroup = {
 };
 
 /**
+ * SentObserverInvitation
+ */
+export type SentObserverInvitation = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Kind
+     */
+    kind: 'shared' | 'independent';
+};
+
+/**
  * SessionReauthentication
  */
 export type SessionReauthentication = {
@@ -1293,6 +1409,20 @@ export type SessionReauthentication = {
      * Password
      */
     password: string;
+};
+
+/**
+ * SharedChildObserver
+ */
+export type SharedChildObserver = {
+    /**
+     * User Id
+     */
+    user_id: number;
+    /**
+     * Email
+     */
+    email: string;
 };
 
 /**
@@ -1621,6 +1751,22 @@ export type Login = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * AccountDeletion
+ */
+export type AccountDeletionWritable = {
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Inheritors
+     */
+    inheritors?: {
+        [key: string]: number;
+    };
 };
 
 export type GetEventsData = {
@@ -3179,8 +3325,166 @@ export type UsersPatchUserResponses = {
 
 export type UsersPatchUserResponse = UsersPatchUserResponses[keyof UsersPatchUserResponses];
 
+export type GetOwnedSharedChildrenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/child-sharing/owned';
+};
+
+export type GetOwnedSharedChildrenResponses = {
+    /**
+     * Response Get Owned Shared Children
+     *
+     * Successful Response
+     */
+    200: Array<OwnedSharedChild>;
+};
+
+export type GetOwnedSharedChildrenResponse = GetOwnedSharedChildrenResponses[keyof GetOwnedSharedChildrenResponses];
+
+export type GetChildSharingInboxData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/child-sharing/';
+};
+
+export type GetChildSharingInboxResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChildSharingInbox;
+};
+
+export type GetChildSharingInboxResponse = GetChildSharingInboxResponses[keyof GetChildSharingInboxResponses];
+
+export type GetChildSharingData = {
+    body?: never;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/users/children/{child_id}/sharing';
+};
+
+export type GetChildSharingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetChildSharingError = GetChildSharingErrors[keyof GetChildSharingErrors];
+
+export type GetChildSharingResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChildSharingPublic;
+};
+
+export type GetChildSharingResponse = GetChildSharingResponses[keyof GetChildSharingResponses];
+
+export type InviteChildObserverData = {
+    body: CreateObserverInvitation;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/users/children/{child_id}/invitations';
+};
+
+export type InviteChildObserverErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InviteChildObserverError = InviteChildObserverErrors[keyof InviteChildObserverErrors];
+
+export type InviteChildObserverResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type InviteChildObserverResponse = InviteChildObserverResponses[keyof InviteChildObserverResponses];
+
+export type RespondToChildInvitationData = {
+    body: ObserverInvitationResponse;
+    path: {
+        /**
+         * Invitation Id
+         */
+        invitation_id: number;
+    };
+    query?: never;
+    url: '/users/child-invitations/{invitation_id}/respond';
+};
+
+export type RespondToChildInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RespondToChildInvitationError = RespondToChildInvitationErrors[keyof RespondToChildInvitationErrors];
+
+export type RespondToChildInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RespondToChildInvitationResponse = RespondToChildInvitationResponses[keyof RespondToChildInvitationResponses];
+
+export type RevokeChildObserverData = {
+    body?: never;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+        /**
+         * Observer Id
+         */
+        observer_id: number;
+    };
+    query?: never;
+    url: '/users/children/{child_id}/observers/{observer_id}';
+};
+
+export type RevokeChildObserverErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevokeChildObserverError = RevokeChildObserverErrors[keyof RevokeChildObserverErrors];
+
+export type RevokeChildObserverResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RevokeChildObserverResponse = RevokeChildObserverResponses[keyof RevokeChildObserverResponses];
+
 export type DeleteCurrentUserAccountData = {
-    body: AccountDeletion;
+    body: AccountDeletionWritable;
     path?: never;
     query?: {
         /**
@@ -3302,6 +3606,12 @@ export type DeleteChildData = {
          * When true, shows what would be deleted without actually deleting
          */
         dry_run?: boolean;
+        /**
+         * Inheritor Id
+         *
+         * The observer who inherits a shared child from its owner
+         */
+        inheritor_id?: number | null;
     };
     url: '/users/children/{child_id}';
 };

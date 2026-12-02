@@ -26,9 +26,13 @@ let currentPasswordValid = $state(false);
 let passwordChangeSuccess = $state(false);
 let showDeleteAccountModal = $state(false);
 
-async function deleteAccount(dryRun: boolean, password: string) {
+async function deleteAccount(
+	dryRun: boolean,
+	password: string,
+	inheritors: Record<string, number>,
+) {
 	return await deleteCurrentUserAccount({
-		body: { password: password },
+		body: { password, inheritors },
 		query: { dry_run: dryRun },
 	});
 }

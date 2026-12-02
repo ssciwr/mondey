@@ -28,7 +28,7 @@ describe("research progress stream", () => {
 			const body = `${JSON.stringify(progress)}\n${JSON.stringify({ type: "data", data })}\n`;
 			expect(
 				await readResearchStream(stream(body, chunkSize), onProgress),
-			).toEqual(data);
+			).toEqual({ data, observerTables: {} });
 			expect(onProgress).toHaveBeenCalledWith("milestoneAnswers");
 		}
 	});
@@ -51,13 +51,30 @@ describe("research progress stream", () => {
 		);
 		controller.enqueue(encoder.encode('{"type":"data","data":[]}\n'));
 		controller.close();
-		expect(await result).toEqual([]);
+		expect(await result).toEqual({ data: [], observerTables: {} });
+	});
+
+	it("returns the observer tables sent with the data", async () => {
+		const observerTables = {
+			independent_child_links: {
+				columns: ["child_id_a", "child_id_b"],
+				data: [[1, 3]],
+			},
+		};
+		const body = `${JSON.stringify({ type: "data", data: [], observerTables })}\n`;
+		expect(await readResearchStream(stream(body, 7), vi.fn())).toEqual({
+			data: [],
+			observerTables,
+		});
 	});
 
 	it("skips stages it does not know", async () => {
 		const onProgress = vi.fn();
 		const body = `${JSON.stringify({ type: "progress", stage: "newStage" })}\n${JSON.stringify(progress)}\n{"type":"data","data":[]}\n`;
-		expect(await readResearchStream(stream(body), onProgress)).toEqual([]);
+		expect(await readResearchStream(stream(body), onProgress)).toEqual({
+			data: [],
+			observerTables: {},
+		});
 		expect(onProgress.mock.calls).toEqual([["milestoneAnswers"]]);
 	});
 

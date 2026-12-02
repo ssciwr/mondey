@@ -14,7 +14,6 @@ from ..models.milestones import MilestoneGroup
 from ..models.milestones import MilestoneGroupPublic
 from ..models.milestones import MilestonePublic
 from .utils import get
-from .utils import get_db_child
 from .utils import get_or_create_current_milestone_answer_session
 
 
@@ -50,9 +49,8 @@ def create_router() -> APIRouter:
         current_active_user: CurrentActiveUserDep,
         child_id: int,
     ):
-        child = get_db_child(session, current_active_user, child_id)
         milestone_answer_session = get_or_create_current_milestone_answer_session(
-            session, current_active_user, child
+            session, current_active_user, child_id
         )
         milestone_ids = list(milestone_answer_session.answers.keys())
 

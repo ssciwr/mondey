@@ -7,6 +7,7 @@ export enum WorkerRequestTypes {
 	INITIALIZE = "requestInitialize",
 	PROCESS_DATA = "requestProcessData",
 	FULL_DATA = "requestFullData",
+	OBSERVER_TABLE = "requestObserverTable",
 }
 
 export enum WorkerTypes {
@@ -25,6 +26,7 @@ export const researchStages = [
 	"userAnswers",
 	"childAnswers",
 	"researchGroups",
+	"observerTables",
 	"assembling",
 	"transferring",
 	"loadingNames",
@@ -32,6 +34,19 @@ export const researchStages = [
 ] as const;
 
 export type ResearchStage = (typeof researchStages)[number];
+
+export type ObserverTableName =
+	| "answer_session_observers"
+	| "observer_answers"
+	| "independent_child_links";
+
+// A table as columns and rows, so that an empty table still has its header
+export type ObserverTable = { columns: string[]; data: unknown[][] };
+
+export type ResearchExport = {
+	data: Record<string, unknown>[];
+	observerTables: Partial<Record<ObserverTableName, ObserverTable>>;
+};
 
 export type WorkerProgress = {
 	type: WorkerTypes.PROGRESS;
@@ -59,6 +74,11 @@ export type WorkerFullDataRequest = {
 	requestType: WorkerRequestTypes.FULL_DATA;
 };
 
+export type WorkerObserverTableRequest = {
+	requestType: WorkerRequestTypes.OBSERVER_TABLE;
+	table: ObserverTableName;
+};
+
 export type WorkerUpdate = {
 	type: WorkerTypes.UPDATE;
 	json_data: any[];
@@ -74,4 +94,5 @@ export type WorkerInit = {
 export type WorkerFullData = {
 	type: WorkerTypes.FULL_DATA;
 	csv_data: string;
+	filename: string;
 };
