@@ -106,12 +106,12 @@
 }
 
 /*
-  Groups of adjacent icon buttons (see buttonClasses.ts)
-  flowbite-svelte Tooltips add a hidden element after the button, so hidden siblings are ignored.
+  Groups of icon buttons with the same parent (see buttonClasses.ts)
+  The buttons are not necessarily adjacent siblings: each flowbite-svelte Tooltip adds a hidden element after its button,
+  and while the tooltip is open also a popover element, so these rules only count the .btn-icon siblings.
   These rules are not in a layer, as otherwise the rounded-* utility classes of the flowbite-svelte Button would take precedence
 */
-.btn-icon + .btn-icon,
-.btn-icon + [hidden] + .btn-icon {
+.btn-icon:not(:nth-child(1 of .btn-icon)) {
 	margin-left: -10px; /* Negative margin to make borders overlap */
 }
 
