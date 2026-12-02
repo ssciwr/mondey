@@ -90,7 +90,7 @@ export const translationIds = {
 		milestoneGroupSelectionHint:
 			"Klicken Sie auf den Entwicklungsbereich, den Sie dokumentieren möchten.",
 		milestoneGroupProgressHint:
-			"Der weiße Balken zeigt, wie viel Prozent der Meilensteine in dieser Runde bereits bewertet sind.",
+			"Der weiße Balken zeigt, welcher Prozentsatz der Meilensteine in dieser Runde schon bewertet wurde.",
 		milestoneGroupDeadline:
 			"Für ein neues Feedback müssen bis zum {deadline} alle Meilensteine bewertet sein.",
 		milestonesThatNeedToBeEditedHint: "Meilensteine dieses Bereiches prüfen",
