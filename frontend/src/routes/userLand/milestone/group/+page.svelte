@@ -138,13 +138,6 @@ async function setup(): Promise<SetupResult | null> {
 	};
 }
 
-function formatDeadline(text: string, deadline: string): string {
-	return text.replace(
-		"{deadline}",
-		formatLocalizedDate(new Date(deadline), i18n.locale),
-	);
-}
-
 let completing = $state(false);
 
 async function completeRound(sessionId: number) {
@@ -204,23 +197,20 @@ let showIncompleteOnly = $state(false);
     {#if result}
         {@const milestoneGroups = result.milestoneGroupData}
         {@const showProgress = result.showProgress}
-        {@const progressHint = i18n.tr.milestone.milestoneGroupProgressHint}
-        {@const deadlineHint = i18n.tr.milestone.milestoneGroupDeadline}
+        {@const deadline = formatLocalizedDate(new Date(result.answerSession.deadline), i18n.locale)}
         <div class="flex flex-col md:rounded-t-lg">
             <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
             <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
             </h3>
-            {#if showProgress && progressHint}
+            {#if showProgress}
                 <p class="mt-2 text-gray-700 dark:text-gray-300">
-                    {progressHint}
+                    {i18n.tr.milestone.milestoneGroupProgressHint}
                 </p>
             {/if}
-            {#if result.answerSession.deadline && deadlineHint}
-                <p class="mt-2 text-gray-700 dark:text-gray-300">
-                    {formatDeadline(deadlineHint, result.answerSession.deadline)}
-                </p>
-            {/if}
+            <p class="mt-2 text-gray-700 dark:text-gray-300">
+                {i18n.tr.milestone.milestoneGroupDeadline.replace("{deadline}", deadline)}
+            </p>
             {#if result.answerSession.can_complete}
                 <div class="my-4 flex justify-start">
                     <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(result.answerSession.id)}>
