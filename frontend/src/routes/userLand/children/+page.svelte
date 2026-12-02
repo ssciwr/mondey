@@ -3,6 +3,7 @@
 import { goto } from "$app/navigation";
 import { Heading, Spinner } from "flowbite-svelte";
 import { getChildImage, getChildren } from "#lib/client/sdk.gen.ts";
+import ChildSharingInbox from "#lib/components/ChildSharingInbox.svelte";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import ChildCardDisplay from "#lib/components/DataDisplay/ChildCardDisplay.svelte";
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
@@ -40,8 +41,10 @@ async function setup(): Promise<ChildSummaryWithImage[]> {
 	return children;
 }
 
-const promise = $state(setup());
+let promise = $state(setup());
 </script>
+
+<ChildSharingInbox onChildrenChanged={() => { promise = setup(); }} />
 
 {#await promise}
     <Spinner/>

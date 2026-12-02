@@ -3,6 +3,41 @@
 // The actual text values are downloaded at runtime from the server, and are editable from the admin frontend.
 
 export const translationIds = {
+	childSharing: {
+		title: "Beobachtende",
+		inbox: "Einladungen und Anfragen",
+		inviteObserver: "Beobachtende Person einladen",
+		email: "E-Mail-Adresse",
+		observationType: "Art der Beobachtung",
+		shared: "Gemeinsame Beobachtung",
+		independent: "Unabhängige Beobachtung",
+		sharedDetails:
+			"Beide Personen bearbeiten denselben Kinderdatensatz und dieselben Bewertungen.",
+		independentDetails:
+			"Die eingeladene Person erhält eine Kopie der Kinderdaten und gibt eigene Bewertungen ab.",
+		sendInvitation: "Einladen",
+		acceptedObservers: "Freigegebener Zugriff",
+		pendingInvitations: "Offene Einladungen",
+		revoke: "Zugriff widerrufen",
+		cancelInvitation: "Einladung zurückziehen",
+		accept: "Annehmen",
+		decline: "Ablehnen",
+		sharedWithYou: "Dieses Kind wird gemeinsam beobachtet.",
+		deletionPending:
+			"Die Löschung wurde beantragt. Alle Beobachtenden mit Zugriff müssen zustimmen.",
+		approveDeletion: "Löschung zustimmen",
+		confirmDeletion:
+			"Soll die Löschung des Datensatzes für {child} genehmigt werden?",
+		deletionRequested: "Löschung beantragt für {child}",
+		invitationBy: "Einladung von {email}",
+		error: "Die Änderung konnte nicht gespeichert werden.",
+		invitationHint:
+			"Die Einladung erscheint, sobald sich die Person mit dieser E-Mail-Adresse bei MONDEY anmeldet.",
+		tooManyRequests:
+			"Zu viele Anfragen. Bitte versuchen Sie es in einigen Minuten erneut.",
+		invitationConflict:
+			"Für diese E-Mail-Adresse gibt es bereits eine Einladung oder einen Zugriff.",
+	},
 	milestone: {
 		openImagePreview: "Bild vergrößern",
 		closeImagePreview: "Bildvorschau schließen",
@@ -318,6 +353,11 @@ export const translationIds = {
 		documentError: "Fehler beim Verarbeiten des Dokuments",
 	},
 	researcher: {
+		downloadChildObservers: "Kind-Beobachtende herunterladen",
+		downloadObserverAnswers:
+			"Fragebogenantworten der Beobachtenden herunterladen",
+		downloadIndependentLinks:
+			"Verknüpfungen unabhängiger Beobachtungen herunterladen",
 		label: "Wissenschaft",
 		images: "Bilder",
 		downloadAsCsv: "als CSV herunterladen",

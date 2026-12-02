@@ -9,6 +9,7 @@ from pydantic import model_validator
 from sqlalchemy import Column
 from sqlalchemy import Index
 from sqlalchemy import func
+from sqlalchemy import text
 from sqlalchemy.orm import Mapped
 from sqlmodel import Enum
 from sqlmodel import Field
@@ -296,6 +297,7 @@ class MilestoneAnswer(SQLModel, table=True):
     # 0 means "noch gar nichts", 3 means "zuverlässig", and -1 means unanswered.
     answer: int
     answered_at: datetime.datetime | None = None
+    user_id: int | None = None
     milestone: Milestone = back_populates("answers")
 
 
@@ -321,6 +323,13 @@ class MilestoneAnswerSession(SQLModel, table=True):
     __table_args__ = (
         Index("ix_milestoneanswersession_child_user", "child_id", "user_id"),
         Index(
+            "uq_milestoneanswersession_open_child",
+            "child_id",
+            unique=True,
+            postgresql_where=text("NOT completed AND NOT expired"),
+            sqlite_where=text("NOT completed AND NOT expired"),
+        ),
+        Index(
             "ix_milestoneanswersession_completed_child_created_id",
             "completed",
             "child_id",
@@ -331,7 +340,7 @@ class MilestoneAnswerSession(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     child_id: int = Field(foreign_key="child.id", ondelete="CASCADE")
-    user_id: int
+    user_id: int | None = None
     created_at: datetime.datetime = Field(
         default_factory=lambda: datetime.datetime.now(datetime.UTC),
         sa_column_kwargs={

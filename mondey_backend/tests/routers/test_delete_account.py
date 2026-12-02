@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+
 import httpx
 import pytest
 from fastapi import FastAPI
@@ -11,6 +15,7 @@ from sqlmodel import col
 from sqlmodel import select
 
 from mondey_backend.models.children import Child
+from mondey_backend.models.children import ChildObserver
 from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.questions import ChildAnswer
@@ -30,6 +35,51 @@ async def _set_password(user_session: AsyncSession, user_id: int) -> User:
     user.hashed_password = PasswordHelper().hash(PASSWORD)
     await user_session.commit()
     return user
+
+
+@pytest.mark.asyncio
+async def test_delete_owner_transfers_shared_child_and_clears_attribution(
+    app: FastAPI,
+    user_session: AsyncSession,
+    session: Session,
+):
+    owner = await _set_password(user_session, USER_ID)
+    now = datetime.now(UTC)
+    session.add(ChildObserver(child_id=1, user_id=4, joined_at=now - timedelta(days=1)))
+    session.add(ChildObserver(child_id=1, user_id=2, joined_at=now))
+    answer = session.get(MilestoneAnswer, (1, 1))
+    assert answer is not None
+    score = answer.answer
+    answer.user_id = USER_ID
+    session.commit()
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
+    ) as client:
+        assert (
+            await client.post(
+                "/auth/login", data={"username": owner.email, "password": PASSWORD}
+            )
+        ).status_code == 204
+        response = await client.request(
+            "DELETE", "/users/me/account?dry_run=false", json={"password": PASSWORD}
+        )
+
+    assert (
+        response.status_code == 200
+        and response.json()["children"]["affectedChildren"] == 1
+    )
+    session.expire_all()
+    child = session.get(Child, 1)
+    assert child is not None and child.user_id == 4
+    assert session.get(ChildObserver, (1, 4)) is None
+    assert session.get(ChildObserver, (1, 2)) is not None
+    round_data = session.get(MilestoneAnswerSession, 1)
+    assert round_data is not None and round_data.user_id is None
+    retained_answer = session.get(MilestoneAnswer, (1, 1))
+    assert retained_answer is not None
+    assert retained_answer.user_id is None and retained_answer.answer == score
+    assert await user_session.get(User, USER_ID) is None
 
 
 def _users_mondey_data(session: Session, user_id: int) -> dict[str, int]:

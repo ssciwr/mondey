@@ -18,6 +18,7 @@ import {
 	TableHeadCell,
 } from "flowbite-svelte";
 import { onMount } from "svelte";
+import { downloadResearchObserverData } from "#lib/client/index.ts";
 import CancelButton from "#lib/components/Admin/CancelButton.svelte";
 import PlotLines from "#lib/components/DataDisplay/PlotLines.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
@@ -251,6 +252,35 @@ function handleDownloadAll() {
 	}
 }
 
+const observerTables = $derived([
+	{ name: "child_observers", label: research_text.downloadChildObservers },
+	{ name: "observer_answers", label: research_text.downloadObserverAnswers },
+	{
+		name: "independent_child_links",
+		label: research_text.downloadIndependentLinks,
+	},
+] as const);
+
+async function downloadObserverTable(
+	table: (typeof observerTables)[number]["name"],
+) {
+	processing_error = false;
+	is_downloading = true;
+	try {
+		const result = await downloadResearchObserverData({
+			path: { table },
+			parseAs: "blob",
+		});
+		if (result.error || !(result.data instanceof Blob))
+			throw new Error("Download failed");
+		saveAs(result.data, `${table}.csv`);
+	} catch {
+		processing_error = true;
+	} finally {
+		is_downloading = false;
+	}
+}
+
 let headers = $derived.by(() => {
 	if (!json_data || json_data.length === 0) {
 		return [];
@@ -285,6 +315,13 @@ let headers = $derived.by(() => {
             <p role="status" class="my-4">{research_text.noData}</p>
         {/if}
         <Button class="mt-9 mb-3" disabled={!initialized || !columns || columns.length === 0 || is_downloading} onclick={handleDownloadAll} data-testid="downloadAllResearchData">{research_text.downloadAll}</Button>
+        {#if initialized}
+            <div class="mb-3 flex flex-wrap gap-2">
+                {#each observerTables as table (table.name)}
+                    <Button color="light" disabled={is_downloading} onclick={() => downloadObserverTable(table.name)}>{table.label}</Button>
+                {/each}
+            </div>
+        {/if}
         {#if is_downloading}
             <div class="text-center">
                 <Spinner class="mt-5" /> <span class="tertiary">{research_text.downloadingAllResearchData}</span>

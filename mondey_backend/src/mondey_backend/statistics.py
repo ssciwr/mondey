@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import hmac
 import time
 from collections import defaultdict
 from collections.abc import AsyncIterator
+from collections.abc import Iterable
 from collections.abc import Sequence
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 from sqlalchemy import update
+from sqlalchemy.orm import selectinload
 from sqlmodel import col
 from sqlmodel import func
 from sqlmodel import select
@@ -17,6 +21,8 @@ from mondey_backend.dependencies import SessionDep
 from mondey_backend.dependencies import UserAsyncSessionDep
 from mondey_backend.logging import logger
 from mondey_backend.models.children import Child
+from mondey_backend.models.children import ChildObserver
+from mondey_backend.models.children import IndependentChildLink
 from mondey_backend.models.milestones import MILESTONE_ANSWER_MAX
 from mondey_backend.models.milestones import MILESTONE_ANSWER_MIN
 from mondey_backend.models.milestones import ChildAnswerAnalysisFlag
@@ -228,6 +234,7 @@ def flag_incomplete_answer_sessions(session: SessionDep):
             f"Answer session {milestone_answer_session.id} was marked completed but has missing answers, marking as incomplete"
         )
         milestone_answer_session.completed = False
+        milestone_answer_session.expired = True
     session.commit()
 
 
@@ -246,11 +253,10 @@ def flag_suspicious_answer_sessions(
     milestone_curves = get_milestone_curves(session)
     milestone_answer_sessions = session.exec(
         select(MilestoneAnswerSession)
+        .join(Child, col(MilestoneAnswerSession.child_id) == col(Child.id))
         .where(col(MilestoneAnswerSession.completed))
         .where(col(MilestoneAnswerSession.suspicious_state) == SuspiciousState.unknown)
-        .where(
-            col(MilestoneAnswerSession.user_id).not_in(test_account_user_ids_to_exclude)
-        )
+        .where(col(Child.user_id).not_in(test_account_user_ids_to_exclude))
     ).all()
     logger.debug(
         f"  - found {len(milestone_answer_sessions)} answer sessions to check for suspiciousness"
@@ -306,10 +312,9 @@ async def async_update_stats(
     # filter to keep only those that are not test accounts and are explicitly marked as not suspicious (either by system or admin)
     answer_session_filter = (
         select(MilestoneAnswerSession)
+        .join(Child, col(MilestoneAnswerSession.child_id) == col(Child.id))
         .where(col(MilestoneAnswerSession.completed))
-        .where(
-            col(MilestoneAnswerSession.user_id).not_in(test_account_user_ids_to_exclude)
-        )
+        .where(col(Child.user_id).not_in(test_account_user_ids_to_exclude))
         .where(
             (
                 col(MilestoneAnswerSession.suspicious_state)
@@ -663,19 +668,22 @@ def make_datatable(
     child_answers: pd.DataFrame,
     child_ages: dict[int, int],
     user_research_group_ids: dict[int, int],
+    child_owners: dict[int, int],
+    research_group_id: int | None = None,
 ) -> pd.DataFrame:
     datatable: list[dict[str, str | int | float]] = []
+    child_ids = research_child_ids(research_group_id, child_owners)
     for milestone_answer_session in milestone_answer_sessions:
         child_age = child_ages.get(milestone_answer_session.id)  # type: ignore
         if child_age is not None:
+            child_id = milestone_answer_session.child_id
+            owner_id = child_owners[child_id]
             row = {
                 "child_age": child_age,
                 "answer_session_id": milestone_answer_session.id,
-                "research_group_id": user_research_group_ids.get(
-                    milestone_answer_session.user_id, 0
-                ),
-                "user_id": milestone_answer_session.user_id,
-                "child_id": milestone_answer_session.child_id,
+                "research_group_id": user_research_group_ids.get(owner_id, 0),
+                "user_id": owner_id,
+                "child_id": child_id,
             }
             datatable.append(row)  # type: ignore
     df = pd.DataFrame(datatable)
@@ -687,7 +695,7 @@ def make_datatable(
         df.drop(columns=["user_id"], inplace=True)
     if "child_id" in df.columns:
         df = df.merge(child_answers, how="left", left_on="child_id", right_index=True)
-        df.drop(columns=["child_id"], inplace=True)
+        df["child_id"] = df["child_id"].map(child_ids)
     return df
 
 
@@ -709,6 +717,8 @@ def get_milestone_answers(session: SessionDep) -> pd.DataFrame:
 def get_answers(
     session: SessionDep,
     answer_type_name: str,
+    *,
+    user_ids: set[int] | None = None,
 ) -> pd.DataFrame:
     if answer_type_name == "user":
         question_type = UserQuestion
@@ -727,7 +737,10 @@ def get_answers(
         ).all()
     }
     answers: dict[int, dict[str, str | int | float]] = defaultdict(dict)
-    for answer in session.exec(select(answer_type)).all():
+    query = select(answer_type)
+    if user_ids is not None:
+        query = query.where(col(UserAnswer.user_id).in_(user_ids))
+    for answer in session.exec(query).all():
         answer_value = answer.answer
         # if the selected answer is the additional option, use the additional answer instead
         if (
@@ -749,6 +762,122 @@ def get_answers(
     return df
 
 
+def research_export_id(
+    research_group_id: int | None, entity: str, record_id: int
+) -> str:
+    message = f"mondey-research/{research_group_id}/{entity}/{record_id}".encode()
+    return hmac.digest(app_settings.SECRET.encode(), message, "sha256").hex()[:32]
+
+
+def research_child_ids(
+    research_group_id: int | None, child_ids: Iterable[int]
+) -> dict[int, str]:
+    """Pseudonymous child ids, shared by all research exports so they can be joined."""
+    return {
+        child_id: research_export_id(research_group_id, "child", child_id)
+        for child_id in child_ids
+    }
+
+
+def collect_research_answer_sessions(
+    session: SessionDep, test_user_ids: list[int], group_user_ids: list[int] | None
+):
+    query = (
+        select(MilestoneAnswerSession, Child.user_id)
+        .join(
+            Child,
+            col(MilestoneAnswerSession.child_id) == col(Child.id),
+        )
+        .where(
+            col(MilestoneAnswerSession.completed),
+            col(Child.user_id).not_in(test_user_ids),
+            col(MilestoneAnswerSession.suspicious_state)
+            != SuspiciousState.admin_suspicious,
+        )
+        # answer_sessions_with_valid_answers reads every session's answers
+        .options(selectinload(MilestoneAnswerSession.answers))
+    )
+    if group_user_ids is not None:
+        query = query.where(col(Child.user_id).in_(group_user_ids))
+    rows = session.exec(query).all()
+    owners = {answer_session.child_id: owner_id for answer_session, owner_id in rows}
+    eligible = answer_sessions_with_valid_answers(
+        [answer_session for answer_session, _ in rows]
+    )
+    return eligible, {
+        answer_session.child_id: owners[answer_session.child_id]
+        for answer_session in eligible
+    }
+
+
+ResearchObserverTable = Literal[
+    "child_observers", "observer_answers", "independent_child_links"
+]
+
+
+def make_research_observer_table(
+    session: SessionDep,
+    table: ResearchObserverTable,
+    test_user_ids: list[int],
+    group_user_ids: list[int] | None,
+    research_group_id: int | None,
+) -> pd.DataFrame:
+    _, owners = collect_research_answer_sessions(session, test_user_ids, group_user_ids)
+    child_ids = research_child_ids(research_group_id, owners)
+    if table == "independent_child_links":
+        links = session.exec(
+            select(IndependentChildLink)
+            .where(
+                col(IndependentChildLink.child_id_a).in_(child_ids),
+                col(IndependentChildLink.child_id_b).in_(child_ids),
+            )
+            .order_by(
+                col(IndependentChildLink.child_id_a),
+                col(IndependentChildLink.child_id_b),
+            )
+        )
+        return pd.DataFrame(
+            [
+                (child_ids[link.child_id_a], child_ids[link.child_id_b])
+                for link in links
+            ],
+            columns=["child_id_a", "child_id_b"],
+        )
+    memberships = set(owners.items())
+    memberships.update(
+        session.exec(
+            select(ChildObserver.child_id, ChildObserver.user_id).where(
+                col(ChildObserver.child_id).in_(child_ids),
+                col(ChildObserver.user_id).not_in(test_user_ids),
+            )
+        ).all()
+    )
+    observer_ids = {
+        user_id: research_export_id(research_group_id, "observer", user_id)
+        for _, user_id in memberships
+    }
+    if table == "child_observers":
+        return pd.DataFrame(
+            [
+                (
+                    child_ids[child_id],
+                    observer_ids[user_id],
+                    owners[child_id] == user_id,
+                )
+                for child_id, user_id in sorted(memberships)
+            ],
+            columns=["child_id", "observer_id", "is_owner"],
+        )
+    allowed = set(observer_ids)
+    if group_user_ids is not None:
+        allowed.intersection_update(group_user_ids)
+    answers = get_answers(session, "user", user_ids=allowed).reindex(sorted(allowed))
+    answers.insert(
+        0, "observer_id", [observer_ids[user_id] for user_id in answers.index]
+    )
+    return answers
+
+
 async def iter_research_data(
     session: SessionDep,
     user_session: UserAsyncSessionDep,
@@ -765,28 +894,18 @@ async def iter_research_data(
     logger.info(
         f"  - collected {len(test_user_ids_to_exclude)} test user ids to exclude"
     )
-    answer_session_filter = (
-        select(MilestoneAnswerSession)
-        .where(col(MilestoneAnswerSession.completed))
-        .where(col(MilestoneAnswerSession.user_id).not_in(test_user_ids_to_exclude))
-        .where(
-            col(MilestoneAnswerSession.suspicious_state)
-            != SuspiciousState.admin_suspicious
-        )
+    group_user_ids = (
+        await get_user_ids(user_session, research_group_id)
+        if research_group_id is not None
+        else None
     )
-    if research_group_id is not None:
-        user_ids = await get_user_ids(user_session, research_group_id)
-        answer_session_filter = answer_session_filter.where(
-            col(MilestoneAnswerSession.user_id).in_(user_ids)
-        )
     yield "answerSessions"
-
-    def collect_answer_sessions():
-        return answer_sessions_with_valid_answers(
-            session.exec(answer_session_filter).all()
-        )
-
-    milestone_answer_sessions = await run_in_threadpool(collect_answer_sessions)
+    milestone_answer_sessions, child_owners = await run_in_threadpool(
+        collect_research_answer_sessions,
+        session,
+        test_user_ids_to_exclude,
+        group_user_ids,
+    )
     logger.info(
         f"  - collected {len(milestone_answer_sessions)} milestone answer sessions"
     )
@@ -807,7 +926,7 @@ async def iter_research_data(
     yield "researchGroups"
     user_research_group_ids = await get_user_research_group_ids(
         user_session,
-        {answer_session.user_id for answer_session in milestone_answer_sessions},
+        set(child_owners.values()),
     )
     logger.info(f"  - collected {len(user_research_group_ids)} researcher codes")
     yield "assembling"
@@ -819,6 +938,8 @@ async def iter_research_data(
         child_answers,
         child_ages,
         user_research_group_ids,
+        child_owners,
+        research_group_id,
     )
     # The generator stays suspended while the caller sends the table, so release these first.
     del (
@@ -828,6 +949,7 @@ async def iter_research_data(
         user_answers,
         child_answers,
         user_research_group_ids,
+        child_owners,
     )
     logger.info("...done")
     yield datatable

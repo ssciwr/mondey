@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 	getChild: vi.fn(),
 	getChildImage: vi.fn(),
 	getChildQuestions: vi.fn(),
+	getChildSharing: vi.fn(),
 	getCurrentChildAnswers: vi.fn(),
 	updateChild: vi.fn(),
 	updateCurrentChildAnswers: vi.fn(),
@@ -43,6 +44,14 @@ afterEach(cleanup);
 
 it("opens the editor with saved answers and blank fields for unanswered questions", async () => {
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
+	mocks.getChildSharing.mockResolvedValue({
+		data: {
+			is_owner: true,
+			observers: [],
+			invitations: [],
+			deletion_pending: false,
+		},
+	});
 	mocks.getChild.mockResolvedValue({
 		data: {
 			id: 42,

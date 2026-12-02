@@ -24,7 +24,7 @@ let {
 	deleteDryRunnableRequest: (
 		dryRun: boolean,
 	) => Promise<DeleteRequestResult> | undefined;
-	afterDelete: () => void;
+	afterDelete: (result: Partial<DeleteResponse>) => void;
 	intendedConfirmCode: string;
 } = $props();
 
@@ -43,8 +43,9 @@ let sendDeleteRequest = async () => {
 	const dry_run = data.dry_run ?? false;
 
 	if (resp && !resp.error && data.ok && dry_run === false) {
-		deleteDone = true;
-		afterDelete(); // refresh the list items this is in etc.
+		deleteDone = !data.pending_approval;
+		if (data.pending_approval) open = false;
+		afterDelete(data);
 	} else {
 		alertStore.showAlert(i18n.tr.admin.deleteError, "", true, false);
 		console.error(resp?.error);

@@ -18,6 +18,7 @@ class DeleteResponse(BaseModel):
     dry_run: bool
     children: dict[str, int]
     error: str | None = Field(default=None, description="Error message when present")
+    pending_approval: bool | None = None
 
 
 def back_populates(name: str, **kwargs):

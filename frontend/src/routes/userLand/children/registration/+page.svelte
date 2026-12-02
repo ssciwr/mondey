@@ -20,7 +20,6 @@ import {
 	type ErrorModel,
 	type GetChildQuestionsResponse,
 	createChild,
-	deleteChild,
 	deleteChildImage,
 	getAdminSettings,
 	getChild,
@@ -33,7 +32,7 @@ import {
 } from "#lib/client/index.ts";
 import DeleteButton from "#lib/components/Admin/DeleteButton.svelte";
 import EditButton from "#lib/components/Admin/EditButton.svelte";
-import DangerousDeleteModal from "#lib/components/DangerousDeleteModal.svelte";
+import ChildSharing from "#lib/components/ChildSharing.svelte";
 import DataInput from "#lib/components/DataInput/DataInput.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { displayChildImages } from "#lib/features.ts";
@@ -70,7 +69,6 @@ let {
 // functionality
 let disableEdit: boolean = $state(false);
 let disableImageDelete: boolean = $state(false);
-let showDeleteModal: boolean = $state(false);
 let imageDeleted: boolean = $state(false);
 let childLabel = $derived(name ? name : i18n.tr.childData.newChildHeadingLong);
 let breadcrumbdata = $derived([
@@ -361,20 +359,6 @@ const yearOptions = Array.from(
                             class="m-1 mb-1 p-1 text-left font-bold tracking-tight text-gray-700 dark:text-gray-400"
                     >{childLabel}
                         {#if disableEdit}
-                             <DangerousDeleteModal bind:open={showDeleteModal}
-                                    afterDelete={() => goto("/userLand/children")}
-                                    intendedConfirmCode={i18n.tr.admin.delete}
-                                    deleteDryRunnableRequest={(dryRun) =>
-                                    currentChild.id === null ? undefined : deleteChild({
-                                        path: {
-                                            child_id: currentChild.id,
-                                        },
-                                        query: {
-                                            dry_run: dryRun
-                                        }
-                                    })}>
-
-                                </DangerousDeleteModal>
                             <small class="block text-muted">
                                 <span class="text-muted">{birthmonthtext} {birthyear}</span>
                             </small>
@@ -473,9 +457,6 @@ const yearOptions = Array.from(
                                     disableEdit = false;
                                 }} />
 
-                            {#if currentChild.id !== null}
-                                <DeleteButton onclick={() => showDeleteModal = true} />
-                            {/if}
                         </span>
                         {/if}
 
@@ -540,6 +521,11 @@ const yearOptions = Array.from(
                         {/if}
                     </form>
                 </Card>
+                {#if currentChild.id !== null && disableEdit}
+                    {#key currentChild.id}
+                        <ChildSharing childId={currentChild.id} />
+                    {/key}
+                {/if}
             </div>
     {:catch error}
         {alertStore.showAlert(i18n.tr.childData.alertMessageTitle, error.message, true, true)}

@@ -17,7 +17,10 @@ from fastapi_users.authentication import CookieTransport
 from fastapi_users.authentication.strategy.db import AccessTokenDatabase
 from fastapi_users.authentication.strategy.db import DatabaseStrategy
 from fastapi_users.db import SQLAlchemyUserDatabase
+from sqlalchemy import delete
+from sqlalchemy import select
 from sqlmodel import Session
+from starlette.concurrency import run_in_threadpool
 
 from .databases.mondey import engine as mondey_engine
 from .databases.users import AccessToken
@@ -118,6 +121,26 @@ class UserManager(IntegerIDMixin, BaseUserManager[User, int]):
                         user_db.research_group_id = 0
                     await user_session.commit()
         await self.request_verify(user, request)
+
+    async def on_before_delete(
+        self, user: User, request: Request | None = None
+    ) -> None:
+        from .routers.utils import delete_users_mondey_data
+
+        if isinstance(self.user_db, SQLAlchemyUserDatabase):
+            user_session = self.user_db.session
+            await user_session.execute(
+                select(User.id).where(User.id == user.id).with_for_update()
+            )
+            await user_session.execute(
+                delete(AccessToken).where(AccessToken.user_id == user.id)
+            )
+
+        def delete_observations() -> None:
+            with Session(mondey_engine) as session:
+                delete_users_mondey_data(session, user.id, user.email)
+
+        await run_in_threadpool(delete_observations)
 
     async def on_after_forgot_password(
         self, user: User, token: str, request: Request | None = None
