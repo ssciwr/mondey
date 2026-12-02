@@ -6,7 +6,6 @@ import {
 	RectangleListOutline,
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
-import { getAdminSettings } from "#lib/client/index.ts";
 import {
 	type MilestoneAnswerSessionPublic,
 	getCurrentMilestoneAnswerSession,
@@ -20,13 +19,10 @@ import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 
-async function setup(): Promise<{
-	answerSession: MilestoneAnswerSessionPublic | null;
-	showCompletion: boolean;
-}> {
+async function setup(): Promise<MilestoneAnswerSessionPublic | null> {
 	if (!currentChild?.id) {
 		await goto("/userLand/children");
-		return { answerSession: null, showCompletion: true };
+		return null;
 	}
 	if (
 		!contentStore.milestoneGroupData?.milestones ||
@@ -37,24 +33,10 @@ async function setup(): Promise<{
 			contentStore.milestoneGroupData,
 		);
 		await goto("/userLand/children");
-		return { answerSession: null, showCompletion: true };
+		return null;
 	}
 	await currentChild.load_data();
 
-	let showCompletion = true;
-	try {
-		const response = await getAdminSettings();
-		if (response.data) {
-			showCompletion =
-				!response.data.hide_milestone_feedback &&
-				!response.data.hide_all_feedback;
-		}
-	} catch (e) {
-		console.log(
-			"Failed to load admin settings, showing completion indicators by default",
-			e,
-		);
-	}
 	const { data, error } = await getCurrentMilestoneAnswerSession({
 		path: { child_id: currentChild.id },
 	});
@@ -66,9 +48,9 @@ async function setup(): Promise<{
 			true,
 			true,
 		);
-		return { answerSession: null, showCompletion: true };
+		return null;
 	}
-	return { answerSession: data, showCompletion };
+	return data;
 }
 
 const promise = $state(setup());
@@ -100,9 +82,7 @@ const breadcrumbdata: any[] = [
 
 {#await promise}
     <p>{i18n.tr.userData.loadingMessage}</p>
-{:then result}
-    {@const answerSession = result?.answerSession}
-    {@const showCompletion = result?.showCompletion ?? true}
+{:then answerSession}
     <div class="mx-auto flex flex-col md:rounded-t-lg">
         <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
         <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
@@ -128,11 +108,9 @@ const breadcrumbdata: any[] = [
                                     goto("/userLand/milestone");
                                  }}
                     >
-                        {#if showCompletion}
-                            <div class="mb-4 flex w-full justify-center">
-                                <WhiteCircle solid={complete}/>
-                            </div>
-                        {/if}
+                        <div class="mb-4 flex w-full justify-center">
+                            <WhiteCircle solid={complete}/>
+                        </div>
                     </CardDisplay>
                 {/if}
             {/each}
