@@ -207,12 +207,12 @@ def session_remaining_seconds(
     milestone_answer_session: MilestoneAnswerSession,
 ) -> float:
     return (
-        _milestone_answer_session_deadline(milestone_answer_session)
+        milestone_answer_session_deadline(milestone_answer_session)
         - datetime.datetime.now(datetime.UTC)
     ).total_seconds()
 
 
-def _milestone_answer_session_deadline(
+def milestone_answer_session_deadline(
     answer_session: MilestoneAnswerSession,
 ) -> datetime.datetime:
     return answer_session.created_at + app_settings.milestone_answer_session_duration
@@ -221,7 +221,7 @@ def _milestone_answer_session_deadline(
 def expire_milestone_answer_session_if_due(
     answer_session: MilestoneAnswerSession, now: datetime.datetime
 ) -> bool:
-    deadline = _milestone_answer_session_deadline(answer_session)
+    deadline = milestone_answer_session_deadline(answer_session)
     if answer_session.expired or answer_session.completed or now < deadline:
         return False
     if answer_session.can_complete:

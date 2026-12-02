@@ -378,6 +378,10 @@ class MilestoneAnswerSessionPublic(SQLModel):
     answers: dict[int, MilestoneAnswerPublic]
 
 
+class CurrentMilestoneAnswerSessionPublic(MilestoneAnswerSessionPublic):
+    deadline: datetime.datetime
+
+
 class MilestoneAnswerAnalysis(BaseModel):
     milestone_id: int
     milestone_title: dict[str, str]

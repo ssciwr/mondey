@@ -24,6 +24,7 @@ from ..models.children import Child
 from ..models.children import ChildCreate
 from ..models.children import ChildPublic
 from ..models.children import ChildSummaryPublic
+from ..models.milestones import CurrentMilestoneAnswerSessionPublic
 from ..models.milestones import MilestoneAnswerPublic
 from ..models.milestones import MilestoneAnswerResponse
 from ..models.milestones import MilestoneAnswerSession
@@ -59,6 +60,7 @@ from .utils import get_db_child
 from .utils import get_db_milestone_answer_session
 from .utils import get_milestonegroups_for_answersession
 from .utils import get_or_create_current_milestone_answer_session
+from .utils import milestone_answer_session_deadline
 from .utils import session_remaining_seconds
 from .utils import write_image_file
 
@@ -269,7 +271,7 @@ def create_router() -> APIRouter:
     # milestone endpoints
     @router.get(
         "/milestone-answers/{child_id}",
-        response_model=MilestoneAnswerSessionPublic,
+        response_model=CurrentMilestoneAnswerSessionPublic,
     )
     def get_current_milestone_answer_session(
         session: SessionDep,
@@ -277,8 +279,12 @@ def create_router() -> APIRouter:
         child_id: int,
     ):
         child = get_db_child(session, current_active_user, child_id)
-        return get_or_create_current_milestone_answer_session(
+        answer_session = get_or_create_current_milestone_answer_session(
             session, current_active_user, child
+        )
+        return CurrentMilestoneAnswerSessionPublic.model_validate(
+            answer_session,
+            update={"deadline": milestone_answer_session_deadline(answer_session)},
         )
 
     @router.put(
