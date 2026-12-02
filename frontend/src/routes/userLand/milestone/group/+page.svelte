@@ -9,6 +9,7 @@ import {
 } from "flowbite-svelte-icons";
 import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
+	type CurrentMilestoneAnswerSessionPublic,
 	type MilestoneAnswerSessionPublic,
 	type MilestonePublic,
 	completeMilestoneAnswerSession,
@@ -25,6 +26,7 @@ import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
+import { formatLocalizedDate } from "#lib/util.ts";
 
 function computeProgress(
 	milestones: MilestonePublic[] | undefined,
@@ -56,7 +58,7 @@ type MilestoneGroupDisplayData = {
 type SetupResult = {
 	milestoneGroupData: MilestoneGroupDisplayData[];
 	showProgress: boolean;
-	answerSession: MilestoneAnswerSessionPublic;
+	answerSession: CurrentMilestoneAnswerSessionPublic;
 };
 
 async function setup(): Promise<SetupResult | null> {
@@ -136,6 +138,13 @@ async function setup(): Promise<SetupResult | null> {
 	};
 }
 
+function formatDeadline(text: string, deadline: string): string {
+	return text.replace(
+		"{deadline}",
+		formatLocalizedDate(new Date(deadline), i18n.locale),
+	);
+}
+
 let completing = $state(false);
 
 async function completeRound(sessionId: number) {
@@ -195,11 +204,23 @@ let showIncompleteOnly = $state(false);
     {#if result}
         {@const milestoneGroups = result.milestoneGroupData}
         {@const showProgress = result.showProgress}
+        {@const progressHint = i18n.tr.milestone.milestoneGroupProgressHint}
+        {@const deadlineHint = i18n.tr.milestone.milestoneGroupDeadline}
         <div class="flex flex-col md:rounded-t-lg">
             <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
             <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
             </h3>
+            {#if showProgress && progressHint}
+                <p class="mt-2 text-gray-700 dark:text-gray-300">
+                    {progressHint}
+                </p>
+            {/if}
+            {#if result.answerSession.deadline && deadlineHint}
+                <p class="mt-2 text-gray-700 dark:text-gray-300">
+                    {formatDeadline(deadlineHint, result.answerSession.deadline)}
+                </p>
+            {/if}
             {#if result.answerSession.can_complete}
                 <div class="my-4 flex justify-start">
                     <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(result.answerSession.id)}>

@@ -30,6 +30,7 @@ vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
 import { goto } from "$app/navigation";
+import { i18n } from "#lib/i18n.svelte.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import MilestoneGroupPage from "./+page.svelte";
 
@@ -39,18 +40,49 @@ beforeEach(() => {
 	mocks.getMilestoneGroups.mockResolvedValue({ data: [] });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
-it("hides completion until the round can be completed", async () => {
+it("shows the deadline and hides completion until the round can be completed", async () => {
 	mocks.getCurrentMilestoneAnswerSession.mockResolvedValue({
-		data: { id: 42, can_complete: false },
+		data: {
+			id: 42,
+			can_complete: false,
+			deadline: new Date(2026, 11, 9, 12).toISOString(),
+		},
 	});
 	render(MilestoneGroupPage);
 	await screen.findByRole("heading", {
 		name: tr.milestone.milestoneGroupSelectionHint,
 	});
 	expect(
+		screen.getByText(tr.milestone.milestoneGroupProgressHint),
+	).toBeTruthy();
+	await screen.findByText(
+		"Für ein neues Feedback müssen bis zum 09.12.2026 alle Meilensteine bewertet sein.",
+	);
+	expect(
 		screen.queryByRole("button", { name: tr.milestone.completeRound }),
+	).toBeNull();
+});
+
+it("omits the progress and deadline hints if the locale has no translations for them", async () => {
+	const milestone = { ...tr.milestone };
+	Reflect.deleteProperty(milestone, "milestoneGroupProgressHint");
+	Reflect.deleteProperty(milestone, "milestoneGroupDeadline");
+	vi.spyOn(i18n, "tr", "get").mockReturnValue({ ...tr, milestone });
+	mocks.getCurrentMilestoneAnswerSession.mockResolvedValue({
+		data: { id: 42, can_complete: true, deadline: new Date().toISOString() },
+	});
+	render(MilestoneGroupPage);
+	await screen.findByRole("button", { name: tr.milestone.completeRound });
+	expect(
+		screen.queryByText(tr.milestone.milestoneGroupProgressHint),
+	).toBeNull();
+	expect(
+		screen.queryByText(/^Für ein neues Feedback müssen bis zum/),
 	).toBeNull();
 });
 

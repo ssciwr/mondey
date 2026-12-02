@@ -519,6 +519,42 @@ export type ChildSummaryPublic = {
 };
 
 /**
+ * CurrentMilestoneAnswerSessionPublic
+ */
+export type CurrentMilestoneAnswerSessionPublic = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Child Id
+     */
+    child_id: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Can Complete
+     */
+    can_complete: boolean;
+    /**
+     * Answers
+     */
+    answers: {
+        [key: string]: MilestoneAnswerPublic;
+    };
+    /**
+     * Deadline
+     */
+    deadline: string;
+};
+
+/**
  * DeleteResponse
  */
 export type DeleteResponse = {
@@ -3393,7 +3429,7 @@ export type GetCurrentMilestoneAnswerSessionResponses = {
     /**
      * Successful Response
      */
-    200: MilestoneAnswerSessionPublic;
+    200: CurrentMilestoneAnswerSessionPublic;
 };
 
 export type GetCurrentMilestoneAnswerSessionResponse = GetCurrentMilestoneAnswerSessionResponses[keyof GetCurrentMilestoneAnswerSessionResponses];

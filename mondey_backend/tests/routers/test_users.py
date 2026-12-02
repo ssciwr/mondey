@@ -379,6 +379,9 @@ def test_get_milestone_answers_child3_current_answer_session(
         },
     }
     assert _is_approx_now(response.json()["created_at"])
+    created_at = datetime.datetime.fromisoformat(response.json()["created_at"])
+    deadline = datetime.datetime.fromisoformat(response.json()["deadline"])
+    assert deadline == created_at + app_settings.milestone_answer_session_duration
 
 
 def test_new_milestone_round_copies_scores_from_before_timestamps_were_recorded(
