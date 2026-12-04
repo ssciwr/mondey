@@ -191,7 +191,7 @@ let birthmonthtext = $derived(
 		: "",
 );
 
-async function submitChildData(): Promise<void> {
+async function submitChildData(): Promise<boolean> {
 	console.log("SubmitChild Data was called.");
 	if (currentChild.id === null) {
 		// make new child if we don´t have one already
@@ -211,7 +211,7 @@ async function submitChildData(): Promise<void> {
 				i18n.tr.childData.alertMessageCreate + new_child.error.detail,
 				true,
 			);
-			return;
+			return false;
 		}
 		currentChild.id = new_child.data.id;
 	} else {
@@ -233,7 +233,7 @@ async function submitChildData(): Promise<void> {
 				`${i18n.tr.childData.alertMessageUpdate} ${response.error.detail}`,
 				true,
 			);
-			return;
+			return false;
 		}
 	}
 
@@ -255,8 +255,9 @@ async function submitChildData(): Promise<void> {
 			`${i18n.tr.childData.alertMessageError} ${response.error.detail}`,
 			true,
 		);
-		return;
+		return false;
 	}
+	return true;
 }
 
 async function submitImageData(): Promise<void> {
@@ -318,7 +319,9 @@ async function submitImageData(): Promise<void> {
 async function submitData(): Promise<void> {
 	console.log("Submit data called.");
 	// submit child data
-	await submitChildData();
+	if (!(await submitChildData())) {
+		return;
+	}
 
 	// handle image data
 	await submitImageData();

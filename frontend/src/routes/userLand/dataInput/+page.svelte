@@ -1,9 +1,12 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-import { Button, Card, Heading } from "flowbite-svelte";
+import { goto } from "$app/navigation";
+import { page } from "$app/state";
+import { Alert, Button, Card, Heading } from "flowbite-svelte";
 import {
 	getCurrentUserAnswers,
+	getUserDataComplete,
 	getUserQuestions,
 	updateCurrentUserAnswers,
 } from "#lib/client/sdk.gen.ts";
@@ -14,6 +17,7 @@ import {
 import DataInput from "#lib/components/DataInput/DataInput.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
+import { safeIntendedPath } from "#lib/userData.ts";
 import {
 	clearHiddenAnswers,
 	isQuestionVisible,
@@ -21,79 +25,75 @@ import {
 } from "#lib/util.ts";
 
 async function submitData() {
-	const response = await updateCurrentUserAnswers({
-		body: Object.values(answers),
-	});
+	saving = true;
+	try {
+		const response = await updateCurrentUserAnswers({
+			body: Object.values(answers),
+		});
+		if (response.error) {
+			throw new Error("Unable to save user answers");
+		}
 
-	if (response.error) {
-		console.log(
-			"Error when sending user question answers: ",
-			response.error.detail,
-		);
+		const { data: complete } = await getUserDataComplete({
+			cache: "no-store",
+		});
+		if (typeof complete !== "boolean") {
+			throw new Error("Unable to check user data completion");
+		}
+		if (!complete) {
+			// The questionnaire may have changed since this form was opened.
+			promise = setup();
+			return;
+		}
+
+		needsCompletion = false;
+		disableEdit = true;
+		const intendedPath = page.url.searchParams.get("intendedpath");
+		if (intendedPath !== null) {
+			await goto(safeIntendedPath(intendedPath, page.url));
+		}
+	} catch (error) {
+		console.error(error);
 		alertStore.showAlert(
 			i18n.tr.userData.alertMessageTitle,
 			i18n.tr.userData.alertMessageError,
 			true,
 		);
-	} else {
-		// disable all elements to make editing a conscious choice
-		disableEdit = true;
+	} finally {
+		saving = false;
 	}
 }
 
 async function setup() {
-	const userQuestions = await getUserQuestions();
-
-	// get questions
-	if (userQuestions.error || userQuestions.data === undefined) {
-		console.log("Error when getting userquestions: ", userQuestions.error);
-		alertStore.showAlert(
-			i18n.tr.userData.alertMessageTitle,
-			i18n.tr.userData.alertMessageError,
-			true,
-		);
-	} else {
-		questionnaire = userQuestions.data;
+	const [userQuestions, currentAnswers, completion] = await Promise.all([
+		getUserQuestions({ cache: "no-store" }),
+		getCurrentUserAnswers({ cache: "no-store" }),
+		getUserDataComplete({ cache: "no-store" }),
+	]);
+	if (
+		!userQuestions.data ||
+		!currentAnswers.data ||
+		typeof completion.data !== "boolean"
+	) {
+		throw new Error("Unable to load user questions or answers");
 	}
-	// get current answers.
-	let currentAnswers = await getCurrentUserAnswers();
 
-	if (currentAnswers?.error || currentAnswers.data === undefined) {
-		console.log(
-			"Error when getting current answers for users: ",
-			currentAnswers?.error,
-		);
-
-		alertStore.showAlert(
-			i18n.tr.userData.alertMessageTitle,
-			i18n.tr.userData.alertMessageError,
-			true,
-		);
-	} else {
-		// make map of question_id => answer. Don´t rely on questions and
-		// answers being aligned
-		answers = Object.fromEntries(
-			currentAnswers.data.map((existing_answer) => [
-				existing_answer.question_id,
-				existing_answer as UserAnswerPublic,
-			]),
-		);
-		disableEdit = true;
-
-		// add nonexisting answers
-		questionnaire.map((question) => {
-			if (!(question.id in answers)) {
-				answers[question.id] = {
-					question_id: question.id,
-					answer: "",
-					additional_answer: "",
-				} as UserAnswerPublic;
-
-				disableEdit = false;
-			}
-		});
-	}
-	return { questionnaire: questionnaire, answers: answers };
+	const savedAnswers = new Map(
+		currentAnswers.data.map((answer) => [answer.question_id, answer]),
+	);
+	questionnaire = userQuestions.data;
+	answers = Object.fromEntries(
+		questionnaire.map(({ id }) => [
+			id,
+			savedAnswers.get(id) ?? {
+				question_id: id,
+				answer: "",
+				additional_answer: "",
+			},
+		]),
+	);
+	needsCompletion = !completion.data;
+	disableEdit = completion.data;
 }
 
 let questionnaire: GetUserQuestionsResponse = $state(
@@ -101,6 +101,8 @@ let questionnaire: GetUserQuestionsResponse = $state(
 );
 let answers: { [k: string]: UserAnswerPublic } = $state({});
 let disableEdit: boolean = $state(false);
+let needsCompletion = $state(false);
+let saving = $state(false);
 let promise = $state(setup());
 
 // clear answers to any dependent questions that are currently hidden, so that
@@ -126,7 +128,7 @@ function safeParseJsonList(str: string | null | undefined): any[] {
 <!-- The actual content -->
 {#await promise}
     <p>{i18n.tr.userData.loadingMessage}</p>
-{:then { questionnaire, answers }}
+{:then}
     <div class="container m-1 mx-auto w-full max-w-xl">
         <Card class="container m-1 mx-auto w-full max-w-xl">
             <Heading
@@ -134,6 +136,9 @@ function safeParseJsonList(str: string | null | undefined): any[] {
                     class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
             >{i18n.tr.userData.heading}</Heading
             >
+            {#if needsCompletion}
+                <Alert color="yellow" class="mb-4">{i18n.tr.userData.alertMessageMissing}</Alert>
+            {/if}
             <form
                     class="m-1 mx-auto w-full flex-col space-y-6"
                     onsubmit={preventDefault(submitData)}
@@ -145,12 +150,12 @@ function safeParseJsonList(str: string | null | undefined): any[] {
                                 bind:value={answers[element.id].answer}
                                 bind:additionalValue={answers[element.id]
 								.additional_answer}
-                                label={element?.text[i18n.locale].question}
+                                label={element.text[i18n.locale]?.question || element.text.de?.question || element.name}
                                 textTrigger={element.additional_option}
                                 required={element.required}
                                 additionalRequired={true}
                                 id={`input_${i}`}
-                                items={safeParseJsonList(element?.text[i18n.locale]?.options_json)}
+                                items={safeParseJsonList(element.text[i18n.locale]?.options_json || element.text.de?.options_json)}
                                 disabled={disableEdit}
                         />
                     {/if}
@@ -170,12 +175,13 @@ function safeParseJsonList(str: string | null | undefined): any[] {
                 {:else}
                     <Button
                             class="dark:bg-primary-700 w-full bg-primary-700 text-center text-sm text-white hover:bg-primary-800 hover:text-white dark:hover:bg-primary-800"
+                            disabled={saving}
                             type="submit">{i18n.tr.userData.submitButtonLabel}</Button
                     >
                 {/if}
             </form>
         </Card>
     </div>
-{:catch error}
-    {alertStore.showAlert(i18n.tr.userData.alertMessageTitle, error.message, true, true)}
+{:catch}
+    <Alert color="red">{i18n.tr.userData.alertMessageError}</Alert>
 {/await}

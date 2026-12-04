@@ -1,4 +1,5 @@
 import { goto } from "$app/navigation";
+import { currentPath, loginPath } from "#lib/auth/paths.ts";
 import type { RequestOptions } from "#lib/client/client/index.ts";
 
 import { client } from "#lib/client/client.gen.ts";
@@ -12,10 +13,9 @@ function expireSession(redirectImmediately: boolean) {
 		return;
 	}
 
-	const intendedPath = `${window.location.pathname}${window.location.search}`;
-	const searchParams = new URLSearchParams({ intendedpath: intendedPath });
+	const loginUrl = loginPath(currentPath());
 	const redirectToLogin = () => {
-		void goto(`/login?${searchParams.toString()}`);
+		void goto(loginUrl);
 	};
 
 	// Clear the cached user immediately. This also prevents concurrent failed

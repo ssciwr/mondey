@@ -1739,6 +1739,10 @@ export type GetMilestoneGroupsData = {
 
 export type GetMilestoneGroupsErrors = {
     /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -3234,6 +3238,10 @@ export type CreateChildData = {
 
 export type CreateChildErrors = {
     /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -3258,6 +3266,10 @@ export type UpdateChildData = {
 };
 
 export type UpdateChildErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
     /**
      * Validation Error
      */
@@ -3412,6 +3424,10 @@ export type UploadChildImageData = {
 
 export type UploadChildImageErrors = {
     /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -3426,95 +3442,23 @@ export type UploadChildImageResponses = {
     200: unknown;
 };
 
-export type GetCurrentMilestoneAnswerSessionData = {
+export type GetUserDataCompleteData = {
     body?: never;
-    path: {
-        /**
-         * Child Id
-         */
-        child_id: number;
-    };
+    path?: never;
     query?: never;
-    url: '/users/milestone-answers/{child_id}';
+    url: '/users/user-data-complete/';
 };
 
-export type GetCurrentMilestoneAnswerSessionErrors = {
+export type GetUserDataCompleteResponses = {
     /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetCurrentMilestoneAnswerSessionError = GetCurrentMilestoneAnswerSessionErrors[keyof GetCurrentMilestoneAnswerSessionErrors];
-
-export type GetCurrentMilestoneAnswerSessionResponses = {
-    /**
+     * Response Get User Data Complete
+     *
      * Successful Response
      */
-    200: CurrentMilestoneAnswerSessionPublic;
+    200: boolean;
 };
 
-export type GetCurrentMilestoneAnswerSessionResponse = GetCurrentMilestoneAnswerSessionResponses[keyof GetCurrentMilestoneAnswerSessionResponses];
-
-export type UpdateMilestoneAnswerData = {
-    body: MilestoneAnswerUpdate;
-    path: {
-        /**
-         * Milestone Answer Session Id
-         */
-        milestone_answer_session_id: number;
-    };
-    query?: never;
-    url: '/users/milestone-answers/{milestone_answer_session_id}';
-};
-
-export type UpdateMilestoneAnswerErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UpdateMilestoneAnswerError = UpdateMilestoneAnswerErrors[keyof UpdateMilestoneAnswerErrors];
-
-export type UpdateMilestoneAnswerResponses = {
-    /**
-     * Successful Response
-     */
-    200: MilestoneAnswerResponse;
-};
-
-export type UpdateMilestoneAnswerResponse = UpdateMilestoneAnswerResponses[keyof UpdateMilestoneAnswerResponses];
-
-export type CompleteMilestoneAnswerSessionData = {
-    body?: never;
-    path: {
-        /**
-         * Milestone Answer Session Id
-         */
-        milestone_answer_session_id: number;
-    };
-    query?: never;
-    url: '/users/milestone-answers/{milestone_answer_session_id}/complete';
-};
-
-export type CompleteMilestoneAnswerSessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CompleteMilestoneAnswerSessionError = CompleteMilestoneAnswerSessionErrors[keyof CompleteMilestoneAnswerSessionErrors];
-
-export type CompleteMilestoneAnswerSessionResponses = {
-    /**
-     * Successful Response
-     */
-    200: MilestoneAnswerSessionPublic;
-};
-
-export type CompleteMilestoneAnswerSessionResponse = CompleteMilestoneAnswerSessionResponses[keyof CompleteMilestoneAnswerSessionResponses];
+export type GetUserDataCompleteResponse = GetUserDataCompleteResponses[keyof GetUserDataCompleteResponses];
 
 export type GetCurrentUserAnswersData = {
     body?: never;
@@ -3616,6 +3560,10 @@ export type UpdateCurrentChildAnswersData = {
 };
 
 export type UpdateCurrentChildAnswersErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
     /**
      * Validation Error
      */
@@ -3768,6 +3716,108 @@ export type GetDetailedFeedbackForAnswersessionResponses = {
 };
 
 export type GetDetailedFeedbackForAnswersessionResponse = GetDetailedFeedbackForAnswersessionResponses[keyof GetDetailedFeedbackForAnswersessionResponses];
+
+export type GetCurrentMilestoneAnswerSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/users/milestone-answers/{child_id}';
+};
+
+export type GetCurrentMilestoneAnswerSessionErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCurrentMilestoneAnswerSessionError = GetCurrentMilestoneAnswerSessionErrors[keyof GetCurrentMilestoneAnswerSessionErrors];
+
+export type GetCurrentMilestoneAnswerSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CurrentMilestoneAnswerSessionPublic;
+};
+
+export type GetCurrentMilestoneAnswerSessionResponse = GetCurrentMilestoneAnswerSessionResponses[keyof GetCurrentMilestoneAnswerSessionResponses];
+
+export type UpdateMilestoneAnswerData = {
+    body: MilestoneAnswerUpdate;
+    path: {
+        /**
+         * Milestone Answer Session Id
+         */
+        milestone_answer_session_id: number;
+    };
+    query?: never;
+    url: '/users/milestone-answers/{milestone_answer_session_id}';
+};
+
+export type UpdateMilestoneAnswerErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateMilestoneAnswerError = UpdateMilestoneAnswerErrors[keyof UpdateMilestoneAnswerErrors];
+
+export type UpdateMilestoneAnswerResponses = {
+    /**
+     * Successful Response
+     */
+    200: MilestoneAnswerResponse;
+};
+
+export type UpdateMilestoneAnswerResponse = UpdateMilestoneAnswerResponses[keyof UpdateMilestoneAnswerResponses];
+
+export type CompleteMilestoneAnswerSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Milestone Answer Session Id
+         */
+        milestone_answer_session_id: number;
+    };
+    query?: never;
+    url: '/users/milestone-answers/{milestone_answer_session_id}/complete';
+};
+
+export type CompleteMilestoneAnswerSessionErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompleteMilestoneAnswerSessionError = CompleteMilestoneAnswerSessionErrors[keyof CompleteMilestoneAnswerSessionErrors];
+
+export type CompleteMilestoneAnswerSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: MilestoneAnswerSessionPublic;
+};
+
+export type CompleteMilestoneAnswerSessionResponse = CompleteMilestoneAnswerSessionResponses[keyof CompleteMilestoneAnswerSessionResponses];
 
 export type AuthCookieLoginData = {
     body: Login;
