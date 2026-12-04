@@ -9,6 +9,7 @@ import { Alert, Button, Card, Heading, Input, Label } from "flowbite-svelte";
 import { verifyRequestToken } from "#lib/client/sdk.gen.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
+import { safeIntendedPath } from "#lib/userData.ts";
 import { preventDefault } from "#lib/util.ts";
 
 import { page } from "$app/state";
@@ -46,13 +47,10 @@ async function submitData(): Promise<void> {
 				false,
 			);
 		} else {
-			const intendedPath = page.url.searchParams.get("intendedpath");
-			if (intendedPath !== null && intendedPath.length > 2) {
-				console.log("Redirecting user to intended path: ", intendedPath);
-				goto(intendedPath);
-			} else {
-				goto("/userLand/children");
-			}
+			// The /userLand layout sends the user to the data form first if needed.
+			goto(
+				safeIntendedPath(page.url.searchParams.get("intendedpath"), page.url),
+			);
 		}
 	}
 }

@@ -6,6 +6,7 @@ import logo_dark_mobile from "#lib/assets/mondey_dark_mobile.svg";
 import logo_light from "#lib/assets/mondey_light.svg";
 import logo_light_mobile from "#lib/assets/mondey_light_mobile.svg";
 import { installSessionExpiryHandler } from "#lib/auth/sessionExpiry.ts";
+import { installUserDataIncompleteHandler } from "#lib/auth/userDataIncomplete.ts";
 import { buttonClasses } from "#lib/buttonClasses.ts";
 import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleChooser from "#lib/components/LocaleChooser.svelte";
@@ -64,11 +65,15 @@ let drawerOpen = $state(false);
 
 onMount(() => {
 	const uninstallSessionExpiryHandler = installSessionExpiryHandler();
+	const uninstallUserDataIncompleteHandler = installUserDataIncompleteHandler();
 	void (async () => {
 		await user.load();
 		await i18n.load();
 	})();
-	return uninstallSessionExpiryHandler;
+	return () => {
+		uninstallSessionExpiryHandler();
+		uninstallUserDataIncompleteHandler();
+	};
 });
 function toggleDrawer() {
 	drawerOpen = !drawerOpen;
@@ -133,7 +138,7 @@ let alertModalColor: "red" | "yellow" | undefined = $derived(
 						<Button
 								type="button"
 								class="my-2 w-full"
-								href={resolve("/userLand/children")}
+								href={resolve("/userLand/(requiresUserData)/children")}
 								size="lg">{i18n.tr.registration.goHome}</Button
 						>
 					{/if}

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { AdminUpdateStatsData, AdminUpdateStatsResponses, AuthCookieLoginData, AuthCookieLoginErrors, AuthCookieLoginResponses, AuthCookieLogoutData, AuthCookieLogoutErrors, AuthCookieLogoutResponses, CompleteMilestoneAnswerSessionData, CompleteMilestoneAnswerSessionErrors, CompleteMilestoneAnswerSessionResponses, CreateChildData, CreateChildErrors, CreateChildQuestionData, CreateChildQuestionResponses, CreateChildResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLanguageData, CreateLanguageErrors, CreateLanguageResponses, CreateMilestoneData, CreateMilestoneErrors, CreateMilestoneGroupAdminData, CreateMilestoneGroupAdminResponses, CreateMilestoneResponses, CreateResearchGroupData, CreateResearchGroupErrors, CreateResearchGroupResponses, CreateUserQuestionData, CreateUserQuestionResponses, DeleteChildData, DeleteChildErrors, DeleteChildImageData, DeleteChildImageErrors, DeleteChildImageResponses, DeleteChildQuestionData, DeleteChildQuestionErrors, DeleteChildQuestionResponses, DeleteChildResponses, DeleteCurrentUserAccountData, DeleteCurrentUserAccountErrors, DeleteCurrentUserAccountResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DeleteLanguageData, DeleteLanguageErrors, DeleteLanguageResponses, DeleteMilestoneData, DeleteMilestoneErrors, DeleteMilestoneGroupAdminData, DeleteMilestoneGroupAdminErrors, DeleteMilestoneGroupAdminResponses, DeleteMilestoneImageData, DeleteMilestoneImageErrors, DeleteMilestoneImageResponses, DeleteMilestoneResponses, DeleteResearchGroupData, DeleteResearchGroupErrors, DeleteResearchGroupResponses, DeleteUserQuestionData, DeleteUserQuestionErrors, DeleteUserQuestionResponses, GetAdminSettingsData, GetAdminSettingsResponses, GetChildData, GetChildErrors, GetChildImageData, GetChildImageErrors, GetChildImageResponses, GetChildQuestionsAdminData, GetChildQuestionsAdminResponses, GetChildQuestionsData, GetChildQuestionsResponses, GetChildrenData, GetChildrenResponses, GetChildResponses, GetCompletedMilestoneAnswerSessionsData, GetCompletedMilestoneAnswerSessionsErrors, GetCompletedMilestoneAnswerSessionsResponses, GetCurrentChildAnswersData, GetCurrentChildAnswersErrors, GetCurrentChildAnswersResponses, GetCurrentMilestoneAnswerSessionData, GetCurrentMilestoneAnswerSessionErrors, GetCurrentMilestoneAnswerSessionResponses, GetCurrentUserAnswersData, GetCurrentUserAnswersResponses, GetDetailedFeedbackForAnswersessionData, GetDetailedFeedbackForAnswersessionErrors, GetDetailedFeedbackForAnswersessionResponses, GetDocumentsData, GetDocumentsResponses, GetEventsData, GetEventsResponses, GetLanguagesData, GetLanguagesResponses, GetMilestoneAgeScoresData, GetMilestoneAgeScoresErrors, GetMilestoneAgeScoresResponses, GetMilestoneAnswerSessionAnalysisData, GetMilestoneAnswerSessionAnalysisErrors, GetMilestoneAnswerSessionAnalysisResponses, GetMilestoneAnswerSessionsData, GetMilestoneAnswerSessionsResponses, GetMilestoneData, GetMilestoneErrors, GetMilestoneGroupsAdminData, GetMilestoneGroupsAdminResponses, GetMilestoneGroupsData, GetMilestoneGroupsErrors, GetMilestonegroupsForSessionData, GetMilestonegroupsForSessionErrors, GetMilestonegroupsForSessionResponses, GetMilestoneGroupsResponses, GetMilestoneResponses, GetMilestonesData, GetMilestonesResponses, GetPublicDocumentsData, GetPublicDocumentsResponses, GetResearchDataData, GetResearchDataResponses, GetResearchGroupsData, GetResearchGroupsResponses, GetResearchNamesData, GetResearchNamesErrors, GetResearchNamesResponses, GetSummaryFeedbackForAnswersessionData, GetSummaryFeedbackForAnswersessionErrors, GetSummaryFeedbackForAnswersessionResponses, GetUserQuestionsAdminData, GetUserQuestionsAdminResponses, GetUserQuestionsData, GetUserQuestionsResponses, GetUsersData, GetUsersResponses, ImportCsvDataData, ImportCsvDataErrors, ImportCsvDataResponses, ModifyMilestoneAnswerSessionData, ModifyMilestoneAnswerSessionErrors, ModifyMilestoneAnswerSessionResponses, OrderChildQuestionsAdminData, OrderChildQuestionsAdminErrors, OrderChildQuestionsAdminResponses, OrderMilestoneGroupsAdminData, OrderMilestoneGroupsAdminErrors, OrderMilestoneGroupsAdminResponses, OrderMilestonesAdminData, OrderMilestonesAdminErrors, OrderMilestonesAdminResponses, OrderUserQuestionsAdminData, OrderUserQuestionsAdminErrors, OrderUserQuestionsAdminResponses, ReauthenticateSessionData, ReauthenticateSessionErrors, ReauthenticateSessionResponses, RecalculateMilestoneAgeScoresData, RecalculateMilestoneAgeScoresErrors, RecalculateMilestoneAgeScoresResponses, RegisterRegisterData, RegisterRegisterErrors, RegisterRegisterResponses, ResetForgotPasswordData, ResetForgotPasswordErrors, ResetForgotPasswordResponses, ResetResetPasswordData, ResetResetPasswordErrors, ResetResetPasswordResponses, TranslateData, TranslateErrors, TranslateResponses, UpdateAdminSettingsData, UpdateAdminSettingsErrors, UpdateAdminSettingsResponses, UpdateChildData, UpdateChildErrors, UpdateChildQuestionData, UpdateChildQuestionErrors, UpdateChildQuestionResponses, UpdateChildResponses, UpdateCurrentChildAnswersData, UpdateCurrentChildAnswersErrors, UpdateCurrentChildAnswersResponses, UpdateCurrentUserAnswersData, UpdateCurrentUserAnswersErrors, UpdateCurrentUserAnswersResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateI18nData, UpdateI18nErrors, UpdateI18nResponses, UpdateMilestoneAnswerData, UpdateMilestoneAnswerErrors, UpdateMilestoneAnswerResponses, UpdateMilestoneData, UpdateMilestoneErrors, UpdateMilestoneGroupAdminData, UpdateMilestoneGroupAdminErrors, UpdateMilestoneGroupAdminResponses, UpdateMilestoneResponses, UpdateUserQuestionData, UpdateUserQuestionErrors, UpdateUserQuestionResponses, UploadChildImageData, UploadChildImageErrors, UploadChildImageResponses, UploadMilestoneGroupImageData, UploadMilestoneGroupImageErrors, UploadMilestoneGroupImageResponses, UploadMilestoneImageData, UploadMilestoneImageErrors, UploadMilestoneImageResponses, UsersCurrentUserData, UsersCurrentUserErrors, UsersCurrentUserResponses, UsersDeleteUserData, UsersDeleteUserErrors, UsersDeleteUserResponses, UsersPatchCurrentUserData, UsersPatchCurrentUserErrors, UsersPatchCurrentUserResponses, UsersPatchUserData, UsersPatchUserErrors, UsersPatchUserResponses, UsersUserData, UsersUserErrors, UsersUserResponses, VerifyRequestTokenData, VerifyRequestTokenErrors, VerifyRequestTokenResponses, VerifyVerifyData, VerifyVerifyErrors, VerifyVerifyResponses } from './types.gen';
+import type { AdminUpdateStatsData, AdminUpdateStatsResponses, AuthCookieLoginData, AuthCookieLoginErrors, AuthCookieLoginResponses, AuthCookieLogoutData, AuthCookieLogoutErrors, AuthCookieLogoutResponses, CompleteMilestoneAnswerSessionData, CompleteMilestoneAnswerSessionErrors, CompleteMilestoneAnswerSessionResponses, CreateChildData, CreateChildErrors, CreateChildQuestionData, CreateChildQuestionResponses, CreateChildResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLanguageData, CreateLanguageErrors, CreateLanguageResponses, CreateMilestoneData, CreateMilestoneErrors, CreateMilestoneGroupAdminData, CreateMilestoneGroupAdminResponses, CreateMilestoneResponses, CreateResearchGroupData, CreateResearchGroupErrors, CreateResearchGroupResponses, CreateUserQuestionData, CreateUserQuestionResponses, DeleteChildData, DeleteChildErrors, DeleteChildImageData, DeleteChildImageErrors, DeleteChildImageResponses, DeleteChildQuestionData, DeleteChildQuestionErrors, DeleteChildQuestionResponses, DeleteChildResponses, DeleteCurrentUserAccountData, DeleteCurrentUserAccountErrors, DeleteCurrentUserAccountResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DeleteLanguageData, DeleteLanguageErrors, DeleteLanguageResponses, DeleteMilestoneData, DeleteMilestoneErrors, DeleteMilestoneGroupAdminData, DeleteMilestoneGroupAdminErrors, DeleteMilestoneGroupAdminResponses, DeleteMilestoneImageData, DeleteMilestoneImageErrors, DeleteMilestoneImageResponses, DeleteMilestoneResponses, DeleteResearchGroupData, DeleteResearchGroupErrors, DeleteResearchGroupResponses, DeleteUserQuestionData, DeleteUserQuestionErrors, DeleteUserQuestionResponses, GetAdminSettingsData, GetAdminSettingsResponses, GetChildData, GetChildErrors, GetChildImageData, GetChildImageErrors, GetChildImageResponses, GetChildQuestionsAdminData, GetChildQuestionsAdminResponses, GetChildQuestionsData, GetChildQuestionsResponses, GetChildrenData, GetChildrenResponses, GetChildResponses, GetCompletedMilestoneAnswerSessionsData, GetCompletedMilestoneAnswerSessionsErrors, GetCompletedMilestoneAnswerSessionsResponses, GetCurrentChildAnswersData, GetCurrentChildAnswersErrors, GetCurrentChildAnswersResponses, GetCurrentMilestoneAnswerSessionData, GetCurrentMilestoneAnswerSessionErrors, GetCurrentMilestoneAnswerSessionResponses, GetCurrentUserAnswersData, GetCurrentUserAnswersResponses, GetDetailedFeedbackForAnswersessionData, GetDetailedFeedbackForAnswersessionErrors, GetDetailedFeedbackForAnswersessionResponses, GetDocumentsData, GetDocumentsResponses, GetEventsData, GetEventsResponses, GetLanguagesData, GetLanguagesResponses, GetMilestoneAgeScoresData, GetMilestoneAgeScoresErrors, GetMilestoneAgeScoresResponses, GetMilestoneAnswerSessionAnalysisData, GetMilestoneAnswerSessionAnalysisErrors, GetMilestoneAnswerSessionAnalysisResponses, GetMilestoneAnswerSessionsData, GetMilestoneAnswerSessionsResponses, GetMilestoneData, GetMilestoneErrors, GetMilestoneGroupsAdminData, GetMilestoneGroupsAdminResponses, GetMilestoneGroupsData, GetMilestoneGroupsErrors, GetMilestonegroupsForSessionData, GetMilestonegroupsForSessionErrors, GetMilestonegroupsForSessionResponses, GetMilestoneGroupsResponses, GetMilestoneResponses, GetMilestonesData, GetMilestonesResponses, GetPublicDocumentsData, GetPublicDocumentsResponses, GetResearchDataData, GetResearchDataResponses, GetResearchGroupsData, GetResearchGroupsResponses, GetResearchNamesData, GetResearchNamesErrors, GetResearchNamesResponses, GetSummaryFeedbackForAnswersessionData, GetSummaryFeedbackForAnswersessionErrors, GetSummaryFeedbackForAnswersessionResponses, GetUserDataCompleteData, GetUserDataCompleteResponses, GetUserQuestionsAdminData, GetUserQuestionsAdminResponses, GetUserQuestionsData, GetUserQuestionsResponses, GetUsersData, GetUsersResponses, ImportCsvDataData, ImportCsvDataErrors, ImportCsvDataResponses, ModifyMilestoneAnswerSessionData, ModifyMilestoneAnswerSessionErrors, ModifyMilestoneAnswerSessionResponses, OrderChildQuestionsAdminData, OrderChildQuestionsAdminErrors, OrderChildQuestionsAdminResponses, OrderMilestoneGroupsAdminData, OrderMilestoneGroupsAdminErrors, OrderMilestoneGroupsAdminResponses, OrderMilestonesAdminData, OrderMilestonesAdminErrors, OrderMilestonesAdminResponses, OrderUserQuestionsAdminData, OrderUserQuestionsAdminErrors, OrderUserQuestionsAdminResponses, ReauthenticateSessionData, ReauthenticateSessionErrors, ReauthenticateSessionResponses, RecalculateMilestoneAgeScoresData, RecalculateMilestoneAgeScoresErrors, RecalculateMilestoneAgeScoresResponses, RegisterRegisterData, RegisterRegisterErrors, RegisterRegisterResponses, ResetForgotPasswordData, ResetForgotPasswordErrors, ResetForgotPasswordResponses, ResetResetPasswordData, ResetResetPasswordErrors, ResetResetPasswordResponses, TranslateData, TranslateErrors, TranslateResponses, UpdateAdminSettingsData, UpdateAdminSettingsErrors, UpdateAdminSettingsResponses, UpdateChildData, UpdateChildErrors, UpdateChildQuestionData, UpdateChildQuestionErrors, UpdateChildQuestionResponses, UpdateChildResponses, UpdateCurrentChildAnswersData, UpdateCurrentChildAnswersErrors, UpdateCurrentChildAnswersResponses, UpdateCurrentUserAnswersData, UpdateCurrentUserAnswersErrors, UpdateCurrentUserAnswersResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateI18nData, UpdateI18nErrors, UpdateI18nResponses, UpdateMilestoneAnswerData, UpdateMilestoneAnswerErrors, UpdateMilestoneAnswerResponses, UpdateMilestoneData, UpdateMilestoneErrors, UpdateMilestoneGroupAdminData, UpdateMilestoneGroupAdminErrors, UpdateMilestoneGroupAdminResponses, UpdateMilestoneResponses, UpdateUserQuestionData, UpdateUserQuestionErrors, UpdateUserQuestionResponses, UploadChildImageData, UploadChildImageErrors, UploadChildImageResponses, UploadMilestoneGroupImageData, UploadMilestoneGroupImageErrors, UploadMilestoneGroupImageResponses, UploadMilestoneImageData, UploadMilestoneImageErrors, UploadMilestoneImageResponses, UsersCurrentUserData, UsersCurrentUserErrors, UsersCurrentUserResponses, UsersDeleteUserData, UsersDeleteUserErrors, UsersDeleteUserResponses, UsersPatchCurrentUserData, UsersPatchCurrentUserErrors, UsersPatchCurrentUserResponses, UsersPatchUserData, UsersPatchUserErrors, UsersPatchUserResponses, UsersUserData, UsersUserErrors, UsersUserResponses, VerifyRequestTokenData, VerifyRequestTokenErrors, VerifyRequestTokenResponses, VerifyVerifyData, VerifyVerifyErrors, VerifyVerifyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -968,45 +968,15 @@ export const uploadChildImage = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Get Current Milestone Answer Session
+ * Get User Data Complete
  */
-export const getCurrentMilestoneAnswerSession = <ThrowOnError extends boolean = false>(options: Options<GetCurrentMilestoneAnswerSessionData, ThrowOnError>): RequestResult<GetCurrentMilestoneAnswerSessionResponses, GetCurrentMilestoneAnswerSessionErrors, ThrowOnError> => (options.client ?? client).get<GetCurrentMilestoneAnswerSessionResponses, GetCurrentMilestoneAnswerSessionErrors, ThrowOnError>({
+export const getUserDataComplete = <ThrowOnError extends boolean = false>(options?: Options<GetUserDataCompleteData, ThrowOnError>): RequestResult<GetUserDataCompleteResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetUserDataCompleteResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'fastapiusersauth',
             type: 'apiKey'
         }],
-    url: '/users/milestone-answers/{child_id}',
-    ...options
-});
-
-/**
- * Update Milestone Answer
- */
-export const updateMilestoneAnswer = <ThrowOnError extends boolean = false>(options: Options<UpdateMilestoneAnswerData, ThrowOnError>): RequestResult<UpdateMilestoneAnswerResponses, UpdateMilestoneAnswerErrors, ThrowOnError> => (options.client ?? client).put<UpdateMilestoneAnswerResponses, UpdateMilestoneAnswerErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'fastapiusersauth',
-            type: 'apiKey'
-        }],
-    url: '/users/milestone-answers/{milestone_answer_session_id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Complete Milestone Answer Session
- */
-export const completeMilestoneAnswerSession = <ThrowOnError extends boolean = false>(options: Options<CompleteMilestoneAnswerSessionData, ThrowOnError>): RequestResult<CompleteMilestoneAnswerSessionResponses, CompleteMilestoneAnswerSessionErrors, ThrowOnError> => (options.client ?? client).post<CompleteMilestoneAnswerSessionResponses, CompleteMilestoneAnswerSessionErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'fastapiusersauth',
-            type: 'apiKey'
-        }],
-    url: '/users/milestone-answers/{milestone_answer_session_id}/complete',
+    url: '/users/user-data-complete/',
     ...options
 });
 
@@ -1119,6 +1089,49 @@ export const getDetailedFeedbackForAnswersession = <ThrowOnError extends boolean
             type: 'apiKey'
         }],
     url: '/users/feedback/answersession={answersession_id}/detailed',
+    ...options
+});
+
+/**
+ * Get Current Milestone Answer Session
+ */
+export const getCurrentMilestoneAnswerSession = <ThrowOnError extends boolean = false>(options: Options<GetCurrentMilestoneAnswerSessionData, ThrowOnError>): RequestResult<GetCurrentMilestoneAnswerSessionResponses, GetCurrentMilestoneAnswerSessionErrors, ThrowOnError> => (options.client ?? client).get<GetCurrentMilestoneAnswerSessionResponses, GetCurrentMilestoneAnswerSessionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'fastapiusersauth',
+            type: 'apiKey'
+        }],
+    url: '/users/milestone-answers/{child_id}',
+    ...options
+});
+
+/**
+ * Update Milestone Answer
+ */
+export const updateMilestoneAnswer = <ThrowOnError extends boolean = false>(options: Options<UpdateMilestoneAnswerData, ThrowOnError>): RequestResult<UpdateMilestoneAnswerResponses, UpdateMilestoneAnswerErrors, ThrowOnError> => (options.client ?? client).put<UpdateMilestoneAnswerResponses, UpdateMilestoneAnswerErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'fastapiusersauth',
+            type: 'apiKey'
+        }],
+    url: '/users/milestone-answers/{milestone_answer_session_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Complete Milestone Answer Session
+ */
+export const completeMilestoneAnswerSession = <ThrowOnError extends boolean = false>(options: Options<CompleteMilestoneAnswerSessionData, ThrowOnError>): RequestResult<CompleteMilestoneAnswerSessionResponses, CompleteMilestoneAnswerSessionErrors, ThrowOnError> => (options.client ?? client).post<CompleteMilestoneAnswerSessionResponses, CompleteMilestoneAnswerSessionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'fastapiusersauth',
+            type: 'apiKey'
+        }],
+    url: '/users/milestone-answers/{milestone_answer_session_id}/complete',
     ...options
 });
 

@@ -7,6 +7,7 @@ from sqlmodel import select
 
 from ..dependencies import CurrentActiveUserDep
 from ..dependencies import SessionDep
+from ..dependencies import complete_user_data_router
 from ..models.milestones import Language
 from ..models.milestones import Milestone
 from ..models.milestones import MilestoneGroup
@@ -19,6 +20,8 @@ from .utils import get_or_create_current_milestone_answer_session
 
 def create_router() -> APIRouter:
     router = APIRouter(tags=["milestones"])
+    # endpoints that need the user's required profile answers first
+    gated = complete_user_data_router()
 
     @router.get("/languages/", response_model=list[str])
     def get_languages(
@@ -39,7 +42,7 @@ def create_router() -> APIRouter:
     def get_milestone(session: SessionDep, milestone_id: int):
         return get(session, Milestone, milestone_id)
 
-    @router.get(
+    @gated.get(
         "/milestone-groups/{child_id}", response_model=list[MilestoneGroupPublic]
     )
     def get_milestone_groups(
@@ -65,4 +68,5 @@ def create_router() -> APIRouter:
 
         return milestone_groups
 
+    router.include_router(gated)
     return router

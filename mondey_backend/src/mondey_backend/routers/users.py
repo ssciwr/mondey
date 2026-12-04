@@ -19,6 +19,7 @@ from sqlmodel import select
 from ..dependencies import CurrentActiveUserDep
 from ..dependencies import SessionDep
 from ..dependencies import UserAsyncSessionDep
+from ..dependencies import complete_user_data_router
 from ..logging import logger
 from ..models.children import Child
 from ..models.children import ChildCreate
@@ -42,6 +43,7 @@ from ..models.users import UserRead
 from ..models.users import UserUpdate
 from ..models.utils import DeleteResponse
 from ..settings import app_settings
+from ..user_data import user_data_is_complete
 from ..users import UserManager
 from ..users import fastapi_users
 from ..users import get_user_manager
@@ -77,6 +79,8 @@ def _get_owned_answer_session_for_update(
 
 def create_router() -> APIRouter:
     router = APIRouter(prefix="/users", tags=["users"])
+    # endpoints that need the user's required profile answers first
+    gated = complete_user_data_router()
     router.include_router(
         fastapi_users.get_users_router(UserRead, UserUpdate, requires_verification=True)
     )
@@ -165,7 +169,7 @@ def create_router() -> APIRouter:
         child = get_db_child(session, current_active_user, child_id)
         return child
 
-    @router.post("/children/", response_model=ChildPublic)
+    @gated.post("/children/", response_model=ChildPublic)
     def create_child(
         session: SessionDep,
         current_active_user: CurrentActiveUserDep,
@@ -180,7 +184,7 @@ def create_router() -> APIRouter:
         add(session, db_child)
         return db_child
 
-    @router.put("/children/", response_model=ChildPublic)
+    @gated.put("/children/", response_model=ChildPublic)
     def update_child(
         session: SessionDep,
         current_active_user: CurrentActiveUserDep,
@@ -246,7 +250,7 @@ def create_router() -> APIRouter:
             return FileResponse(image_path, media_type="image/webp")
         raise HTTPException(404)
 
-    @router.put("/children-images/{child_id}")
+    @gated.put("/children-images/{child_id}")
     async def upload_child_image(
         session: SessionDep,
         current_active_user: CurrentActiveUserDep,
@@ -270,7 +274,7 @@ def create_router() -> APIRouter:
         return {"ok": True}
 
     # milestone endpoints
-    @router.get(
+    @gated.get(
         "/milestone-answers/{child_id}",
         response_model=CurrentMilestoneAnswerSessionPublic,
     )
@@ -288,7 +292,7 @@ def create_router() -> APIRouter:
             update={"deadline": milestone_answer_session_deadline(answer_session)},
         )
 
-    @router.put(
+    @gated.put(
         "/milestone-answers/{milestone_answer_session_id}",
         response_model=MilestoneAnswerResponse,
     )
@@ -317,7 +321,7 @@ def create_router() -> APIRouter:
             session_completed=False,
         )
 
-    @router.post(
+    @gated.post(
         "/milestone-answers/{milestone_answer_session_id}/complete",
         response_model=MilestoneAnswerSessionPublic,
     )
@@ -345,6 +349,12 @@ def create_router() -> APIRouter:
         return answer_session
 
     # Endpoints for answers to user question
+    @router.get("/user-data-complete/")
+    def get_user_data_complete(
+        session: SessionDep, current_active_user: CurrentActiveUserDep
+    ) -> bool:
+        return user_data_is_complete(session, current_active_user.id)
+
     @router.get("/user-answers/", response_model=list[UserAnswerPublic])
     def get_current_user_answers(
         session: SessionDep, current_active_user: CurrentActiveUserDep
@@ -370,7 +380,7 @@ def create_router() -> APIRouter:
                 current_answer = UserAnswer.model_validate(
                     new_answer, update={"user_id": current_active_user.id}
                 )
-                add(session, current_answer)
+                session.add(current_answer)
             else:
                 current_answer.sqlmodel_update(new_answer.model_dump())
 
@@ -391,7 +401,7 @@ def create_router() -> APIRouter:
 
         return {answer.question_id: answer for answer in answers}
 
-    @router.put("/children-answers/{child_id}")
+    @gated.put("/children-answers/{child_id}")
     def update_current_child_answers(
         session: SessionDep,
         child_id: int,
@@ -498,4 +508,5 @@ def create_router() -> APIRouter:
         feedback = compute_milestonegroup_feedback_detailed(session, answersession)
         return feedback
 
+    router.include_router(gated)
     return router

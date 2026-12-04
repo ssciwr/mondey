@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { login } from "./utils";
 
 test("/login : A non-existing user account cannot login", async ({ page }) => {
@@ -18,6 +18,53 @@ test("/login : login as valid user", async ({ page, isMobile }) => {
 		await expect(page.getByText(/Admin/i)).toHaveCount(0);
 	}
 	await expect(page.getByText(/userChild1/i)).toBeVisible();
+});
+
+test("required profile answers must be filled before opening child registration", async ({
+	page,
+}) => {
+	let answer = "";
+	await page.route("**/api/users/user-data-complete/", (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body: JSON.stringify(answer.trim() !== ""),
+		}),
+	);
+	await page.route("**/api/user-questions/", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: 1,
+					component: "textarea",
+					required: true,
+					text: { de: { question: "Neue Pflichtfrage" } },
+				},
+			],
+		}),
+	);
+	await page.route("**/api/users/user-answers/", (route) => {
+		if (route.request().method() === "PUT") {
+			[{ answer }] = route.request().postDataJSON();
+		}
+		return route.fulfill({
+			json: [{ question_id: 1, answer, additional_answer: null }],
+		});
+	});
+
+	await login(page, "user@mondey.de", "user");
+	await expect(page).toHaveURL(/\/userLand\/dataInput\?intendedpath=/);
+	await expect(
+		page.getByRole("alert").filter({ hasText: /benötigten Felder/ }),
+	).toBeVisible();
+
+	await page.goto("/userLand/children/registration");
+	await expect(page).toHaveURL(/\/userLand\/dataInput\?intendedpath=/);
+	const field = page.getByRole("textbox");
+	await expect(field).toBeEditable();
+	await field.fill("Antwort");
+	await page.getByRole("button", { name: "Abschließen" }).click();
+	await expect(page).toHaveURL("/userLand/children/registration");
+	await expect(page.getByText("Name des Kindes?")).toBeVisible();
 });
 
 test("/login : login as valid researcher", async ({ page, isMobile }) => {
