@@ -21,6 +21,13 @@ class ChildCreate(ChildBase):
     pass
 
 
+class ChildUpdate(SQLModel):
+    name: str = ""
+    color: str | None = None
+    id: int
+    has_image: bool
+
+
 class ChildPublic(ChildBase):
     id: int
     has_image: bool

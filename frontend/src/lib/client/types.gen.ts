@@ -519,6 +519,28 @@ export type ChildSummaryPublic = {
 };
 
 /**
+ * ChildUpdate
+ */
+export type ChildUpdate = {
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Color
+     */
+    color?: string | null;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Has Image
+     */
+    has_image: boolean;
+};
+
+/**
  * CurrentMilestoneAnswerSessionPublic
  */
 export type CurrentMilestoneAnswerSessionPublic = {
@@ -3229,7 +3251,7 @@ export type CreateChildResponses = {
 export type CreateChildResponse = CreateChildResponses[keyof CreateChildResponses];
 
 export type UpdateChildData = {
-    body: ChildPublic;
+    body: ChildUpdate;
     path?: never;
     query?: never;
     url: '/users/children/';

@@ -16,7 +16,7 @@ import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
 	type ChildAnswerPublic,
 	type ChildCreate,
-	type ChildPublic,
+	type ChildUpdate,
 	type ErrorModel,
 	type GetChildQuestionsResponse,
 	createChild,
@@ -185,7 +185,7 @@ async function setup(): Promise<{
 
 let birthmonthtext = $derived(
 	birthmonth !== null
-		? new Date(birthmonth.toString()).toLocaleString(i18n.locale, {
+		? new Date(1980, birthmonth - 1, 1).toLocaleString(i18n.locale, {
 				month: "long",
 			})
 		: "",
@@ -221,12 +221,10 @@ async function submitChildData(): Promise<void> {
 		const response = await updateChild({
 			body: {
 				name: name,
-				birth_year: birthyear,
-				birth_month: birthmonth,
 				id: currentChild.id,
 				has_image: image !== null && imageDeleted === false,
 				color: color,
-			} as ChildPublic,
+			} as ChildUpdate,
 		});
 
 		if (response.error) {
@@ -375,6 +373,8 @@ const yearOptions = Array.from(
                                     })}>
 
                                 </DangerousDeleteModal>
+                        {/if}
+                        {#if currentChild.id !== null && birthmonth !== null && birthyear !== null}
                             <small class="block text-muted">
                                 <span class="text-muted">{birthmonthtext} {birthyear}</span>
                             </small>
@@ -397,27 +397,29 @@ const yearOptions = Array.from(
                                     kwargs = {{type: "text"}}
                             />
 
-                            <DataInput
-                                    component="select"
-                                    bind:value={birthmonth}
-                                    label={i18n.tr.childData.childBirthMonth}
-                                    required={true}
-                                    disabled={disableEdit}
-                                    id="child_birthmonth"
-                                    items={monthOptions}
-                                    testid="birthMonth"
-                            />
+                            {#if currentChild.id === null}
+                                <DataInput
+                                        component="select"
+                                        bind:value={birthmonth}
+                                        label={i18n.tr.childData.childBirthMonth}
+                                        required={true}
+                                        disabled={disableEdit}
+                                        id="child_birthmonth"
+                                        items={monthOptions}
+                                        testid="birthMonth"
+                                />
 
-                            <DataInput
-                                    component="select"
-                                    bind:value={birthyear}
-                                    label={i18n.tr.childData.childBirthYear}
-                                    required={true}
-                                    disabled={disableEdit}
-                                    id="child_birthyear"
-                                    items={yearOptions}
-                                    testid="birthYear"
-                            />
+                                <DataInput
+                                        component="select"
+                                        bind:value={birthyear}
+                                        label={i18n.tr.childData.childBirthYear}
+                                        required={true}
+                                        disabled={disableEdit}
+                                        id="child_birthyear"
+                                        items={yearOptions}
+                                        testid="birthYear"
+                                />
+                            {/if}
 
                             <DataInput
                                     component="input"

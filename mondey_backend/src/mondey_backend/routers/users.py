@@ -24,6 +24,7 @@ from ..models.children import Child
 from ..models.children import ChildCreate
 from ..models.children import ChildPublic
 from ..models.children import ChildSummaryPublic
+from ..models.children import ChildUpdate
 from ..models.milestones import CurrentMilestoneAnswerSessionPublic
 from ..models.milestones import MilestoneAnswerPublic
 from ..models.milestones import MilestoneAnswerResponse
@@ -183,10 +184,10 @@ def create_router() -> APIRouter:
     def update_child(
         session: SessionDep,
         current_active_user: CurrentActiveUserDep,
-        child: ChildPublic,
+        child: ChildUpdate,
     ):
         db_child = get_db_child(session, current_active_user, child.id)
-        db_child.sqlmodel_update(child.model_dump())
+        db_child.sqlmodel_update(child.model_dump(exclude={"id"}))
         session.commit()
         return db_child
 
