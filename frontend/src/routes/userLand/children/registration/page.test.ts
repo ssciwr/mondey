@@ -81,6 +81,9 @@ it("opens the editor with saved answers and blank fields for unanswered question
 
 	await screen.findByText("Neue Frage");
 	expect(screen.getByDisplayValue("Bauklötze")).toBeDefined();
+	expect(screen.getByText("Mai 2024")).toBeDefined();
+	expect(screen.queryByTestId("birthMonth")).toBeNull();
+	expect(screen.queryByTestId("birthYear")).toBeNull();
 	expect(
 		screen.getByRole("button", { name: tr.childData.submitButtonLabel }),
 	).toBeDefined();

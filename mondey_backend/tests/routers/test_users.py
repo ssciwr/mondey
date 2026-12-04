@@ -125,7 +125,10 @@ expected_created_child = {
 }
 
 
-def test_create_update_and_delete_child(user_client: TestClient):
+@pytest.mark.parametrize("birth_fields", [{}, {"birth_year": 2020, "birth_month": 9}])
+def test_create_update_and_delete_child(
+    user_client: TestClient, birth_fields: dict[str, int]
+):
     assert len(user_client.get("/users/children/").json()) == 2
     response_create = user_client.post(
         "/users/children/",
@@ -144,21 +147,19 @@ def test_create_update_and_delete_child(user_client: TestClient):
         json={
             "id": 5,
             "name": "c",
-            "birth_year": 2020,
-            "birth_month": 9,
             "has_image": False,
             "color": "af4413",
+            **birth_fields,
         },
     )
     assert response_update.status_code == 200
-    assert response_update.json() == {
-        "id": 5,
+    updated_child = {
+        **expected_created_child,
         "name": "c",
-        "birth_year": 2020,
-        "birth_month": 9,
-        "has_image": False,
         "color": "af4413",
     }
+    assert response_update.json() == updated_child
+    assert user_client.get("/users/children/5").json() == updated_child
     assert len(user_client.get("/users/children/").json()) == 3
     response_delete = user_client.delete("/users/children/5?dry_run=false")
     assert response_delete.status_code == 200
