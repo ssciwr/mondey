@@ -834,7 +834,11 @@ export const usersPatchUser = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Delete Current User Account
  *
- * Delete the current user's account and all of the data belonging to it.
+ * Delete the current user's account.
+ *
+ * The account is deactivated and anonymized, and the user's children are deleted
+ * (see `delete_child`), but the user's and their children's answers are retained
+ * for research, as agreed to on registration.
  */
 export const deleteCurrentUserAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteCurrentUserAccountData, ThrowOnError>): RequestResult<DeleteCurrentUserAccountResponses, DeleteCurrentUserAccountErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCurrentUserAccountResponses, DeleteCurrentUserAccountErrors, ThrowOnError>({
     security: [{

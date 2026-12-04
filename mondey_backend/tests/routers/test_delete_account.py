@@ -18,10 +18,14 @@ from mondey_backend.models.questions import UserAnswer
 from mondey_backend.models.users import AccessToken
 from mondey_backend.models.users import User
 from mondey_backend.routers.utils import child_image_path
+from mondey_backend.statistics import get_test_account_user_ids
+from mondey_backend.users import is_test_account_user
 
 PASSWORD = "correct horse battery staple"
 # the user fixture with children and answers in the test database
 USER_ID = 3
+# the test account user fixture with a child and answers in the test database
+TEST_ACCOUNT_USER_ID = 5
 
 
 async def _set_password(user_session: AsyncSession, user_id: int) -> User:
@@ -65,6 +69,24 @@ def _users_mondey_data(session: Session, user_id: int) -> dict[str, int]:
     }
 
 
+async def _login_and_delete_account(
+    app: FastAPI, email: str, password: str = PASSWORD, dry_run: bool = False
+) -> httpx.Response:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
+    ) as client:
+        assert (
+            await client.post(
+                "/auth/login", data={"username": email, "password": PASSWORD}
+            )
+        ).status_code == 204
+        return await client.request(
+            "DELETE",
+            f"/users/me/account?dry_run={str(dry_run).lower()}",
+            json={"password": password},
+        )
+
+
 @pytest.mark.asyncio
 async def test_delete_account_dry_run_deletes_nothing(
     app: FastAPI, user_session: AsyncSession, session: Session
@@ -73,17 +95,7 @@ async def test_delete_account_dry_run_deletes_nothing(
     before = _users_mondey_data(session, USER_ID)
     assert before["children"] > 0
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
-    ) as client:
-        assert (
-            await client.post(
-                "/auth/login", data={"username": user.email, "password": PASSWORD}
-            )
-        ).status_code == 204
-        response = await client.request(
-            "DELETE", "/users/me/account", json={"password": PASSWORD}
-        )
+    response = await _login_and_delete_account(app, user.email, dry_run=True)
 
     assert response.status_code == 200
     assert response.json()["dry_run"] is True
@@ -100,19 +112,9 @@ async def test_delete_account_requires_correct_password(
     user = await _set_password(user_session, USER_ID)
     before = _users_mondey_data(session, USER_ID)
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
-    ) as client:
-        assert (
-            await client.post(
-                "/auth/login", data={"username": user.email, "password": PASSWORD}
-            )
-        ).status_code == 204
-        response = await client.request(
-            "DELETE",
-            "/users/me/account?dry_run=false",
-            json={"password": "wrong password"},
-        )
+    response = await _login_and_delete_account(
+        app, user.email, password="wrong password"
+    )
 
     assert response.status_code == 400
     session.expire_all()
@@ -120,53 +122,109 @@ async def test_delete_account_requires_correct_password(
     assert await user_session.get(User, USER_ID) is not None
 
 
+def _write_child_images(session: Session, user_id: int) -> list[int]:
+    child_ids = [
+        child_id
+        for child_id in session.exec(
+            select(Child.id).where(col(Child.user_id) == user_id)
+        ).all()
+        if child_id is not None
+    ]
+    for child_id in child_ids:
+        child_image_path(child_id).write_bytes(b"not really an image")
+    return child_ids
+
+
 @pytest.mark.asyncio
-async def test_delete_account_deletes_user_and_all_their_data(
-    app: FastAPI, user_session: AsyncSession, session: Session, private_dir
+async def test_delete_account_retains_data_and_anonymizes_account(
+    app: FastAPI,
+    user_session: AsyncSession,
+    session: Session,
+    private_dir,
+    monkeypatch: pytest.MonkeyPatch,
 ):
+    # don't send the verification email when re-registering below
+    monkeypatch.setattr("mondey_backend.users.send_email", lambda msg: None)
     user = await _set_password(user_session, USER_ID)
+    email = user.email
     before = _users_mondey_data(session, USER_ID)
     assert before["children"] > 0
     assert before["answer_sessions"] > 0
     assert before["milestone_answers"] > 0
-    child_ids = session.exec(
-        select(Child.id).where(col(Child.user_id) == USER_ID)
-    ).all()
-    for child_id in child_ids:
-        child_image_path(child_id).parent.mkdir(parents=True, exist_ok=True)
-        child_image_path(child_id).write_bytes(b"not really an image")
+    assert before["user_answers"] > 0
+    child_ids = _write_child_images(session, USER_ID)
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
-    ) as client:
-        assert (
-            await client.post(
-                "/auth/login", data={"username": user.email, "password": PASSWORD}
-            )
-        ).status_code == 204
-        response = await client.request(
-            "DELETE", "/users/me/account?dry_run=false", json={"password": PASSWORD}
-        )
+    response = await _login_and_delete_account(app, email)
 
     assert response.status_code == 200
     assert response.json()["dry_run"] is False
 
-    # no data is left behind in the mondey database
+    # all the data is retained in the mondey database
     session.expire_all()
-    assert _users_mondey_data(session, USER_ID) == {
-        "children": 0,
-        "answer_sessions": 0,
-        "milestone_answers": 0,
-        "child_answers": 0,
-        "user_answers": 0,
-    }
+    assert _users_mondey_data(session, USER_ID) == before
+    # but the children are deleted, and their names and images are removed
     for child_id in child_ids:
+        child = session.get(Child, child_id)
+        assert child is not None
+        assert child.deleted_at is not None
+        assert child.name == ""
+        assert child.has_image is False
         assert not child_image_path(child_id).is_file()
 
-    # and the account itself is gone from the users database, along with its sessions
-    assert await user_session.get(User, USER_ID) is None
+    # the account is kept, but deactivated and anonymized, and its sessions are gone
+    user_session.expire_all()
+    deleted_user = await user_session.get(User, USER_ID)
+    assert deleted_user is not None
+    assert deleted_user.is_active is False
+    assert deleted_user.deleted_at is not None
+    assert deleted_user.email == f"deleted-{USER_ID}@deleted.mondey.example"
+    assert not PasswordHelper().verify_and_update(
+        PASSWORD, deleted_user.hashed_password
+    )[0]
+    assert deleted_user.research_group_id == 123451
     tokens = (await user_session.execute(sa_select(AccessToken))).scalars().all()
     assert [token for token in tokens if token.user_id == USER_ID] == []
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
+    ) as client:
+        # the old credentials can no longer be used to log in
+        response = await client.post(
+            "/auth/login", data={"username": email, "password": PASSWORD}
+        )
+        assert response.status_code == 400
+        # and the email address can be used to register a new account
+        response = await client.post(
+            "/auth/register", json={"email": email, "password": PASSWORD}
+        )
+        assert response.status_code == 201
+        assert response.json()["id"] != USER_ID
+
+
+@pytest.mark.asyncio
+async def test_delete_test_account_retains_data_excluded_from_research(
+    app: FastAPI, user_session: AsyncSession, session: Session
+):
+    user = await _set_password(user_session, TEST_ACCOUNT_USER_ID)
+    before = _users_mondey_data(session, TEST_ACCOUNT_USER_ID)
+    assert before["answer_sessions"] > 0
+    assert TEST_ACCOUNT_USER_ID in await get_test_account_user_ids(user_session)
+
+    response = await _login_and_delete_account(app, user.email)
+
+    assert response.status_code == 200
+    session.expire_all()
+    assert _users_mondey_data(session, TEST_ACCOUNT_USER_ID) == before
+    # the anonymized account is still a test account, so its data stays excluded
+    user_session.expire_all()
+    deleted_user = await user_session.get(User, TEST_ACCOUNT_USER_ID)
+    assert deleted_user is not None
+    assert deleted_user.deleted_at is not None
+    assert (
+        deleted_user.email == f"deleted-{TEST_ACCOUNT_USER_ID}-tester@testaccount.com"
+    )
+    assert is_test_account_user(deleted_user)
+    assert TEST_ACCOUNT_USER_ID in await get_test_account_user_ids(user_session)
 
 
 @pytest.mark.asyncio
@@ -178,17 +236,7 @@ async def test_delete_account_leaves_other_users_data_alone(
     before_other = _users_mondey_data(session, other_user_id)
     assert before_other["children"] > 0
 
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://testserver"
-    ) as client:
-        assert (
-            await client.post(
-                "/auth/login", data={"username": user.email, "password": PASSWORD}
-            )
-        ).status_code == 204
-        response = await client.request(
-            "DELETE", "/users/me/account?dry_run=false", json={"password": PASSWORD}
-        )
+    response = await _login_and_delete_account(app, user.email)
 
     assert response.status_code == 200
     session.expire_all()

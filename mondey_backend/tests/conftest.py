@@ -1163,6 +1163,17 @@ def user_client2(
 
 
 @pytest.fixture
+def test_account_client(
+    app: FastAPI,
+    active_test_account_user: UserRead,
+):
+    app.dependency_overrides[current_active_user] = lambda: active_test_account_user
+    client = TestClient(app)
+    yield client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
 def research_client(
     app: FastAPI,
     active_research_user: UserRead,

@@ -68,13 +68,28 @@ def send_reset_password_link(email: str, token: str) -> None:
     send_email(msg)
 
 
+TEST_ACCOUNT_EMAIL_SUFFIX = "tester@testaccount.com"
+
+
 def is_test_account_user(user: User) -> bool:
     # A bit over-explicit but I wanted to implement the use of pytest.raises and it could help prevent an annoying bug.
     if type(user) is str:
         raise TypeError("Pass in the User object, not their email directly")
     if not hasattr(user, "email"):
         return False
-    return user.email.endswith("tester@testaccount.com")
+    return user.email.endswith(TEST_ACCOUNT_EMAIL_SUFFIX)
+
+
+def deleted_user_email(user: User) -> str:
+    """The placeholder email address that replaces the email of a deleted account.
+
+    Uses the reserved `.example` top-level domain, so it can never be delivered to.
+    A test account keeps its test account suffix, so that its retained data stays
+    excluded from the research data and statistics.
+    """
+    if is_test_account_user(user):
+        return f"deleted-{user.id}-{TEST_ACCOUNT_EMAIL_SUFFIX}"
+    return f"deleted-{user.id}@deleted.mondey.example"
 
 
 class UserManager(IntegerIDMixin, BaseUserManager[User, int]):

@@ -365,6 +365,8 @@ const yearOptions = Array.from(
                              <DangerousDeleteModal bind:open={showDeleteModal}
                                     afterDelete={() => goto("/userLand/children")}
                                     intendedConfirmCode={i18n.tr.admin.delete}
+                                    willAffectText={i18n.tr.childData.deleteChildWillAffect}
+                                    notice={i18n.tr.childData.deleteChildRetentionNotice}
                                     deleteDryRunnableRequest={(dryRun) =>
                                     currentChild.id === null ? undefined : deleteChild({
                                         path: {

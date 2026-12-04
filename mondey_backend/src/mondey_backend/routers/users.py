@@ -13,7 +13,6 @@ from fastapi import UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import delete as sqlalchemy_delete
 from sqlmodel import col
-from sqlmodel import delete
 from sqlmodel import select
 
 from ..dependencies import CurrentActiveUserDep
@@ -39,12 +38,14 @@ from ..models.questions import UserAnswer
 from ..models.questions import UserAnswerPublic
 from ..models.users import AccessToken
 from ..models.users import AccountDeletion
+from ..models.users import User
 from ..models.users import UserRead
 from ..models.users import UserUpdate
 from ..models.utils import DeleteResponse
 from ..settings import app_settings
 from ..user_data import user_data_is_complete
 from ..users import UserManager
+from ..users import deleted_user_email
 from ..users import fastapi_users
 from ..users import get_user_manager
 from .scores import compute_milestonegroup_feedback_detailed
@@ -53,7 +54,6 @@ from .utils import add
 from .utils import child_image_path
 from .utils import count_users_mondey_data
 from .utils import current_milestone_answer_session
-from .utils import delete_users_mondey_data
 from .utils import expire_due_milestone_answer_sessions
 from .utils import expire_milestone_answer_session_if_due
 from .utils import get
@@ -63,17 +63,20 @@ from .utils import get_db_child
 from .utils import get_db_milestone_answer_session
 from .utils import get_milestonegroups_for_answersession
 from .utils import get_or_create_current_milestone_answer_session
+from .utils import get_users_children
 from .utils import milestone_answer_session_deadline
+from .utils import remove_children
 from .utils import session_remaining_seconds
 from .utils import write_image_file
 
 
 def _get_owned_answer_session_for_update(
-    session: SessionDep, session_id: int, user_id: int
+    session: SessionDep, session_id: int, user: User
 ) -> MilestoneAnswerSession:
     answer_session = get(session, MilestoneAnswerSession, session_id, for_update=True)
-    if answer_session.user_id != user_id:
+    if answer_session.user_id != user.id:
         raise HTTPException(401)
+    get_db_child(session, user, answer_session.child_id)
     return answer_session
 
 
@@ -100,7 +103,12 @@ def create_router() -> APIRouter:
             description="When true, shows what would be deleted without actually deleting",
         ),
     ):
-        """Delete the current user's account and all of the data belonging to it."""
+        """Delete the current user's account.
+
+        The account is deactivated and anonymized, and the user's children are deleted
+        (see `delete_child`), but the user's and their children's answers are retained
+        for research, as agreed to on registration.
+        """
         affected = count_users_mondey_data(session, current_active_user.id)
         if dry_run:
             return {"ok": True, "dry_run": dry_run, "children": affected}
@@ -115,13 +123,22 @@ def create_router() -> APIRouter:
             )
             raise HTTPException(400, "LOGIN_BAD_CREDENTIALS")
 
-        delete_users_mondey_data(session, current_active_user.id)
+        remove_children(session, get_users_children(session, user.id))
         await user_session.execute(
             sqlalchemy_delete(AccessToken).where(AccessToken.user_id == user.id)
         )
         await user_session.commit()
-        await user_manager.delete(user)
-        logger.info(f"Deleted account and all data of user {current_active_user.id}")
+        password_helper = user_manager.password_helper
+        await user_manager.user_db.update(
+            user,
+            {
+                "email": deleted_user_email(user),
+                "hashed_password": password_helper.hash(password_helper.generate()),
+                "is_active": False,
+                "deleted_at": datetime.now(UTC),
+            },
+        )
+        logger.info(f"Deleted account of user {user.id}, retaining their data")
 
         return {"ok": True, "dry_run": dry_run, "children": affected}
 
@@ -132,10 +149,7 @@ def create_router() -> APIRouter:
         session_duration_seconds = int(
             app_settings.milestone_answer_session_duration.total_seconds()
         )
-        children = session.exec(
-            select(Child).where(col(Child.user_id) == current_active_user.id)
-        ).all()
-        for child in children:
+        for child in get_users_children(session, current_active_user.id):
             milestone_answer_session = current_milestone_answer_session(
                 session, current_active_user, child
             )
@@ -217,20 +231,7 @@ def create_router() -> APIRouter:
                 "children": {"affectedAnswers": affected_child_answers},
             }
 
-        child_image_path(child_id).unlink(missing_ok=True)
-
-        delete_milestone_statement = delete(MilestoneAnswerSession).where(
-            col(MilestoneAnswerSession.child_id) == child_id
-        )
-        session.execute(delete_milestone_statement)
-
-        delete_answers_statement = delete(ChildAnswer).where(
-            col(ChildAnswer.child_id) == child_id
-        )
-
-        session.execute(delete_answers_statement)
-        session.delete(child)
-        session.commit()
+        remove_children(session, [child])
 
         return {
             "ok": True,
@@ -303,7 +304,7 @@ def create_router() -> APIRouter:
         answer: MilestoneAnswerUpdate,
     ):
         answer_session = _get_owned_answer_session_for_update(
-            session, milestone_answer_session_id, current_active_user.id
+            session, milestone_answer_session_id, current_active_user
         )
         now = datetime.now(UTC)
         if expire_milestone_answer_session_if_due(answer_session, now):
@@ -331,7 +332,7 @@ def create_router() -> APIRouter:
         milestone_answer_session_id: int,
     ):
         answer_session = _get_owned_answer_session_for_update(
-            session, milestone_answer_session_id, current_active_user.id
+            session, milestone_answer_session_id, current_active_user
         )
         now = datetime.now(UTC)
         if expire_milestone_answer_session_if_due(answer_session, now):
@@ -436,6 +437,7 @@ def create_router() -> APIRouter:
     def get_completed_milestone_answer_sessions(
         session: SessionDep, current_active_user: CurrentActiveUserDep, child_id: int
     ) -> dict[int, MilestoneAnswerSessionPublic]:
+        get_db_child(session, current_active_user, child_id)
         expire_due_milestone_answer_sessions(session, current_active_user.id, child_id)
         milestone_answer_sessions = {
             mas.id: mas  # type: ignore
