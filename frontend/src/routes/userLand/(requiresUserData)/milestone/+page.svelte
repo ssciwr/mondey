@@ -318,7 +318,9 @@ const breadcrumbdata = $derived([
                         </p>
                     </div>
                     {#if lastAnswerText}
-                        <p class="mx-1 mb-2 text-sm text-gray-700 dark:text-gray-300">{lastAnswerText}</p>
+                        <p class="mx-1 mb-3 text-center text-balance font-medium text-primary-900 italic dark:text-primary-300">
+                            {lastAnswerText}
+                        </p>
                     {/if}
                     {#each answerIndices as answerIndex}
                         <MilestoneButton
