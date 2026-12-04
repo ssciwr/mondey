@@ -7,11 +7,13 @@ from sqlalchemy import select
 from sqlmodel import Session
 from sqlmodel import col
 
+from mondey_backend.models.children import Child
 from mondey_backend.models.milestones import Milestone
 from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.milestones import SuspiciousState
 from mondey_backend.models.questions import ChildAnswer
+from mondey_backend.routers.utils import child_image_path
 from mondey_backend.settings import app_settings
 
 
@@ -164,6 +166,7 @@ def test_create_update_and_delete_child(
     response_delete = user_client.delete("/users/children/5?dry_run=false")
     assert response_delete.status_code == 200
     assert len(user_client.get("/users/children/").json()) == 2
+    assert user_client.get("/users/children/5").status_code == 404
 
 
 def test_create_future_child_fails(user_client: TestClient):
@@ -201,7 +204,9 @@ def test_delete_dry_run_does_not_delete_child(user_client: TestClient):
     assert len(user_client.get("/users/children/").json()) == 3
 
 
-def test_delete_child_removes_answering_sessions(session, user_client: TestClient):
+def test_delete_child_retains_answers(
+    session, user_client: TestClient, private_dir: pathlib.Path
+):
     assert len(user_client.get("/users/children/").json()) == 2
 
     # Count initial MilestoneAnswerSessions
@@ -290,25 +295,67 @@ def test_delete_child_removes_answering_sessions(session, user_client: TestClien
     deleted_child_sessions = session.exec(child_sessions_stmt).all()
     assert len(deleted_child_sessions) == 1
 
-    # Attempt to delete the child
+    image_path = child_image_path(new_child_id)
+    image_path.write_bytes(b"not really an image")
+
     response_delete = user_client.delete(
         f"/users/children/{new_child_id}?dry_run=false"
     )
     assert response_delete.json()["ok"]
     assert len(user_client.get("/users/children/").json()) == 2
+    assert user_client.get(f"/users/children/{new_child_id}").status_code == 404
+    assert (
+        user_client.get(f"/users/milestone-answers/{new_child_id}").status_code == 404
+    )
 
-    # Check that milestone answer sessions for this child have been deleted now
-    deleted_child_sessions = session.exec(child_sessions_stmt).all()
-    assert len(deleted_child_sessions) == 0
+    # the child is kept, but marked as deleted and without its name or image
+    session.expire_all()
+    child = session.get(Child, new_child_id)
+    assert child is not None
+    assert child.deleted_at is not None
+    assert child.name == ""
+    assert child.has_image is False
+    assert not image_path.is_file()
 
-    # Check that child answers were also deleted:
-    child_answers = session.exec(child_answer).all()
-    assert len(child_answers) == 0
+    # and all of its answers are retained
+    assert len(session.exec(child_sessions_stmt).all()) == 1
+    assert len(session.exec(child_answer).all()) == 1
+    assert (
+        len(session.exec(select(MilestoneAnswerSession)).all())
+        == after_create_sessions_count
+    )
 
-    # Verify total milestone sessions decreased by 1
-    after_delete_sessions_stmt = select(MilestoneAnswerSession)
-    after_delete_sessions_count = len(session.exec(after_delete_sessions_stmt).all())
-    assert after_delete_sessions_count == initial_sessions_count
+
+def test_admin_delete_users_child_retains_its_data(session, admin_client: TestClient):
+    response_delete = admin_client.delete("/users/children/1?dry_run=false")
+    assert response_delete.status_code == 200
+    session.expire_all()
+    child = session.get(Child, 1)
+    assert child is not None
+    assert child.deleted_at is not None
+
+
+def test_test_account_delete_child_retains_its_data(
+    session, test_account_client: TestClient
+):
+    test_account_child_id = 4
+    child_sessions_stmt = select(MilestoneAnswerSession).where(
+        col(MilestoneAnswerSession.child_id) == test_account_child_id
+    )
+    sessions_before = len(session.exec(child_sessions_stmt).all())
+    assert sessions_before > 0
+
+    response_delete = test_account_client.delete(
+        f"/users/children/{test_account_child_id}?dry_run=false"
+    )
+    assert response_delete.status_code == 200
+    assert test_account_client.get("/users/children/").json() == []
+
+    session.expire_all()
+    child = session.get(Child, test_account_child_id)
+    assert child is not None
+    assert child.deleted_at is not None
+    assert len(session.exec(child_sessions_stmt).all()) == sessions_before
 
 
 def test_upload_child_image(
@@ -646,6 +693,29 @@ def test_fully_answered_round_completes_at_its_deadline(
     assert completed_round["answers"] == current["answers"]
     session.refresh(answer_session)
     assert answer_session.expired
+
+
+def test_deleted_child_answer_sessions_are_inaccessible(user_client: TestClient):
+    current = user_client.get("/users/milestone-answers/1").json()
+    milestone_id = next(iter(current["answers"]))
+    assert user_client.get("/users/feedback/answersession=1/summary").status_code == 200
+
+    assert user_client.delete("/users/children/1?dry_run=false").status_code == 200
+
+    save = user_client.put(
+        f"/users/milestone-answers/{current['id']}",
+        json={"milestone_id": int(milestone_id), "answer": 3},
+    )
+    assert save.status_code == 404
+    complete = user_client.post(f"/users/milestone-answers/{current['id']}/complete")
+    assert complete.status_code == 404
+    assert user_client.get("/users/milestone-answers-sessions/1").status_code == 404
+    for path in [
+        "/users/feedback/answersession=1",
+        "/users/feedback/answersession=1/summary",
+        "/users/feedback/answersession=1/detailed",
+    ]:
+        assert user_client.get(path).status_code == 404
 
 
 def test_empty_round_cannot_complete(user_client: TestClient, session: Session):

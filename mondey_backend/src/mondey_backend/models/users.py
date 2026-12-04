@@ -29,6 +29,11 @@ class User(SQLAlchemyBaseUserTable[int], Base):
         Boolean, default=False, nullable=False
     )
     research_group_id: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # set when the user deletes their account: the account is then deactivated and
+    # anonymized, but kept so that the user's data is retained for research
+    deleted_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
 
 
 class UserRead(schemas.BaseUser[int]):

@@ -374,7 +374,7 @@ export const translationIds = {
 		consentLabel: "Ich habe die",
 		consentPrivacyLinkLabel: "Datenschutzerklärung",
 		consentLabelSuffix:
-			" gelesen und willige in die dort beschriebene Verarbeitung meiner Daten und der Daten meines Kindes ein.",
+			" gelesen und willige in die dort beschriebene Verarbeitung meiner Daten und der Daten meines Kindes ein. Mir ist bekannt, dass meine Angaben und die Beobachtungen meiner Kinder für Forschungszwecke gespeichert bleiben, auch wenn ich ein Kind oder mein Konto lösche.",
 	},
 	privacy: {
 		pageTitle: "Datenschutzerklärung",
@@ -471,12 +471,12 @@ export const translationIds = {
 			"Das Passwort muss mindestens {minLength} Zeichen lang sein",
 		deleteAccount: "Konto löschen",
 		deleteAccountDescription:
-			"Sie können Ihr Konto und alle dazugehörigen Daten dauerhaft löschen.",
+			"Sie können Ihr Konto löschen. Ihre E-Mail-Adresse sowie die Namen und Fotos Ihrer Kinder werden dabei entfernt. Ihre übrigen Angaben und die Beobachtungen bleiben, wie bei der Registrierung vereinbart, für Forschungszwecke gespeichert.",
 		deleteAccountAreYouSure:
 			"Sind Sie sicher, dass Sie Ihr Konto löschen möchten?",
-		deleteAccountWillAffect: "Dabei werden gelöscht:",
+		deleteAccountWillAffect: "Sie verlieren dabei den Zugriff auf:",
 		deleteAccountIrreversible:
-			"Diese Daten können danach nicht wiederhergestellt werden.",
+			"Das Konto kann danach nicht wiederhergestellt werden.",
 		deleteAccountEnterPassword:
 			"Bitte geben Sie zur Bestätigung Ihr Passwort ein",
 		deleteAccountConfirm: "Ja, Konto endgültig löschen",
@@ -504,6 +504,9 @@ export const translationIds = {
 		alertMessageTitle: "Fehler",
 		submitButtonLabel: "Abschließen",
 		deleteButtonLabel: "Kind löschen",
+		deleteChildWillAffect: "Sie verlieren dabei den Zugriff auf:",
+		deleteChildRetentionNotice:
+			"Name und Foto des Kindes werden entfernt. Die Beobachtungen bleiben, wie bei der Registrierung vereinbart, für Forschungszwecke gespeichert.",
 		changeData: "Daten vollständig, zum bearbeiten klicken",
 		loadingMessage: "Daten werden geladen",
 		searchAllLabel: "Alle",

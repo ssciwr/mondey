@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import datetime
+
+from sqlalchemy import DateTime
 from sqlmodel import Field
 from sqlmodel import SQLModel
 
@@ -15,6 +18,11 @@ class Child(ChildBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
     user_id: int
     has_image: bool
+    # set when the user deletes the child: the child is then hidden from the user,
+    # but the child and its answers are retained for research
+    deleted_at: datetime.datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
 
 
 class ChildCreate(ChildBase):

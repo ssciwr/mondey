@@ -17,7 +17,6 @@ from sqlalchemy import func
 from sqlalchemy import select as sqlalchemy_select
 from sqlmodel import SQLModel
 from sqlmodel import col
-from sqlmodel import delete
 from sqlmodel import select
 from webp import WebPPreset
 
@@ -529,7 +528,9 @@ def get_db_child(
     session: SessionDep, current_active_user: User, child_id: int
 ) -> Child:
     child = get(session, Child, child_id)
-    if child.user_id != current_active_user.id and not current_active_user.is_superuser:
+    if child.deleted_at is not None or (
+        child.user_id != current_active_user.id and not current_active_user.is_superuser
+    ):
         raise HTTPException(
             404, detail=f"User does not have access to Child with id {child_id}"
         )
@@ -553,6 +554,8 @@ def get_db_milestone_answer_session(
                 f"with id {answer_session_id}"
             ),
         )
+    # hides the answer sessions of deleted children
+    get_db_child(session, current_active_user, answer_session.child_id)
     return answer_session
 
 
@@ -874,16 +877,23 @@ def get_childs_answering_sessions(
     return list(session.exec(select_answering_sessions).all())
 
 
-def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]:
-    """Count the data a user has in the mondey database, for the deletion dry run."""
-    child_ids = session.exec(
-        select(Child.id).where(col(Child.user_id) == user_id)
+def get_users_children(session: SessionDep, user_id: int) -> Sequence[Child]:
+    """The user's children, excluding those that the user has deleted."""
+    return session.exec(
+        select(Child).where(
+            col(Child.user_id) == user_id, col(Child.deleted_at).is_(None)
+        )
     ).all()
+
+
+def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]:
+    """Count the data a user can see in the mondey database, for the deletion dry run."""
+    child_ids = [child.id for child in get_users_children(session, user_id)]
     affected_answers = session.exec(
         select(func.count())
         .select_from(MilestoneAnswer)
         .join(MilestoneAnswerSession)
-        .where(col(MilestoneAnswerSession.user_id) == user_id)
+        .where(col(MilestoneAnswerSession.child_id).in_(child_ids))
     ).one()
     affected_answers += session.exec(
         select(func.count())
@@ -901,20 +911,17 @@ def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]
     }
 
 
-def delete_users_mondey_data(session: SessionDep, user_id: int) -> None:
-    child_ids = session.exec(
-        select(Child.id).where(col(Child.user_id) == user_id)
-    ).all()
-    for child_id in child_ids:
-        child_image_path(child_id).unlink(missing_ok=True)
-    # milestone answers are removed by the cascade from their answer session
-    session.execute(
-        delete(MilestoneAnswerSession).where(
-            (col(MilestoneAnswerSession.user_id) == user_id)
-            | (col(MilestoneAnswerSession.child_id).in_(child_ids))
-        )
-    )
-    session.execute(delete(ChildAnswer).where(col(ChildAnswer.child_id).in_(child_ids)))
-    session.execute(delete(UserAnswer).where(col(UserAnswer.user_id) == user_id))
-    session.execute(delete(Child).where(col(Child.user_id) == user_id))
+def remove_children(session: SessionDep, children: Iterable[Child]) -> None:
+    """Delete children for their user.
+
+    The children are hidden from their user, and their names and images are removed,
+    but the children and their answers are retained for research, as agreed to on
+    registration.
+    """
+    deleted_at = datetime.datetime.now(datetime.UTC)
+    for child in children:
+        child_image_path(child.id).unlink(missing_ok=True)  # type: ignore
+        child.name = ""
+        child.has_image = False
+        child.deleted_at = deleted_at
     session.commit()

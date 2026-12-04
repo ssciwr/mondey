@@ -152,10 +152,10 @@ def test_research_data_deleted_child(admin_client: TestClient):
     # admin client has 1 child, sees all 4 completed answer sessions:
     assert len(admin_client.get("/users/children/").json()) == 1
     assert len(research_data(admin_client)) == 4
-    # if a child is deleted, their answers are no longer included: child 3 had 1 completed answer session
+    # if a child is deleted, their answers are still included in the research data
     assert admin_client.delete("/users/children/3?dry_run=false").status_code == 200
     assert len(admin_client.get("/users/children/").json()) == 0
-    assert len(research_data(admin_client)) == 3
+    assert len(research_data(admin_client)) == 4
 
 
 def test_research_data_admin_suspicious_excluded(admin_client: TestClient):

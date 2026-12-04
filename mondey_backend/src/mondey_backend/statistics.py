@@ -46,6 +46,7 @@ from mondey_backend.routers.utils import (
     iter_sessions_with_previously_achieved_milestone_ids,
 )
 from mondey_backend.settings import app_settings
+from mondey_backend.users import TEST_ACCOUNT_EMAIL_SUFFIX
 
 
 async def get_test_account_user_ids(user_session: UserAsyncSessionDep) -> list[int]:
@@ -53,7 +54,7 @@ async def get_test_account_user_ids(user_session: UserAsyncSessionDep) -> list[i
     Lists user IDs that are identified as test accounts
     """
     res = await user_session.execute(
-        select(User.id).where(col(User.email).like("%tester@testaccount.com"))
+        select(User.id).where(col(User.email).like(f"%{TEST_ACCOUNT_EMAIL_SUFFIX}"))
     )
     return list(res.scalars().all())
 
