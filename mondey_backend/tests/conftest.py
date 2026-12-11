@@ -275,6 +275,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=1,
+                child_id=1,
                 milestone_id=1,
                 milestone_group_id=1,
                 answer=1,
@@ -283,6 +284,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=1,
+                child_id=1,
                 milestone_id=2,
                 milestone_group_id=1,
                 answer=0,
@@ -306,12 +308,20 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         # add two milestone answers
         session.add(
             MilestoneAnswer(
-                answer_session_id=2, milestone_id=1, milestone_group_id=1, answer=1
+                answer_session_id=2,
+                child_id=1,
+                milestone_id=1,
+                milestone_group_id=1,
+                answer=1,
             )
         )
         session.add(
             MilestoneAnswer(
-                answer_session_id=2, milestone_id=2, milestone_group_id=1, answer=1
+                answer_session_id=2,
+                child_id=1,
+                milestone_id=2,
+                milestone_group_id=1,
+                answer=1,
             )
         )
         # un-expired, completed milestone answer session for child 3 / admin user (id 1) with 1 answer
@@ -330,6 +340,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=3,
+                child_id=3,
                 milestone_id=5,
                 milestone_group_id=2,
                 answer=2,
@@ -351,6 +362,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=6,
+                child_id=3,
                 milestone_id=5,
                 milestone_group_id=2,
                 answer=-1,
@@ -373,12 +385,20 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         )
         session.add(
             MilestoneAnswer(
-                answer_session_id=4, milestone_id=1, milestone_group_id=1, answer=2
+                answer_session_id=4,
+                child_id=1,
+                milestone_id=1,
+                milestone_group_id=1,
+                answer=2,
             )
         )
         session.add(
             MilestoneAnswer(
-                answer_session_id=4, milestone_id=2, milestone_group_id=1, answer=0
+                answer_session_id=4,
+                child_id=1,
+                milestone_id=2,
+                milestone_group_id=1,
+                answer=0,
             )
         )
 
@@ -399,7 +419,11 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         )
         session.add(
             MilestoneAnswer(
-                answer_session_id=5, milestone_id=5, milestone_group_id=2, answer=-1
+                answer_session_id=5,
+                child_id=3,
+                milestone_id=5,
+                milestone_group_id=2,
+                answer=-1,
             )
         )
 
@@ -421,6 +445,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=99,
+                child_id=4,
                 milestone_id=1,
                 milestone_group_id=1,
                 answer=1,
@@ -429,6 +454,7 @@ def session(children: list[dict], monkeypatch: pytest.MonkeyPatch):
         session.add(
             MilestoneAnswer(
                 answer_session_id=99,
+                child_id=4,
                 milestone_id=2,
                 milestone_group_id=1,
                 answer=0,

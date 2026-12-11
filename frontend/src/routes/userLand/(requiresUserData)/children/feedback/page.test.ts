@@ -17,11 +17,9 @@ vi.hoisted(() => {
 
 const mocks = vi.hoisted(() => ({
 	getAdminSettings: vi.fn(),
-	getChildren: vi.fn(),
 	getCompletedMilestoneAnswerSessions: vi.fn(),
-	getDetailedFeedbackForAnswersession: vi.fn(),
-	getMilestonegroupsForSession: vi.fn(),
-	getSummaryFeedbackForAnswersession: vi.fn(),
+	getFeedbackForAnswersession: vi.fn(),
+	getFeedbackForCurrentAnswers: vi.fn(),
 }));
 
 vi.mock("#lib/client/index.ts", () => mocks);
@@ -42,6 +40,27 @@ vi.mock("#lib/stores/userStore.svelte.ts", () => ({
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import FeedbackPage from "./+page.svelte";
+
+const milestoneGroups = {
+	10: {
+		id: 10,
+		text: { de: { title: "Movement" } },
+		milestones: [
+			{ id: 100, text: { de: { title: "Walking" } } },
+			{ id: 101, text: { de: { title: "Running" } } },
+		],
+	},
+};
+
+/** A feedback response, with the milestone group summary feedback 0 unless given. */
+function feedback({
+	summary = { 10: 0 } as Record<number, number>,
+	detailed = {} as Record<number, Record<number, number>>,
+} = {}) {
+	return {
+		data: { milestone_groups: milestoneGroups, summary, detailed },
+	};
+}
 
 const sessions = {
 	1: {
@@ -72,32 +91,8 @@ describe("the feedback page", () => {
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
 			data: sessions,
 		});
-		mocks.getChildren.mockResolvedValue({
-			data: [
-				{
-					id: 1,
-					active_answer_session: false,
-					session_remaining_seconds: 0,
-					session_duration_seconds: 7 * 24 * 60 * 60,
-				},
-			],
-		});
-		mocks.getMilestonegroupsForSession.mockResolvedValue({
-			data: {
-				10: {
-					id: 10,
-					text: { de: { title: "Movement" } },
-					milestones: [
-						{ id: 100, text: { de: { title: "Walking" } } },
-						{ id: 101, text: { de: { title: "Running" } } },
-					],
-				},
-			},
-		});
-		mocks.getSummaryFeedbackForAnswersession.mockResolvedValue({
-			data: { 10: 0 },
-		});
-		mocks.getDetailedFeedbackForAnswersession.mockResolvedValue({ data: {} });
+		mocks.getFeedbackForAnswersession.mockResolvedValue(feedback());
+		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(feedback());
 	});
 
 	afterEach(() => {
@@ -105,6 +100,13 @@ describe("the feedback page", () => {
 		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
+
+	// the legend always shows every recommendation, so a shown summary repeats one
+	async function findSummary(recommendation: string) {
+		await waitFor(() =>
+			expect(screen.getAllByText(recommendation)).toHaveLength(2),
+		);
+	}
 
 	async function printReport() {
 		render(FeedbackPage);
@@ -116,18 +118,18 @@ describe("the feedback page", () => {
 	}
 
 	it("shows a feedback card without an expand button when it has no details", async () => {
-		mocks.getSummaryFeedbackForAnswersession.mockResolvedValue({
-			data: { 10: 1 },
-		});
+		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
+			feedback({ summary: { 10: 1 } }),
+		);
 		render(FeedbackPage);
 		await screen.findByText("Movement");
 		expect(screen.queryByRole("button", { name: "Movement" })).toBeNull();
 	});
 
 	it("toggles feedback details while keeping the status icon and click area stable", async () => {
-		mocks.getDetailedFeedbackForAnswersession.mockResolvedValue({
-			data: { 10: { 100: 0 } },
-		});
+		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
+			feedback({ detailed: { 10: { 100: 0 } } }),
+		);
 		render(FeedbackPage);
 		const card = await screen.findByRole("button", { name: "Movement" });
 		const statusIcon = card.querySelector(".text-feedback-1");
@@ -147,7 +149,9 @@ describe("the feedback page", () => {
 		mocks.getAdminSettings.mockResolvedValue({
 			data: { hide_all_feedback: true },
 		});
-		mocks.getSummaryFeedbackForAnswersession.mockResolvedValue({ data: {} });
+		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
+			feedback({ summary: {} }),
+		);
 		render(FeedbackPage);
 		await screen.findByRole("heading", { name: tr.milestone.feedbackTitle });
 		expect(
@@ -158,14 +162,14 @@ describe("the feedback page", () => {
 	it("hides the print button when there are no completed observations", async () => {
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({ data: {} });
 		render(FeedbackPage);
-		await screen.findByText(tr.milestone.noFeedback);
+		// the current feedback is still shown
+		await screen.findByText("Movement");
 		expect(
 			screen.queryByRole("button", { name: tr.milestone.printReport }),
 		).toBeNull();
 	});
 
-	it("shows the same completion date in the historical tab and the update message", async () => {
-		vi.setSystemTime(new Date(2025, 2, 12, 12));
+	it("shows the current feedback first, then the completed rounds", async () => {
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
 			data: {
 				1: {
@@ -175,44 +179,28 @@ describe("the feedback page", () => {
 				},
 			},
 		});
-		mocks.getChildren.mockResolvedValue({
-			data: [
-				{
-					id: 2,
-					active_answer_session: true,
-					session_remaining_seconds: 86400,
-					session_duration_seconds: 7 * 24 * 60 * 60,
-				},
-				{
-					id: 1,
-					active_answer_session: true,
-					session_remaining_seconds: 172800,
-					session_duration_seconds: 7 * 24 * 60 * 60,
-				},
-			],
-		});
-		render(FeedbackPage);
-		await screen.findByRole("tab", { name: "11.02.2025" });
-		await screen.findByText(
-			"Die Daten wurden zuletzt am 11.02.2025 aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum 14.03.2025 alle Meilensteine erneut.",
+		mocks.getFeedbackForAnswersession.mockResolvedValue(
+			feedback({ summary: { 10: -1 } }),
 		);
-	});
+		render(FeedbackPage);
+		const tabs = await screen.findAllByRole("tab");
+		expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+			tr.milestone.current,
+			"11.02.2025",
+		]);
+		expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+		await findSummary(tr.milestone.recommendWatch);
+		// one request per tab
+		expect(mocks.getFeedbackForCurrentAnswers).toHaveBeenCalledExactlyOnceWith({
+			path: { child_id: 1 },
+		});
+		expect(mocks.getFeedbackForAnswersession).not.toHaveBeenCalled();
 
-	it("uses the backfilled completion date and the configured duration for a new round", async () => {
-		vi.setSystemTime(new Date(2025, 2, 12, 12));
-		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({
-			data: {
-				1: {
-					id: 1,
-					created_at: new Date(2025, 1, 8, 12).toISOString(),
-					completed_at: new Date(2025, 1, 22, 12).toISOString(),
-				},
-			},
+		await fireEvent.click(tabs[1]);
+		await findSummary(tr.milestone.recommendHelp);
+		expect(mocks.getFeedbackForAnswersession).toHaveBeenCalledExactlyOnceWith({
+			path: { answersession_id: 1 },
 		});
-		render(FeedbackPage);
-		await screen.findByText(
-			"Die Daten wurden zuletzt am 22.02.2025 aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum 19.03.2025 alle Meilensteine erneut.",
-		);
 	});
 
 	it("prints group summaries when detailed feedback is disabled", async () => {
@@ -234,9 +222,9 @@ describe("the feedback page", () => {
 	});
 
 	it("still includes negative milestone feedback and filters positive feedback", async () => {
-		mocks.getDetailedFeedbackForAnswersession.mockResolvedValue({
-			data: { 10: { 100: -1, 101: 1 } },
-		});
+		mocks.getFeedbackForAnswersession.mockResolvedValue(
+			feedback({ detailed: { 10: { 100: -1, 101: 1 } } }),
+		);
 		const report = await printReport();
 		expect(report).toContain("Walking");
 		expect(report).toContain(tr.milestone.recommendHelpShort);
@@ -258,11 +246,10 @@ describe("the feedback page", () => {
 				},
 			},
 		});
-		mocks.getDetailedFeedbackForAnswersession.mockImplementation(
-			async ({ path }) =>
-				path.answersession_id === 2
-					? { error: { detail: "Failed" } }
-					: { data: {} },
+		mocks.getFeedbackForAnswersession.mockImplementation(async ({ path }) =>
+			path.answersession_id === 2
+				? { error: { detail: "Failed" } }
+				: feedback(),
 		);
 		await fireEvent.click(button);
 		await waitFor(() => expect(printWindow.close).toHaveBeenCalledOnce());
@@ -270,7 +257,7 @@ describe("the feedback page", () => {
 		expect(printWindow.document.write).not.toHaveBeenCalled();
 		expect(alertStore.message).toBe(tr.milestone.feedbackLoadingError);
 
-		mocks.getDetailedFeedbackForAnswersession.mockResolvedValue({ data: {} });
+		mocks.getFeedbackForAnswersession.mockResolvedValue(feedback());
 		await fireEvent.click(button);
 		await waitFor(() => expect(printWindow.print).toHaveBeenCalledOnce());
 		expect(printWindow.document.write.mock.calls[0][0]).toContain("1-1-2020");

@@ -575,6 +575,25 @@ export type ChildUpdate = {
 };
 
 /**
+ * ContinuousMilestoneAnswersPublic
+ *
+ * The milestones that a new round would ask about today, with their latest answers,
+ * or -1 if a milestone has not been answered yet.
+ */
+export type ContinuousMilestoneAnswersPublic = {
+    /**
+     * Child Id
+     */
+    child_id: number;
+    /**
+     * Answers
+     */
+    answers: {
+        [key: string]: MilestoneAnswerPublic;
+    };
+};
+
+/**
  * CreateObserverInvitation
  */
 export type CreateObserverInvitation = {
@@ -737,6 +756,34 @@ export type ErrorModel = {
      */
     detail: string | {
         [key: string]: string;
+    };
+};
+
+/**
+ * FeedbackPublic
+ *
+ * The feedback on a round, or on the current answers: see ALGORITHMS.md.
+ */
+export type FeedbackPublic = {
+    /**
+     * Milestone Groups
+     */
+    milestone_groups: {
+        [key: string]: MilestoneGroupPublic;
+    };
+    /**
+     * Summary
+     */
+    summary: {
+        [key: string]: number;
+    };
+    /**
+     * Detailed
+     */
+    detailed: {
+        [key: string]: {
+            [key: string]: number;
+        };
     };
 };
 
@@ -1906,6 +1953,42 @@ export type GetMilestoneGroupsResponses = {
 };
 
 export type GetMilestoneGroupsResponse = GetMilestoneGroupsResponses[keyof GetMilestoneGroupsResponses];
+
+export type GetContinuousMilestoneGroupsData = {
+    body?: never;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/continuous-milestone-groups/{child_id}';
+};
+
+export type GetContinuousMilestoneGroupsErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetContinuousMilestoneGroupsError = GetContinuousMilestoneGroupsErrors[keyof GetContinuousMilestoneGroupsErrors];
+
+export type GetContinuousMilestoneGroupsResponses = {
+    /**
+     * Response Get Continuous Milestone Groups
+     *
+     * Successful Response
+     */
+    200: Array<MilestoneGroupPublic>;
+};
+
+export type GetContinuousMilestoneGroupsResponse = GetContinuousMilestoneGroupsResponses[keyof GetContinuousMilestoneGroupsResponses];
 
 export type GetUserQuestionsData = {
     body?: never;
@@ -3923,7 +4006,7 @@ export type GetCompletedMilestoneAnswerSessionsResponses = {
 
 export type GetCompletedMilestoneAnswerSessionsResponse = GetCompletedMilestoneAnswerSessionsResponses[keyof GetCompletedMilestoneAnswerSessionsResponses];
 
-export type GetMilestonegroupsForSessionData = {
+export type GetFeedbackForAnswersessionData = {
     body?: never;
     path: {
         /**
@@ -3935,97 +4018,53 @@ export type GetMilestonegroupsForSessionData = {
     url: '/users/feedback/answersession={answersession_id}';
 };
 
-export type GetMilestonegroupsForSessionErrors = {
+export type GetFeedbackForAnswersessionErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type GetMilestonegroupsForSessionError = GetMilestonegroupsForSessionErrors[keyof GetMilestonegroupsForSessionErrors];
+export type GetFeedbackForAnswersessionError = GetFeedbackForAnswersessionErrors[keyof GetFeedbackForAnswersessionErrors];
 
-export type GetMilestonegroupsForSessionResponses = {
+export type GetFeedbackForAnswersessionResponses = {
     /**
-     * Response Get Milestonegroups For Session
-     *
      * Successful Response
      */
-    200: {
-        [key: string]: MilestoneGroupPublic;
-    };
+    200: FeedbackPublic;
 };
 
-export type GetMilestonegroupsForSessionResponse = GetMilestonegroupsForSessionResponses[keyof GetMilestonegroupsForSessionResponses];
+export type GetFeedbackForAnswersessionResponse = GetFeedbackForAnswersessionResponses[keyof GetFeedbackForAnswersessionResponses];
 
-export type GetSummaryFeedbackForAnswersessionData = {
+export type GetFeedbackForCurrentAnswersData = {
     body?: never;
     path: {
         /**
-         * Answersession Id
+         * Child Id
          */
-        answersession_id: number;
+        child_id: number;
     };
     query?: never;
-    url: '/users/feedback/answersession={answersession_id}/summary';
+    url: '/users/feedback/child={child_id}/current';
 };
 
-export type GetSummaryFeedbackForAnswersessionErrors = {
+export type GetFeedbackForCurrentAnswersErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type GetSummaryFeedbackForAnswersessionError = GetSummaryFeedbackForAnswersessionErrors[keyof GetSummaryFeedbackForAnswersessionErrors];
+export type GetFeedbackForCurrentAnswersError = GetFeedbackForCurrentAnswersErrors[keyof GetFeedbackForCurrentAnswersErrors];
 
-export type GetSummaryFeedbackForAnswersessionResponses = {
+export type GetFeedbackForCurrentAnswersResponses = {
     /**
-     * Response Get Summary Feedback For Answersession
-     *
      * Successful Response
      */
-    200: {
-        [key: string]: number;
-    };
+    200: FeedbackPublic;
 };
 
-export type GetSummaryFeedbackForAnswersessionResponse = GetSummaryFeedbackForAnswersessionResponses[keyof GetSummaryFeedbackForAnswersessionResponses];
-
-export type GetDetailedFeedbackForAnswersessionData = {
-    body?: never;
-    path: {
-        /**
-         * Answersession Id
-         */
-        answersession_id: number;
-    };
-    query?: never;
-    url: '/users/feedback/answersession={answersession_id}/detailed';
-};
-
-export type GetDetailedFeedbackForAnswersessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetDetailedFeedbackForAnswersessionError = GetDetailedFeedbackForAnswersessionErrors[keyof GetDetailedFeedbackForAnswersessionErrors];
-
-export type GetDetailedFeedbackForAnswersessionResponses = {
-    /**
-     * Response Get Detailed Feedback For Answersession
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: {
-            [key: string]: number;
-        };
-    };
-};
-
-export type GetDetailedFeedbackForAnswersessionResponse = GetDetailedFeedbackForAnswersessionResponses[keyof GetDetailedFeedbackForAnswersessionResponses];
+export type GetFeedbackForCurrentAnswersResponse = GetFeedbackForCurrentAnswersResponses[keyof GetFeedbackForCurrentAnswersResponses];
 
 export type GetCurrentMilestoneAnswerSessionData = {
     body?: never;
@@ -4128,6 +4167,74 @@ export type CompleteMilestoneAnswerSessionResponses = {
 };
 
 export type CompleteMilestoneAnswerSessionResponse = CompleteMilestoneAnswerSessionResponses[keyof CompleteMilestoneAnswerSessionResponses];
+
+export type GetContinuousMilestoneAnswersData = {
+    body?: never;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/users/continuous-milestone-answers/{child_id}';
+};
+
+export type GetContinuousMilestoneAnswersErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetContinuousMilestoneAnswersError = GetContinuousMilestoneAnswersErrors[keyof GetContinuousMilestoneAnswersErrors];
+
+export type GetContinuousMilestoneAnswersResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContinuousMilestoneAnswersPublic;
+};
+
+export type GetContinuousMilestoneAnswersResponse = GetContinuousMilestoneAnswersResponses[keyof GetContinuousMilestoneAnswersResponses];
+
+export type AddContinuousMilestoneAnswerData = {
+    body: MilestoneAnswerUpdate;
+    path: {
+        /**
+         * Child Id
+         */
+        child_id: number;
+    };
+    query?: never;
+    url: '/users/continuous-milestone-answers/{child_id}';
+};
+
+export type AddContinuousMilestoneAnswerErrors = {
+    /**
+     * Required user data is incomplete
+     */
+    403: ErrorModel;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddContinuousMilestoneAnswerError = AddContinuousMilestoneAnswerErrors[keyof AddContinuousMilestoneAnswerErrors];
+
+export type AddContinuousMilestoneAnswerResponses = {
+    /**
+     * Successful Response
+     */
+    200: MilestoneAnswerPublic;
+};
+
+export type AddContinuousMilestoneAnswerResponse = AddContinuousMilestoneAnswerResponses[keyof AddContinuousMilestoneAnswerResponses];
 
 export type AuthCookieLoginData = {
     body: Login;

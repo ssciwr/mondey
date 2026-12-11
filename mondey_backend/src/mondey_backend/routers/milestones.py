@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+from collections.abc import Sequence
+
 from fastapi import APIRouter
 from sqlalchemy.orm import lazyload
 from sqlmodel import col
@@ -14,7 +17,26 @@ from ..models.milestones import MilestoneGroup
 from ..models.milestones import MilestoneGroupPublic
 from ..models.milestones import MilestonePublic
 from .utils import get
+from .utils import get_db_child
 from .utils import get_or_create_current_milestone_answer_session
+from .utils import milestones_for_new_round
+
+
+def milestone_groups_with(
+    session: SessionDep, milestone_ids: Iterable[int | None]
+) -> Sequence[MilestoneGroup]:
+    """All milestone groups, each with only those of its milestones in milestone_ids."""
+    return session.exec(
+        select(MilestoneGroup)
+        .order_by(col(MilestoneGroup.order))
+        .options(
+            lazyload(
+                MilestoneGroup.milestones.and_(
+                    col(Milestone.id).in_(list(milestone_ids))
+                )
+            )
+        )
+    ).all()
 
 
 def create_router() -> APIRouter:
@@ -52,19 +74,22 @@ def create_router() -> APIRouter:
         milestone_answer_session = get_or_create_current_milestone_answer_session(
             session, current_active_user, child_id
         )
-        milestone_ids = list(milestone_answer_session.answers.keys())
+        return milestone_groups_with(session, milestone_answer_session.answers.keys())
 
-        milestone_groups = session.exec(
-            select(MilestoneGroup)
-            .order_by(col(MilestoneGroup.order))
-            .options(
-                lazyload(
-                    MilestoneGroup.milestones.and_(col(Milestone.id).in_(milestone_ids))
-                )
-            )
-        ).all()
-
-        return milestone_groups
+    @gated.get(
+        "/continuous-milestone-groups/{child_id}",
+        response_model=list[MilestoneGroupPublic],
+    )
+    def get_continuous_milestone_groups(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+    ):
+        child = get_db_child(session, current_active_user, child_id)
+        return milestone_groups_with(
+            session,
+            [milestone.id for milestone in milestones_for_new_round(session, child)],
+        )
 
     router.include_router(gated)
     return router

@@ -1,6 +1,9 @@
+import datetime
+
 import numpy as np
 import pytest
 
+from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.milestones import MilestoneGroupAgeScore
 from mondey_backend.models.milestones import MilestoneGroupAgeScoreCollection
@@ -168,3 +171,68 @@ async def test_compute_detailed_milestonegroup_feedback_for_answersession(
     assert feedback[1][1] == TrafficLight.yellow.value
     # milestone 2 expected age 12, child age 8 -> green
     assert feedback[1][2] == TrafficLight.green.value
+
+
+class FlatCurve:
+    """A milestone age curve with the same mean answer at every age."""
+
+    def mean_answer(self, age: int) -> float:
+        return 1.5
+
+
+def test_compute_summary_feedback_needs_every_milestone_answered(
+    session, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(
+        "mondey_backend.routers.scores.get_milestone_curves",
+        lambda session: {milestone_id: FlatCurve() for milestone_id in range(1, 6)},
+    )
+    child_age = 9
+    for milestone_group_id in [1, 2]:
+        # mean 1.5, stddev ~0.5
+        session.merge(
+            MilestoneGroupAgeScore(
+                age=child_age,
+                milestone_group_id=milestone_group_id,
+                count=10,
+                sum_score=15.0,
+                sum_squaredscore=25.0,
+            )
+        )
+    session.commit()
+
+    def current_answers(answers: dict[int, tuple[int, int]]) -> MilestoneAnswerSession:
+        # an unsaved round dated now, as for the current feedback, for 9 month old child 1
+        answer_session = MilestoneAnswerSession(
+            child_id=1,
+            user_id=3,
+            created_at=datetime.datetime.now(datetime.UTC),
+            expired=False,
+            completed=False,
+            included_in_statistics=False,
+        )
+        answer_session.answers = {
+            milestone_id: MilestoneAnswer(
+                child_id=1,
+                milestone_id=milestone_id,
+                milestone_group_id=group_id,
+                answer=answer,
+            )
+            for milestone_id, (group_id, answer) in answers.items()
+        }
+        return answer_session
+
+    feedback = compute_milestonegroup_feedback_summary(
+        session, current_answers({1: (1, 3), 2: (1, 3), 4: (2, -1)})
+    )
+    # milestone 4 has not been answered yet, so there is no feedback for its group
+    assert feedback == {1: TrafficLight.green.value, 2: TrafficLight.invalid.value}
+    feedback = compute_milestonegroup_feedback_summary(
+        session, current_answers({1: (1, 3), 2: (1, 3), 4: (2, 3)})
+    )
+    assert feedback == {1: TrafficLight.green.value, 2: TrafficLight.green.value}
+    # an unanswered milestone gets no detailed feedback
+    detailed = compute_milestonegroup_feedback_detailed(
+        session, current_answers({1: (1, 3), 2: (1, -1)})
+    )
+    assert detailed == {1: {1: TrafficLight.green.value}}

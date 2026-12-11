@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 import zlib
 
@@ -6,9 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mondey_backend import statistics
+from mondey_backend.models.children import Child
 from mondey_backend.models.milestones import MILESTONE_ANSWER_MAX
 from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
+from mondey_backend.routers.utils import get_child_age_in_months
 
 
 def research_data(client: TestClient) -> list[dict]:
@@ -201,7 +204,7 @@ def test_research_data_admin_suspicious_excluded(admin_client: TestClient):
 def test_research_data_out_of_range_answer_excluded(admin_client: TestClient, session):
     assert len(research_data(admin_client)) == 4
     # a session with a corrupt answer is excluded, without breaking the export
-    session.get(MilestoneAnswer, (1, 1)).answer = MILESTONE_ANSWER_MAX + 1
+    session.get(MilestoneAnswerSession, 1).answers[1].answer = MILESTONE_ANSWER_MAX + 1
     session.commit()
     assert len(research_data(admin_client)) == 3
 
@@ -211,7 +214,9 @@ def test_research_data_test_account_observations_excluded(
 ):
     assert len(research_data(admin_client)) == 4
     # a test account observing a real child: a session it saved a rating in...
-    session.get(MilestoneAnswer, (1, 1)).user_id = active_test_account_user.id
+    session.get(MilestoneAnswerSession, 1).answers[
+        1
+    ].user_id = active_test_account_user.id
     # ...or started is excluded
     session.get(MilestoneAnswerSession, 2).user_id = active_test_account_user.id
     session.commit()
@@ -244,3 +249,40 @@ def test_research_names_language(research_client: TestClient):
     response = research_client.get("/research/names/?lang_id=en")
     assert response.status_code == 200
     assert response.json()["milestone_label"]["1"] == "m1 :: g1_en_t :: m1_en_t"
+
+
+def observer_table(client: TestClient, name: str) -> list[dict]:
+    response = client.get("/research/data/")
+    assert response.status_code == 200
+    table = json.loads(response.text.splitlines()[-1])["observerTables"][name]
+    return [dict(zip(table["columns"], row, strict=True)) for row in table["data"]]
+
+
+def test_research_data_continuous_milestone_answers(admin_client: TestClient, session):
+    rounds = research_data(admin_client)
+    answered_at = datetime.datetime.now(datetime.UTC)
+    # child 1 belongs to user 3, child 4 to a test account
+    for child_id, user_id in [(1, 3), (1, 5), (4, 5)]:
+        session.add(
+            MilestoneAnswer(
+                child_id=child_id,
+                milestone_id=1,
+                milestone_group_id=1,
+                answer=2,
+                answered_at=answered_at,
+                user_id=user_id,
+            )
+        )
+    session.commit()
+    child = session.get(Child, 1)
+    (row,) = observer_table(admin_client, "continuous_milestone_answers")
+    assert row == {
+        "child_id": 1,
+        "milestone_id": 1,
+        "answer": 2,
+        "answered_at": answered_at.isoformat(),
+        "child_age": get_child_age_in_months(child, answered_at.date()),
+        "observer_id": 3,
+    }
+    # the continuous answers are not part of the main table of rounds
+    assert research_data(admin_client) == rounds

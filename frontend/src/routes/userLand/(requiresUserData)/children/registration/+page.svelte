@@ -7,6 +7,7 @@ import {
 	ChartLineUpOutline,
 	CheckCircleOutline,
 	ClipboardCheckOutline,
+	EditOutline,
 	FlagOutline,
 	GridPlusSolid,
 	UserSettingsOutline,
@@ -25,6 +26,7 @@ import {
 	getChild,
 	getChildImage,
 	getChildQuestions,
+	getChildren,
 	getCurrentChildAnswers,
 	updateChild,
 	updateCurrentChildAnswers,
@@ -41,8 +43,11 @@ import { displayChildImages } from "#lib/features.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
+import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import { translationIds } from "#lib/translations.ts";
 import {
 	clearHiddenAnswers,
+	formatLocalizedDate,
 	isQuestionVisible,
 	preventDefault,
 } from "#lib/util.ts";
@@ -52,6 +57,8 @@ let questionnaire: GetChildQuestionsResponse = $state(
 );
 let answers: { [k: number]: ChildAnswerPublic } = $state({});
 let adminSettings = $state({ hide_all_feedback: false });
+// the deadline of the child's open observation round (Bestandsaufnahme), if it has one
+let openRoundDeadline = $state<Date | null>(null);
 
 // data for the child object
 let {
@@ -98,9 +105,28 @@ $effect(() => {
 });
 
 onMount(async () => {
+	void loadOpenRoundDeadline();
 	const response = await getAdminSettings();
 	adminSettings = response.data || { hide_all_feedback: false };
 });
+
+async function loadOpenRoundDeadline() {
+	if (currentChild.id === null) {
+		return;
+	}
+	const { data } = await getChildren();
+	const child = data?.find((entry) => entry.id === currentChild.id);
+	if (child?.active_answer_session && child.session_remaining_seconds > 0) {
+		openRoundDeadline = new Date(
+			Date.now() + child.session_remaining_seconds * 1000,
+		);
+	}
+}
+
+function answerMilestones(continuousObservation: boolean) {
+	contentStore.continuousObservation = continuousObservation;
+	goto("/userLand/milestone/group");
+}
 
 async function setup(): Promise<{
 	questionnaire: GetChildQuestionsResponse;
@@ -474,7 +500,8 @@ const yearOptions = Array.from(
                         <hr class="mt-6 mb-7.5 border-gray-200" />
 
                         {#if currentChild.id !== null && disableEdit === true}
-                          <div class="flex flex-wrap gap-x-1 gap-y-4">
+                          <!-- one button per line, each as wide as the widest -->
+                          <div class="flex w-fit max-w-full flex-col gap-y-4">
                             {#if !adminSettings.hide_all_feedback}
                                     <Button
                                             class={buttonClasses.primary}
@@ -487,12 +514,21 @@ const yearOptions = Array.from(
                             {/if}
                             <Button
                                     class={buttonClasses.primary}
-                                    onclick={() => {
-                                        goto(`/userLand/milestone/group`)
-                                    }}
+                                    onclick={() => answerMilestones(true)}
+                            >
+                                <EditOutline size="md" />
+                                {i18n.tr.childData.continuousObservationButtonLabel || translationIds.childData.continuousObservationButtonLabel}
+                            </Button>
+                            <Button
+                                    class={buttonClasses.primary}
+                                    onclick={() => answerMilestones(false)}
                             >
                                 <FlagOutline size="md" />
-                                {i18n.tr.childData.nextButtonLabel}
+                                {#if openRoundDeadline}
+                                    {(i18n.tr.childData.continueStocktakeButtonLabel || translationIds.childData.continueStocktakeButtonLabel).replace("{deadline}", formatLocalizedDate(openRoundDeadline, i18n.locale))}
+                                {:else}
+                                    {i18n.tr.childData.stocktakeButtonLabel || translationIds.childData.stocktakeButtonLabel}
+                                {/if}
                             </Button>
                           </div>
 

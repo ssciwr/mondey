@@ -11,7 +11,6 @@ from mondey_backend.dependencies import current_active_user
 from mondey_backend.models.children import Child
 from mondey_backend.models.children import ChildObserver
 from mondey_backend.models.children import IndependentChildLink
-from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
 from mondey_backend.models.users import UserRead
 from mondey_backend.routers.utils import child_image_path
@@ -83,7 +82,7 @@ def test_shared_round_access_and_attribution(app, session, active_user, active_u
     )
     assert owner.post(f"{path}/complete").status_code == 200
     session.expire_all()
-    answer = session.get(MilestoneAnswer, (round_id, 1))
+    answer = session.get(MilestoneAnswerSession, round_id).answers[1]
     original_timestamp = answer.answered_at
     assert answer.user_id == active_user.id
     assert session.get(MilestoneAnswerSession, round_id).user_id == active_user2.id
@@ -91,7 +90,7 @@ def test_shared_round_access_and_attribution(app, session, active_user, active_u
     observer = as_user(app, active_user2)
     assert str(round_id) in observer.get("/users/milestone-answers-sessions/1").json()
     next_id = observer.get("/users/milestone-answers/1").json()["id"]
-    carried = session.get(MilestoneAnswer, (next_id, 1))
+    carried = session.get(MilestoneAnswerSession, next_id).answers[1]
     assert (carried.answer, carried.user_id, carried.answered_at) == (
         2,
         active_user.id,
@@ -241,7 +240,7 @@ def test_research_export_lists_round_observers_and_filters_questionnaires(
     # the observer started round 1, and the owner saved one of its ratings
     round_data = session.get(MilestoneAnswerSession, 1)
     round_data.user_id = active_user2.id
-    session.get(MilestoneAnswer, (1, 1)).user_id = active_user.id
+    session.get(MilestoneAnswerSession, 1).answers[1].user_id = active_user.id
     session.add(IndependentChildLink(child_id_a=1, child_id_b=3))
     session.commit()
 

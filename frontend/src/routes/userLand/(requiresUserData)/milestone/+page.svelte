@@ -16,15 +16,15 @@ import {
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
-import {
-	type MilestoneAnswerSessionPublic,
-	type MilestonePublic,
-	getCurrentMilestoneAnswerSession,
-	updateMilestoneAnswer,
-} from "#lib/client/index.ts";
+import type { MilestonePublic } from "#lib/client/index.ts";
 import MilestoneButton from "#lib/components/MilestoneButton.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import {
+	type MilestoneAnswersToEdit,
+	loadMilestoneAnswersToEdit,
+	saveMilestoneAnswer,
+} from "#lib/milestoneAnswers.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
@@ -48,12 +48,17 @@ setInterval(() => {
 	}
 }, imageInterval);
 
+function backToGroupMilestones() {
+	return goto("/userLand/milestone/overview");
+}
+
 function prevMilestone() {
-	if (
-		!contentStore.milestoneGroupData ||
-		!contentStore.milestoneGroupData.milestones ||
-		currentMilestoneIndex === 0
-	) {
+	// with no previous milestone to go back to, go back to the group's milestones
+	if (continuousObservation || currentMilestoneIndex === 0) {
+		void backToGroupMilestones();
+		return;
+	}
+	if (!contentStore.milestoneGroupData?.milestones) {
 		return;
 	}
 	currentMilestoneIndex -= 1;
@@ -70,38 +75,41 @@ async function selectAnswer(answer: number) {
 		savingAnswer ||
 		!contentStore.milestoneGroupData?.milestones ||
 		!currentMilestone ||
-		!milestoneAnswerSession
+		!milestoneAnswerSession ||
+		currentChild.id === null
 	) {
 		return;
 	}
 	if (answer === -1) {
-		goToNextMilestone();
+		await goToNextMilestone();
 		return;
 	}
 	const milestone = currentMilestone;
 	const answerSession = milestoneAnswerSession;
 	savingAnswer = true;
 	try {
-		const { data, error } = await updateMilestoneAnswer({
-			body: { milestone_id: milestone.id, answer },
-			path: {
-				milestone_answer_session_id: answerSession.id,
-			},
-		});
+		const { data, error } = await saveMilestoneAnswer(
+			currentChild.id,
+			answerSession,
+			milestone.id,
+			answer,
+		);
 		if (error) {
 			console.log(error);
 			return;
 		}
-		answerSession.answers[`${milestone.id}`] = data.answer;
+		answerSession.answers[`${milestone.id}`] = data;
+		// once the last milestone of a round is answered, go back to complete it
 		if (
+			answerSession.round !== null &&
 			!contentStore.showIncompleteMilestonesOnly &&
-			!answerSession.can_complete &&
+			!answerSession.round.can_complete &&
 			Object.values(answerSession.answers).every(({ answer }) => answer >= 0)
 		) {
 			await goto("/userLand/milestone/group");
 			return;
 		}
-		goToNextMilestone();
+		await goToNextMilestone();
 	} catch (error) {
 		console.log(error);
 	} finally {
@@ -109,7 +117,11 @@ async function selectAnswer(answer: number) {
 	}
 }
 
-function goToNextMilestone() {
+async function goToNextMilestone() {
+	if (continuousObservation) {
+		await backToGroupMilestones();
+		return;
+	}
 	const milestones: MilestonePublic[] | undefined =
 		contentStore.milestoneGroupData?.milestones;
 	if (!milestones) return;
@@ -142,9 +154,7 @@ async function setup() {
 		return;
 	}
 
-	const response = await getCurrentMilestoneAnswerSession({
-		path: { child_id: currentChild.id },
-	});
+	const response = await loadMilestoneAnswersToEdit(currentChild.id);
 
 	if (response.error) {
 		console.log("Error when retrieving milestone answer session");
@@ -161,8 +171,10 @@ async function setup() {
 }
 
 let milestoneAnswerSession = $state(
-	null as MilestoneAnswerSessionPublic | null | undefined,
+	null as MilestoneAnswersToEdit | null | undefined,
 );
+// in continuous observation one milestone is picked at a time, from the group's milestones
+const continuousObservation = $derived(milestoneAnswerSession?.round === null);
 let currentMilestoneIndex = $state(contentStore.milestoneIndex);
 let currentMilestone = $state(undefined as MilestonePublic | undefined);
 let modalImagePreviewOpen = $state(false);
@@ -347,7 +359,6 @@ const breadcrumbdata = $derived([
                     <div class="flex flex-row justify-center ">
                         <Button
                                 color="light"
-                                disabled={currentMilestoneIndex === 0}
                                 onclick={prevMilestone}
                                 class="m-1 mt-4 text-gray-700 dark:text-gray-400"
                         >

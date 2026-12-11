@@ -39,7 +39,7 @@ test("/userLand/children - Childs Milestone % gets updated when you select it to
 	await page.getByText(childName).click();
 
 	// Navigate to milestones
-	await page.getByRole("button", { name: "Weiter zu Meilensteinen" }).click();
+	await page.getByRole("button", { name: "Bestandsaufnahme" }).click();
 
 	// Select milestone group "Reading skills"
 	await page.locator('h5:has-text("Textlesen")').click();
@@ -64,7 +64,7 @@ test("/userLand/children - Childs Milestone % gets updated when you select it to
 
 	await page.getByText(childName).click();
 
-	await page.getByRole("button", { name: "Weiter zu Meilensteinen" }).click();
+	await page.getByRole("button", { name: "Bestandsaufnahme" }).click();
 
 	await expect(page.getByText("25%")).toBeVisible();
 });

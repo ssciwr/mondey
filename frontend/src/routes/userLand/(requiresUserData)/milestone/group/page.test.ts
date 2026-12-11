@@ -18,6 +18,8 @@ vi.hoisted(() => {
 const mocks = vi.hoisted(() => ({
 	completeMilestoneAnswerSession: vi.fn(),
 	getAdminSettings: vi.fn(),
+	getContinuousMilestoneAnswers: vi.fn(),
+	getContinuousMilestoneGroups: vi.fn(),
 	getCurrentMilestoneAnswerSession: vi.fn(),
 	getMilestoneGroups: vi.fn(),
 }));
@@ -30,6 +32,7 @@ vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
 import { goto } from "$app/navigation";
+import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import MilestoneGroupPage from "./+page.svelte";
 
@@ -37,6 +40,7 @@ const deadline = new Date(2026, 11, 9, 12).toISOString();
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	contentStore.continuousObservation = false;
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
 	mocks.getMilestoneGroups.mockResolvedValue({ data: [] });
 });
@@ -89,4 +93,48 @@ it("submits completion once and opens feedback", async () => {
 	await waitFor(() =>
 		expect(goto).toHaveBeenCalledWith("/userLand/children/feedback"),
 	);
+});
+
+it("has no deadline or completion in continuous observation", async () => {
+	contentStore.continuousObservation = true;
+	mocks.getContinuousMilestoneGroups.mockResolvedValue({
+		data: [
+			{
+				id: 1,
+				text: { de: { title: "Bewegung", desc: "" } },
+				milestones: [{ id: 1 }, { id: 2 }],
+			},
+		],
+	});
+	mocks.getContinuousMilestoneAnswers.mockResolvedValue({
+		data: {
+			child_id: 1,
+			answers: {
+				1: { milestone_id: 1, answer: 3 },
+				2: { milestone_id: 2, answer: -1 },
+			},
+		},
+	});
+	render(MilestoneGroupPage);
+	await screen.findByText(tr.milestone.continuousObservationHint);
+	expect(
+		screen.getByText(tr.milestone.continuousObservationProgressHint),
+	).toBeTruthy();
+	expect(screen.getByText("Bewegung")).toBeTruthy();
+	expect(
+		screen.queryByText(tr.milestone.milestoneGroupProgressHint),
+	).toBeNull();
+	expect(screen.queryByText(/Für ein neues Feedback/)).toBeNull();
+	expect(
+		screen.queryByRole("button", { name: tr.milestone.completeRound }),
+	).toBeNull();
+	for (const getContinuous of [
+		mocks.getContinuousMilestoneGroups,
+		mocks.getContinuousMilestoneAnswers,
+	]) {
+		expect(getContinuous).toHaveBeenCalledWith({ path: { child_id: 1 } });
+	}
+	// continuous observation does not start a round
+	expect(mocks.getCurrentMilestoneAnswerSession).not.toHaveBeenCalled();
+	expect(mocks.getMilestoneGroups).not.toHaveBeenCalled();
 });
