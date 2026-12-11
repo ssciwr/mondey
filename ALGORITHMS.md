@@ -16,10 +16,21 @@ A parent answers each milestone on a four point scale, stored as `0`–`3`:
 `-1` means the milestone was presented but not answered. An answer session containing a
 `-1` is marked incomplete and takes no part in the statistics.
 
+Milestones are answered in one of two ways:
+
+- in an **observation round** (Bestandsaufnahme, `MilestoneAnswerSession`): the child's
+  observers answer every milestone in the round within its deadline. A completed round is
+  shown as a dated tab of feedback, and is used in the statistics.
+- in **continuous observation**: an observer answers any milestone whenever they notice a
+  change. These answers belong to no round (`answer_session_id` is `NULL`): every one is
+  kept with its date and observer, but they are not used in the statistics. They are
+  exported for research as a separate table.
+
 ### Which milestones a child is asked
 
 When an answer session is created
-(`current_milestone_answer_session`), it contains the milestones that are:
+(`get_or_create_current_milestone_answer_session`), it contains the milestones that are
+(`milestones_for_new_round`):
 
 - age relevant: `relevant_age_min <= child_age <= relevant_age_max`, using the values on
   the `milestone` table; and
@@ -36,6 +47,17 @@ So a milestone is absent from a session for one of these reasons:
 | The child is **too young** to be asked | Nothing directly; the population is the best guide |
 | The child is **too old** and was never asked | Nothing directly; the population is the best guide |
 | The milestone **did not exist** when the session was answered | Nothing directly; the population is the best guide |
+
+Continuous observation asks about the same milestones that a new round would ask about
+today. Only answers in completed rounds count as achieved: a milestone answered `3` in
+continuous observation is still asked about in the next round.
+
+### The latest answers
+
+The latest answer to a milestone (`latest_milestone_answers`) is the one saved most
+recently (`answered_at`), whether in a round (completed, open or expired) or in continuous
+observation. Each milestone in a new round starts with its latest answer. Answers carried
+into a round in this way keep the time they were first saved.
 
 ## The milestone age curve
 
@@ -144,6 +166,9 @@ Per milestone, for each answer in the session (`compute_feedback_milestone`):
 | answer is 1 | yellow (0) |
 | answer is 2 or 3 | green (1) |
 
+Milestones that have not been answered yet (`-1`), which only the current feedback can have,
+get no feedback.
+
 ### Milestone group feedback (summary)
 
 Per milestone group (`compute_milestonegroup_feedback_summary`), the child's average score
@@ -154,10 +179,20 @@ and child age (`compute_feedback_milestone_group`):
 
 | Condition | Feedback |
 | --- | --- |
+| A milestone in the group has not been answered yet (`-1`) | invalid (-2) |
 | Fewer than 5 answer sessions in the statistics for this group and age | invalid (-2) |
 | `score < mean - 2 * stddev` | red (-1) |
 | `mean - 2 * stddev <= score < mean - stddev` | yellow (0) |
 | `score >= mean - stddev` | green (1) |
+
+### Current feedback
+
+Besides the feedback for each completed round, the "Aktuell" tab shows the current
+feedback (`current_milestone_answers`). It is calculated in the same way, as if for a
+round started now, at the child's current age, from the latest answer to each milestone
+that a new round would ask about today. A milestone group gets feedback only once every
+one of these milestones in it has been answered. It is calculated when it is requested,
+and it is not saved.
 
 ## Adding a milestone
 

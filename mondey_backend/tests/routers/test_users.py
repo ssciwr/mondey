@@ -8,6 +8,7 @@ from sqlmodel import Session
 from sqlmodel import col
 
 from mondey_backend.models.children import Child
+from mondey_backend.models.milestones import AdminSettings
 from mondey_backend.models.milestones import Milestone
 from mondey_backend.models.milestones import MilestoneAnswer
 from mondey_backend.models.milestones import MilestoneAnswerSession
@@ -254,6 +255,7 @@ def test_delete_child_retains_answers(
     # Add a MilestoneAnswer to the session
     milestone_answer = MilestoneAnswer(
         answer_session_id=milestone_answer_session.id,
+        child_id=new_child_id,
         milestone_id=1,
         milestone_group_id=1,
         answer=2,
@@ -454,14 +456,33 @@ def test_new_milestone_round_copies_scores_from_before_timestamps_were_recorded(
     }
 
 
-def test_new_milestone_round_prefers_the_latest_round_with_backfilled_dates(
+def test_new_milestone_round_prefers_the_latest_saved_answer(
     user_client: TestClient, session: Session
 ):
     older = session.get(MilestoneAnswerSession, 2)
     latest = session.get(MilestoneAnswerSession, 4)
     assert older is not None and latest is not None
     older.created_at = latest.created_at - datetime.timedelta(days=1)
+    latest.answers[1].answered_at = latest.created_at + datetime.timedelta(days=1)
     older.answers[1].answered_at = latest.created_at + datetime.timedelta(days=4)
+    assert older.answers[1].answer != latest.answers[1].answer
+    session.commit()
+
+    response = user_client.get("/users/milestone-answers/1")
+    assert response.status_code == 200
+    assert response.json()["answers"]["1"]["answer"] == older.answers[1].answer
+
+
+def test_new_milestone_round_prefers_the_later_round_for_answers_saved_together(
+    user_client: TestClient, session: Session
+):
+    older = session.get(MilestoneAnswerSession, 2)
+    latest = session.get(MilestoneAnswerSession, 4)
+    assert older is not None and latest is not None
+    saved_at = latest.created_at + datetime.timedelta(days=1)
+    latest.answers[1].answered_at = saved_at
+    older.answers[1].answered_at = saved_at
+    assert older.answers[1].answer != latest.answers[1].answer
     session.commit()
 
     response = user_client.get("/users/milestone-answers/1")
@@ -698,7 +719,7 @@ def test_fully_answered_round_completes_at_its_deadline(
 def test_deleted_child_answer_sessions_are_inaccessible(user_client: TestClient):
     current = user_client.get("/users/milestone-answers/1").json()
     milestone_id = next(iter(current["answers"]))
-    assert user_client.get("/users/feedback/answersession=1/summary").status_code == 200
+    assert user_client.get("/users/feedback/answersession=1").status_code == 200
 
     assert user_client.delete("/users/children/1?dry_run=false").status_code == 200
 
@@ -710,12 +731,7 @@ def test_deleted_child_answer_sessions_are_inaccessible(user_client: TestClient)
     complete = user_client.post(f"/users/milestone-answers/{current['id']}/complete")
     assert complete.status_code == 404
     assert user_client.get("/users/milestone-answers-sessions/1").status_code == 404
-    for path in [
-        "/users/feedback/answersession=1",
-        "/users/feedback/answersession=1/summary",
-        "/users/feedback/answersession=1/detailed",
-    ]:
-        assert user_client.get(path).status_code == 404
+    assert user_client.get("/users/feedback/answersession=1").status_code == 404
 
 
 def test_empty_round_cannot_complete(user_client: TestClient, session: Session):
@@ -882,58 +898,54 @@ def test_update_current_child_answers_no_prexisting(
     assert response.status_code == 404
 
 
-def test_get_summary_feedback_for_session(user_client: TestClient):
-    response = user_client.get("/users/feedback/answersession=1/summary")
+def test_get_feedback_for_session(user_client: TestClient):
+    response = user_client.get("/users/feedback/answersession=1")
     assert response.status_code == 200
+    feedback = response.json()
+    assert list(feedback["milestone_groups"].keys()) == ["1"]
     # not enough samples to provide milestone group feedback
-    assert response.json() == {"1": -2}
+    assert feedback["summary"] == {"1": -2}
+    assert feedback["detailed"] == {"1": {"1": 0, "2": 1}}
 
 
 @pytest.mark.parametrize(
-    "path",
-    [
-        "/users/feedback/answersession=1",
-        "/users/feedback/answersession=1/summary",
-        "/users/feedback/answersession=1/detailed",
-    ],
+    ("client_type", "status_code"),
+    [("public_client", 401), ("research_client", 404), ("admin_client", 200)],
 )
-def test_feedback_requires_authentication(public_client: TestClient, path: str):
-    response = public_client.get(path)
-    assert response.status_code == 401
+def test_feedback_for_session_access(
+    client_type: str, status_code: int, request: pytest.FixtureRequest
+):
+    client = request.getfixturevalue(client_type)
+    assert client.get("/users/feedback/answersession=1").status_code == status_code
+
+
+def test_get_feedback_for_session_invalid(user_client: TestClient):
+    response = user_client.get("/users/feedback/answersession=12")
+    assert response.status_code == 404
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("hidden", "summary", "detailed"),
     [
-        "/users/feedback/answersession=1",
-        "/users/feedback/answersession=1/summary",
-        "/users/feedback/answersession=1/detailed",
+        ("hide_all_feedback", {}, {}),
+        ("hide_milestone_group_feedback", {}, {"1": {"1": 0, "2": 1}}),
+        ("hide_milestone_feedback", {"1": -2}, {}),
     ],
 )
-def test_feedback_rejects_non_owner(research_client: TestClient, path: str):
-    response = research_client.get(path)
-    assert response.status_code == 404
-
-
-def test_get_summary_feedback_allows_admin(admin_client: TestClient):
-    response = admin_client.get("/users/feedback/answersession=1/summary")
-    assert response.status_code == 200
-
-
-def test_get_summary_feedback_for_session_invalid(user_client: TestClient):
-    response = user_client.get("/users/feedback/answersession=12/summary")
-    assert response.status_code == 404
-
-
-def test_get_detailed_feedback_for_session(user_client: TestClient):
-    response = user_client.get("/users/feedback/answersession=1/detailed")
-    assert response.status_code == 200
-    assert response.json() == {"1": {"1": 0, "2": 1}}
-
-
-def test_get_detailed_feedback_for_session_invalid(user_client: TestClient):
-    response = user_client.get("/users/feedback/answersession=12/detailed")
-    assert response.status_code == 404
+def test_feedback_for_session_hidden(
+    user_client: TestClient,
+    session: Session,
+    hidden: str,
+    summary: dict,
+    detailed: dict,
+):
+    session.add(AdminSettings(id=1, **{hidden: True}))
+    session.commit()
+    feedback = user_client.get("/users/feedback/answersession=1").json()
+    # the milestone groups are still shown
+    assert list(feedback["milestone_groups"].keys()) == ["1"]
+    assert feedback["summary"] == summary
+    assert feedback["detailed"] == detailed
 
 
 def test_get_milestone_answer_sessions_for_statistics(user_client: TestClient):

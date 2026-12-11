@@ -6,20 +6,20 @@ import {
 	RectangleListOutline,
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
-import {
-	type MilestoneAnswerSessionPublic,
-	getCurrentMilestoneAnswerSession,
-} from "#lib/client/index.ts";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import WhiteCircle from "#lib/components/WhiteCircle.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import {
+	type MilestoneAnswersToEdit,
+	loadMilestoneAnswersToEdit,
+} from "#lib/milestoneAnswers.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 
-async function setup(): Promise<MilestoneAnswerSessionPublic | null> {
+async function setup(): Promise<MilestoneAnswersToEdit | null> {
 	if (!currentChild?.id) {
 		await goto("/userLand/children");
 		return null;
@@ -37,9 +37,7 @@ async function setup(): Promise<MilestoneAnswerSessionPublic | null> {
 	}
 	await currentChild.load_data();
 
-	const { data, error } = await getCurrentMilestoneAnswerSession({
-		path: { child_id: currentChild.id },
-	});
+	const { data, error } = await loadMilestoneAnswersToEdit(currentChild.id);
 	if (error || !data) {
 		console.log("Error when retrieving milestone answer session");
 		alertStore.showAlert(

@@ -479,12 +479,20 @@ def test_get_milestone_answer_sessions(admin_client: TestClient, session):
     )
     session.add(
         MilestoneAnswer(
-            answer_session_id=666, milestone_id=1, milestone_group_id=1, answer=3
+            answer_session_id=666,
+            child_id=1,
+            milestone_id=1,
+            milestone_group_id=1,
+            answer=3,
         )
     )
     session.add(
         MilestoneAnswer(
-            answer_session_id=666, milestone_id=2, milestone_group_id=1, answer=3
+            answer_session_id=666,
+            child_id=1,
+            milestone_id=2,
+            milestone_group_id=1,
+            answer=3,
         )
     )
     # the new answer session is not yet included in the statistics

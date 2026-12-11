@@ -284,6 +284,86 @@ def latest_completed_milestone_answer_session(
     return milestone_answer_session
 
 
+def milestones_for_new_round(session: SessionDep, child: Child) -> list[Milestone]:
+    """
+    The milestones that a new observation round for this child would ask about today,
+    which are also the milestones asked about in continuous observation: see
+    ALGORITHMS.md.
+    """
+    if child.id is None:
+        raise ValueError("Child has no ID")
+    child_age_months = get_child_age_in_months(child)
+    # get all age-relevant milestones for this child
+    milestones = session.exec(
+        select(Milestone)
+        .where(child_age_months >= col(Milestone.relevant_age_min))
+        .where(child_age_months <= col(Milestone.relevant_age_max))
+        .order_by(col(Milestone.id))
+    ).all()
+    achieved_milestone_ids = get_previously_achieved_milestone_ids(
+        session, child.id, datetime.datetime.now(datetime.UTC)
+    )
+    # only include milestones if they have not already been achieved by this child
+    milestones_to_answer = [
+        milestone
+        for milestone in milestones
+        if milestone.id not in achieved_milestone_ids
+    ]
+    # also include any unachieved milestones from the previous round
+    prev_answer_session = latest_completed_milestone_answer_session(session, child.id)
+    if prev_answer_session is not None:
+        relevant_milestone_ids = {m.id for m in milestones}
+        unachieved_milestone_ids = [
+            milestone_id
+            for milestone_id, milestone_answer in prev_answer_session.answers.items()
+            if milestone_answer.answer < 3
+            and milestone_id not in relevant_milestone_ids
+        ]
+        if unachieved_milestone_ids:
+            milestones_to_answer.extend(
+                session.exec(
+                    select(Milestone)
+                    .where(col(Milestone.id).in_(unachieved_milestone_ids))
+                    .order_by(col(Milestone.id))
+                ).all()
+            )
+    return milestones_to_answer
+
+
+def prefilled_milestone_answers(
+    session: SessionDep, child: Child
+) -> dict[int, MilestoneAnswer]:
+    """
+    Unsaved answers to the milestones a new round would ask about today, by milestone
+    id: each with its latest answer, from an earlier round or from continuous
+    observation, or -1 if it has not been answered yet.
+    """
+    if child.id is None:
+        raise ValueError("Child has no ID")
+    milestones = milestones_for_new_round(session, child)
+    latest_answers = latest_milestone_answers(
+        session, child.id, [milestone.id for milestone in milestones]
+    )
+    answers: dict[int, MilestoneAnswer] = {}
+    for milestone in milestones:
+        if milestone.group_id is None:
+            raise ValueError(f"Milestone {milestone.id} has no group ID")
+        if milestone.id is None:
+            raise ValueError("Milestone has no ID")
+        latest_answer = latest_answers.get(milestone.id)
+        answers[milestone.id] = MilestoneAnswer(
+            child_id=child.id,
+            milestone_id=milestone.id,
+            milestone_group_id=milestone.group_id,
+            answer=latest_answer.answer
+            if latest_answer
+            else MILESTONE_ANSWER_UNANSWERED,
+            answered_at=latest_answer.answered_at if latest_answer else None,
+            user_id=latest_answer.user_id if latest_answer else None,
+        )
+    return answers
+
+
 def get_or_create_current_milestone_answer_session(
     session: SessionDep, current_active_user: User, child_id: int
 ) -> MilestoneAnswerSession:
@@ -304,54 +384,6 @@ def get_or_create_current_milestone_answer_session(
             included_in_statistics=False,
             suspicious_state=SuspiciousState.unknown,
         )
-        child_age_months = get_child_age_in_months(child)
-        # get all age-relevant milestones for this child
-        milestones = session.exec(
-            select(Milestone)
-            .where(child_age_months >= col(Milestone.relevant_age_min))
-            .where(child_age_months <= col(Milestone.relevant_age_max))
-        ).all()
-        prev_answer_session = latest_completed_milestone_answer_session(
-            session, child_id
-        )
-        all_prev_answer_session_ids = session.exec(
-            select(MilestoneAnswerSession.id)
-            .where(col(MilestoneAnswerSession.child_id) == child_id)
-            .where(col(MilestoneAnswerSession.completed))
-        ).all()
-        milestones_to_answer = []
-        for milestone in milestones:
-            # only include milestones if they have not already been achieved by this child
-            if (
-                prev_answer_session is None
-                or session.exec(
-                    select(MilestoneAnswer)
-                    .where(col(MilestoneAnswer.milestone_id) == milestone.id)
-                    .where(
-                        col(MilestoneAnswer.answer_session_id).in_(
-                            all_prev_answer_session_ids
-                        )
-                    )
-                    .where(col(MilestoneAnswer.answer) == 3)
-                ).first()
-                is None
-            ):
-                milestones_to_answer.append(milestone)
-        # also include any unachieved milestones from the previous session
-        if prev_answer_session is not None:
-            relevant_milestone_ids = {m.id for m in milestones}
-            for (
-                prev_milestone_id,
-                milestone_answer,
-            ) in prev_answer_session.answers.items():
-                if (
-                    milestone_answer.answer < 3
-                    and prev_milestone_id not in relevant_milestone_ids
-                ):
-                    prev_milestone = session.get(Milestone, prev_milestone_id)
-                    if prev_milestone is not None:
-                        milestones_to_answer.append(prev_milestone)
-
         session.add(milestone_answer_session)
         try:
             session.flush()
@@ -362,65 +394,42 @@ def get_or_create_current_milestone_answer_session(
             if existing is None:
                 raise
             return existing
-        previous_answers = _get_previous_milestone_answers(
-            session,
-            milestone_answer_session,
-            [milestone.id for milestone in milestones_to_answer],
-        )
-        for milestone in milestones_to_answer:
-            if milestone.group_id is None:
-                raise ValueError(f"Milestone {milestone.id} has no group ID")
-            if milestone.id is None:
-                raise ValueError("Milestone has no ID")
-            previous_answer = previous_answers.get(milestone.id)
-            session.add(
-                MilestoneAnswer(
-                    answer_session_id=milestone_answer_session.id,
-                    milestone_id=milestone.id,
-                    milestone_group_id=milestone.group_id,
-                    answer=previous_answer.answer
-                    if previous_answer
-                    else MILESTONE_ANSWER_UNANSWERED,
-                    answered_at=previous_answer.answered_at
-                    if previous_answer
-                    else None,
-                    user_id=previous_answer.user_id if previous_answer else None,
-                )
-            )
+        for answer in prefilled_milestone_answers(session, child).values():
+            answer.answer_session_id = milestone_answer_session.id
+            session.add(answer)
         session.commit()
     return milestone_answer_session
 
 
-def _get_previous_milestone_answers(
+def latest_milestone_answers(
     session: SessionDep,
-    current_session: MilestoneAnswerSession,
+    child_id: int | None,
     milestone_ids: Sequence[int | None],
 ) -> dict[int, MilestoneAnswer]:
+    """
+    The latest answer to each of these milestones for this child, whether it was given
+    in an observation round (completed, open or expired) or in continuous observation.
+    """
     if not milestone_ids:
         return {}
 
-    # Round order also works for scores with estimated or carried-forward dates.
     ranked_answers = (
         sqlalchemy_select(
-            col(MilestoneAnswer.milestone_id),
-            col(MilestoneAnswer.answer_session_id),
+            col(MilestoneAnswer.id),
             func.row_number()
             .over(
                 partition_by=col(MilestoneAnswer.milestone_id),
+                # Answers carried over into a later round keep the time they were
+                # saved, and the ids of answers follow the order of their rounds.
                 order_by=(
-                    col(MilestoneAnswerSession.created_at).desc(),
-                    col(MilestoneAnswerSession.id).desc(),
+                    col(MilestoneAnswer.answered_at).desc().nulls_last(),
+                    col(MilestoneAnswer.id).desc(),
                 ),
             )
             .label("answer_rank"),
         )
-        .join(
-            MilestoneAnswerSession,
-            col(MilestoneAnswerSession.id) == col(MilestoneAnswer.answer_session_id),
-        )
         .where(
-            col(MilestoneAnswerSession.child_id) == current_session.child_id,
-            col(MilestoneAnswerSession.id) != current_session.id,
+            col(MilestoneAnswer.child_id) == child_id,
             col(MilestoneAnswer.milestone_id).in_(milestone_ids),
             col(MilestoneAnswer.answer) >= MILESTONE_ANSWER_MIN,
         )
@@ -428,14 +437,7 @@ def _get_previous_milestone_answers(
     )
     rows = session.exec(
         select(MilestoneAnswer)
-        .join(
-            ranked_answers,
-            (col(MilestoneAnswer.milestone_id) == ranked_answers.c.milestone_id)
-            & (
-                col(MilestoneAnswer.answer_session_id)
-                == ranked_answers.c.answer_session_id
-            ),
-        )
+        .join(ranked_answers, col(MilestoneAnswer.id) == ranked_answers.c.id)
         .where(ranked_answers.c.answer_rank == 1)
     )
     return {
@@ -443,6 +445,31 @@ def _get_previous_milestone_answers(
         for answer in rows
         if answer.milestone_id is not None
     }
+
+
+def current_milestone_answers(
+    session: SessionDep, child: Child
+) -> MilestoneAnswerSession:
+    """
+    A round that is not saved, of the milestones a new round would ask about today with
+    their latest answers, or -1 if a milestone has not been answered yet.
+
+    It is what continuous observation shows, and what the current feedback is
+    calculated from: it is dated now, so its child age is the child's current age.
+    """
+    if child.id is None:
+        raise ValueError("Child has no ID")
+    # never added to the database session, so it is never saved; it is dated now
+    answer_session = MilestoneAnswerSession(
+        child_id=child.id,
+        user_id=child.user_id,
+        completed=False,
+        expired=False,
+        included_in_statistics=False,
+        suspicious_state=SuspiciousState.unknown,
+    )
+    answer_session.answers = prefilled_milestone_answers(session, child)
+    return answer_session
 
 
 def get_previously_achieved_milestone_ids(
@@ -1073,8 +1100,7 @@ def count_users_mondey_data(session: SessionDep, user_id: int) -> dict[str, int]
     affected_answers = session.exec(
         select(func.count())
         .select_from(MilestoneAnswer)
-        .join(MilestoneAnswerSession)
-        .where(col(MilestoneAnswerSession.child_id).in_(child_ids))
+        .where(col(MilestoneAnswer.child_id).in_(child_ids))
     ).one()
     affected_answers += session.exec(
         select(func.count())

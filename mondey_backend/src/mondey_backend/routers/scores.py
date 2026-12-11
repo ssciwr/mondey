@@ -8,6 +8,7 @@ from sqlmodel import select
 
 from ..dependencies import SessionDep
 from ..logging import logger
+from ..models.milestones import MILESTONE_ANSWER_MIN
 from ..models.milestones import Milestone
 from ..models.milestones import MilestoneAnswerSession
 from ..models.milestones import MilestoneGroupAgeScore
@@ -152,6 +153,9 @@ def compute_milestonegroup_feedback_summary(
     milestones = session.exec(select(Milestone)).all()
     milestone_group_answers: dict[int, list[float]] = defaultdict(list)
     milestone_group_ids = set()
+    # groups with a milestone that has not been answered yet, which only the current
+    # answers can have: a completed round has an answer for every milestone
+    unanswered_milestone_group_ids = set()
     achieved_milestone_ids = get_previously_achieved_milestone_ids(
         session, answersession.child_id, answersession.created_at
     )
@@ -161,6 +165,8 @@ def compute_milestonegroup_feedback_summary(
         if answer is not None:
             # only provide feedback for a milestone group if the answer session contains at least one milestone in the group
             milestone_group_ids.add(answer.milestone_group_id)
+            if answer.answer < MILESTONE_ANSWER_MIN:
+                unanswered_milestone_group_ids.add(answer.milestone_group_id)
         # this score is compared against the milestone group statistics, so it has to be
         # calculated over the same milestones that those are calculated over: the ones
         # with a fitted age curve.
@@ -184,7 +190,8 @@ def compute_milestonegroup_feedback_summary(
         logger.debug(f"  milestone_group_id: {milestone_group_id}")
         answers = milestone_group_answers[milestone_group_id]
         logger.debug(f"  answers: {answers}")
-        if not answers:
+        if milestone_group_id in unanswered_milestone_group_ids or not answers:
+            # not every milestone in this group has been answered, or
             # no milestone in this group has a usable age curve, so there is no score to
             # compare against the statistics for this group
             feedback[milestone_group_id] = TrafficLight.invalid.value
@@ -233,6 +240,9 @@ def compute_milestonegroup_feedback_detailed(
     feedback: dict[int, dict[int, int]] = defaultdict(dict)
     for milestone_id, answer in answersession.answers.items():
         logger.debug(f"  milestone_id: {milestone_id}, answer: {answer.answer}")
+        if answer.answer < MILESTONE_ANSWER_MIN:
+            # a milestone in the current answers that has not been answered yet
+            continue
         milestone = session.get(Milestone, milestone_id)
         feedback_value = compute_feedback_milestone(milestone, child_age, answer.answer)
         feedback[answer.milestone_group_id][answer.milestone_id] = feedback_value  # type: ignore

@@ -16,8 +16,10 @@ vi.hoisted(() => {
 });
 
 const mocks = vi.hoisted(() => ({
+	addContinuousMilestoneAnswer: vi.fn(),
 	completeMilestoneAnswerSession: vi.fn(),
 	getAdminSettings: vi.fn(),
+	getContinuousMilestoneAnswers: vi.fn(),
 	getCurrentMilestoneAnswerSession: vi.fn(),
 	updateMilestoneAnswer: vi.fn(),
 }));
@@ -53,6 +55,7 @@ beforeEach(() => {
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
 	contentStore.milestoneIndex = 0;
 	contentStore.showIncompleteMilestonesOnly = false;
+	contentStore.continuousObservation = false;
 	contentStore.milestoneGroupData = {
 		text: { de: { title: "Bewegung" } },
 		milestones: [
@@ -119,6 +122,15 @@ it.each([
 		expect(
 			screen.getByRole("button", { name: label, pressed: true }).textContent,
 		).toContain("✓");
+		expect(goto).not.toHaveBeenCalled();
+
+		// the first milestone of the group, so going back goes to the group's milestones
+		await fireEvent.click(
+			screen.getByRole("button", { name: tr.milestone.prev }),
+		);
+		expect(goto).toHaveBeenCalledExactlyOnceWith(
+			"/userLand/milestone/overview",
+		);
 	},
 );
 
@@ -236,3 +248,58 @@ it("advances past answered milestones and returns to the filtered list", async (
 		expect(screen.queryByRole("heading", { name })).toBeNull();
 	}
 });
+
+function mockContinuousAnswers() {
+	contentStore.continuousObservation = true;
+	mocks.getContinuousMilestoneAnswers.mockResolvedValue({
+		data: {
+			child_id: 1,
+			answers: {
+				1: { milestone_id: 1, answer: 1, answered_at: previousAnswerDate },
+				2: { milestone_id: 2, answer: 2, answered_at: previousAnswerDate },
+			},
+		},
+	});
+}
+
+it("saves a continuous answer and goes back to the group's milestones", async () => {
+	mockContinuousAnswers();
+	mocks.addContinuousMilestoneAnswer.mockResolvedValue({
+		data: { milestone_id: 1, answer: 3, answered_at: currentAnswerDate },
+	});
+	render(MilestonePage);
+	await screen.findByText("Zuletzt bewertet am 23.11.2026");
+	await fireEvent.click(
+		screen.getByRole("button", { name: tr.milestone.answer3Text }),
+	);
+	await waitFor(() =>
+		expect(goto).toHaveBeenCalledExactlyOnceWith(
+			"/userLand/milestone/overview",
+		),
+	);
+	expect(mocks.addContinuousMilestoneAnswer).toHaveBeenCalledWith({
+		path: { child_id: 1 },
+		body: { milestone_id: 1, answer: 3 },
+	});
+	expect(mocks.getCurrentMilestoneAnswerSession).not.toHaveBeenCalled();
+	expect(mocks.updateMilestoneAnswer).not.toHaveBeenCalled();
+});
+
+it.each([
+	["leaving it for later", tr.milestone["answer-1Text"]],
+	["the back button", tr.milestone.prev],
+])(
+	"goes back to the group's milestones from a continuous answer with %s",
+	async (_, button) => {
+		mockContinuousAnswers();
+		render(MilestonePage);
+		await screen.findByText("Zuletzt bewertet am 23.11.2026");
+		await fireEvent.click(screen.getByRole("button", { name: button }));
+		await waitFor(() =>
+			expect(goto).toHaveBeenCalledExactlyOnceWith(
+				"/userLand/milestone/overview",
+			),
+		);
+		expect(mocks.addContinuousMilestoneAnswer).not.toHaveBeenCalled();
+	},
+);

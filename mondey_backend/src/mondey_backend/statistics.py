@@ -711,7 +711,12 @@ def make_datatable(
 def get_milestone_answers(session: SessionDep) -> pd.DataFrame:
     milestone_ids = session.exec(select(Milestone.id).order_by(col(Milestone.id))).all()
     milestone_answers: dict[int, dict[str, int]] = defaultdict(dict)
-    for answer in session.exec(select(MilestoneAnswer)).all():
+    # only the answers in observation rounds, not those from continuous observation
+    for answer in session.exec(
+        select(MilestoneAnswer).where(
+            col(MilestoneAnswer.answer_session_id).is_not(None)
+        )
+    ).all():
         milestone_answers[answer.answer_session_id][  # type: ignore
             f"milestone_id_{answer.milestone_id}"
         ] = answer.answer
@@ -866,8 +871,12 @@ def make_research_observer_tables(
         )
         if user_id is not None
     )
+    continuous_answers = continuous_research_answers(
+        session, test_user_ids, group_user_ids
+    )
     # only the questionnaires of the research group's accounts are exported
     observer_ids = {user_id for _, _, user_id in round_observers}
+    observer_ids.update(continuous_answers["observer_id"].tolist())
     if group_user_ids is not None:
         observer_ids.intersection_update(group_user_ids)
     observer_answers = get_answers(session, "user", user_ids=observer_ids).reindex(
@@ -882,7 +891,54 @@ def make_research_observer_tables(
         "independent_child_links": pd.DataFrame(
             links, columns=["child_id_a", "child_id_b"]
         ),
+        "continuous_milestone_answers": continuous_answers,
     }
+
+
+def continuous_research_answers(
+    session: SessionDep,
+    test_user_ids: list[int],
+    group_user_ids: list[int] | None,
+) -> pd.DataFrame:
+    """Every answer given in continuous observation, outside of an observation round.
+
+    These are not used in the statistics. Answers of test accounts and of children that
+    test accounts own are excluded, as are children outside the research group, if given.
+    """
+    query = (
+        select(MilestoneAnswer, Child)
+        .join(Child, col(MilestoneAnswer.child_id) == col(Child.id))
+        .where(
+            col(MilestoneAnswer.answer_session_id).is_(None),
+            col(MilestoneAnswer.user_id).not_in(test_user_ids),
+            col(Child.user_id).not_in(test_user_ids),
+        )
+        .order_by(col(MilestoneAnswer.id))
+    )
+    if group_user_ids is not None:
+        query = query.where(col(Child.user_id).in_(group_user_ids))
+    columns = [
+        "child_id",
+        "milestone_id",
+        "answer",
+        "answered_at",
+        "child_age",
+        "observer_id",
+    ]
+    rows = [
+        (
+            answer.child_id,
+            answer.milestone_id,
+            answer.answer,
+            answer.answered_at.isoformat() if answer.answered_at else None,
+            get_child_age_in_months(child, answer.answered_at.date())
+            if answer.answered_at
+            else None,
+            answer.user_id,
+        )
+        for answer, child in session.exec(query)
+    ]
+    return pd.DataFrame(rows, columns=columns)
 
 
 @dataclass

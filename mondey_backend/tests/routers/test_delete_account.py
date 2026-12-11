@@ -46,8 +46,9 @@ async def test_delete_owner_transfers_shared_child_to_chosen_inheritor(
     owner = await _set_password(user_session, USER_ID)
     session.add(ChildObserver(child_id=1, user_id=4))
     session.add(ChildObserver(child_id=1, user_id=2))
-    answer = session.get(MilestoneAnswer, (1, 1))
-    assert answer is not None
+    round_before = session.get(MilestoneAnswerSession, 1)
+    assert round_before is not None
+    answer = round_before.answers[1]
     score = answer.answer
     answer.user_id = USER_ID
     session.commit()
@@ -93,8 +94,7 @@ async def test_delete_owner_transfers_shared_child_to_chosen_inheritor(
     # the deleted account's answers are retained, with their attribution
     round_data = session.get(MilestoneAnswerSession, 1)
     assert round_data is not None and round_data.user_id == USER_ID
-    retained_answer = session.get(MilestoneAnswer, (1, 1))
-    assert retained_answer is not None
+    retained_answer = round_data.answers[1]
     assert retained_answer.user_id == USER_ID and retained_answer.answer == score
     deleted_user = await user_session.get(User, USER_ID, populate_existing=True)
     assert deleted_user is not None and deleted_user.deleted_at is not None

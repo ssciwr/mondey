@@ -38,7 +38,8 @@ export type ResearchStage = (typeof researchStages)[number];
 export type ObserverTableName =
 	| "answer_session_observers"
 	| "observer_answers"
-	| "independent_child_links";
+	| "independent_child_links"
+	| "continuous_milestone_answers";
 
 // A table as columns and rows, so that an empty table still has its header
 export type ObserverTable = { columns: string[]; data: unknown[][] };

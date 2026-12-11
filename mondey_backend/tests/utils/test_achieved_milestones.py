@@ -37,6 +37,7 @@ def make_session(
         session.add(
             MilestoneAnswer(
                 answer_session_id=session_id,
+                child_id=child_id,
                 milestone_id=milestone_id,
                 milestone_group_id=1,
                 answer=answer,
@@ -118,7 +119,11 @@ def test_achieved_milestones_ignores_incomplete_sessions(session):
     )
     session.add(
         MilestoneAnswer(
-            answer_session_id=104, milestone_id=1, milestone_group_id=1, answer=3
+            answer_session_id=104,
+            child_id=14,
+            milestone_id=1,
+            milestone_group_id=1,
+            answer=3,
         )
     )
     session.commit()
