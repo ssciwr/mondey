@@ -16,15 +16,15 @@ import {
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
-import {
-	type MilestoneAnswerSessionPublic,
-	type MilestonePublic,
-	getCurrentMilestoneAnswerSession,
-	updateMilestoneAnswer,
-} from "#lib/client/index.ts";
+import type { MilestonePublic } from "#lib/client/index.ts";
 import MilestoneButton from "#lib/components/MilestoneButton.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import {
+	type MilestoneAnswersToEdit,
+	loadMilestoneAnswersToEdit,
+	saveMilestoneAnswer,
+} from "#lib/milestoneAnswers.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
@@ -70,7 +70,8 @@ async function selectAnswer(answer: number) {
 		savingAnswer ||
 		!contentStore.milestoneGroupData?.milestones ||
 		!currentMilestone ||
-		!milestoneAnswerSession
+		!milestoneAnswerSession ||
+		currentChild.id === null
 	) {
 		return;
 	}
@@ -82,20 +83,22 @@ async function selectAnswer(answer: number) {
 	const answerSession = milestoneAnswerSession;
 	savingAnswer = true;
 	try {
-		const { data, error } = await updateMilestoneAnswer({
-			body: { milestone_id: milestone.id, answer },
-			path: {
-				milestone_answer_session_id: answerSession.id,
-			},
-		});
+		const { data, error } = await saveMilestoneAnswer(
+			currentChild.id,
+			answerSession,
+			milestone.id,
+			answer,
+		);
 		if (error) {
 			console.log(error);
 			return;
 		}
-		answerSession.answers[`${milestone.id}`] = data.answer;
+		answerSession.answers[`${milestone.id}`] = data;
+		// once the last milestone of a round is answered, go back to complete it
 		if (
+			answerSession.round !== null &&
 			!contentStore.showIncompleteMilestonesOnly &&
-			!answerSession.can_complete &&
+			!answerSession.round.can_complete &&
 			Object.values(answerSession.answers).every(({ answer }) => answer >= 0)
 		) {
 			await goto("/userLand/milestone/group");
@@ -142,9 +145,7 @@ async function setup() {
 		return;
 	}
 
-	const response = await getCurrentMilestoneAnswerSession({
-		path: { child_id: currentChild.id },
-	});
+	const response = await loadMilestoneAnswersToEdit(currentChild.id);
 
 	if (response.error) {
 		console.log("Error when retrieving milestone answer session");
@@ -161,7 +162,7 @@ async function setup() {
 }
 
 let milestoneAnswerSession = $state(
-	null as MilestoneAnswerSessionPublic | null | undefined,
+	null as MilestoneAnswersToEdit | null | undefined,
 );
 let currentMilestoneIndex = $state(contentStore.milestoneIndex);
 let currentMilestone = $state(undefined as MilestonePublic | undefined);

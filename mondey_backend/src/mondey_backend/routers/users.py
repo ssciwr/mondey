@@ -27,7 +27,9 @@ from ..models.children import ChildCreate
 from ..models.children import ChildPublic
 from ..models.children import ChildSummaryPublic
 from ..models.children import ChildUpdate
+from ..models.milestones import ContinuousMilestoneAnswersPublic
 from ..models.milestones import CurrentMilestoneAnswerSessionPublic
+from ..models.milestones import Milestone
 from ..models.milestones import MilestoneAnswer
 from ..models.milestones import MilestoneAnswerPublic
 from ..models.milestones import MilestoneAnswerResponse
@@ -59,8 +61,10 @@ from .utils import child_access_condition
 from .utils import child_image_path
 from .utils import count_users_mondey_data
 from .utils import current_milestone_answer_session
+from .utils import current_milestone_answers
 from .utils import expire_due_milestone_answer_sessions
 from .utils import expire_milestone_answer_session_if_due
+from .utils import get
 from .utils import get_admin_settings
 from .utils import get_db_child
 from .utils import get_db_milestone_answer_session
@@ -71,6 +75,26 @@ from .utils import remove_child_for_user
 from .utils import remove_users_children
 from .utils import session_remaining_seconds
 from .utils import write_image_file
+
+
+def summary_feedback(
+    session: SessionDep, answer_session: MilestoneAnswerSession
+) -> dict[int, int]:
+    admin_settings = get_admin_settings(session)
+    # Return empty feedback if milestone group feedback or all feedback is disabled
+    if admin_settings.hide_milestone_group_feedback or admin_settings.hide_all_feedback:
+        return {}
+    return compute_milestonegroup_feedback_summary(session, answer_session)
+
+
+def detailed_feedback(
+    session: SessionDep, answer_session: MilestoneAnswerSession
+) -> dict[int, dict[int, int]]:
+    admin_settings = get_admin_settings(session)
+    # Return empty feedback if milestone feedback or all feedback is disabled
+    if admin_settings.hide_milestone_feedback or admin_settings.hide_all_feedback:
+        return {}
+    return compute_milestonegroup_feedback_detailed(session, answer_session)
 
 
 def create_router() -> APIRouter:
@@ -248,8 +272,7 @@ def create_router() -> APIRouter:
         affected_child_answers = session.exec(
             select(func.count())
             .select_from(MilestoneAnswer)
-            .join(MilestoneAnswerSession)
-            .where(col(MilestoneAnswerSession.child_id) == child_id)
+            .where(col(MilestoneAnswer.child_id) == child_id)
         ).one()
         return {
             "ok": True,
@@ -372,6 +395,46 @@ def create_router() -> APIRouter:
         answer_session.mark_completed(now)
         session.commit()
         return answer_session
+
+    # continuous observation: answers that are not part of an observation round
+    @gated.get(
+        "/continuous-milestone-answers/{child_id}",
+        response_model=ContinuousMilestoneAnswersPublic,
+    )
+    def get_continuous_milestone_answers(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+    ):
+        child = get_db_child(session, current_active_user, child_id)
+        return current_milestone_answers(session, child)
+
+    @gated.put(
+        "/continuous-milestone-answers/{child_id}",
+        response_model=MilestoneAnswerPublic,
+    )
+    def add_continuous_milestone_answer(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+        answer: MilestoneAnswerUpdate,
+    ):
+        get_db_child(session, current_active_user, child_id, access="observe")
+        milestone = get(session, Milestone, answer.milestone_id)
+        if milestone.group_id is None:
+            raise HTTPException(404, "Milestone has no group")
+        # every answer is kept, the latest one is the current answer
+        milestone_answer = MilestoneAnswer(
+            child_id=child_id,
+            milestone_id=milestone.id,
+            milestone_group_id=milestone.group_id,
+            answer=answer.answer,
+            answered_at=datetime.now(UTC),
+            user_id=current_active_user.id,
+        )
+        session.add(milestone_answer)
+        session.commit()
+        return milestone_answer
 
     # Endpoints for answers to user question
     @router.get("/user-data-complete/")
@@ -501,17 +564,7 @@ def create_router() -> APIRouter:
         answersession = get_db_milestone_answer_session(
             session, current_active_user, answersession_id
         )
-        admin_settings = get_admin_settings(session)
-
-        # Return empty feedback if milestone group feedback or all feedback is disabled
-        if (
-            admin_settings.hide_milestone_group_feedback
-            or admin_settings.hide_all_feedback
-        ):
-            return {}
-
-        feedback = compute_milestonegroup_feedback_summary(session, answersession)
-        return feedback
+        return summary_feedback(session, answersession)
 
     @router.get(
         "/feedback/answersession={answersession_id}/detailed",
@@ -525,14 +578,47 @@ def create_router() -> APIRouter:
         answersession = get_db_milestone_answer_session(
             session, current_active_user, answersession_id
         )
-        admin_settings = get_admin_settings(session)
+        return detailed_feedback(session, answersession)
 
-        # Return empty feedback if milestone feedback or all feedback is disabled
-        if admin_settings.hide_milestone_feedback or admin_settings.hide_all_feedback:
-            return {}
+    # the current feedback, from the latest answers to the milestones a new round
+    # would ask about today
+    @router.get(
+        "/feedback/child={child_id}/current",
+        response_model=dict[int, MilestoneGroupPublic],
+    )
+    def get_milestonegroups_for_current_answers(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+    ):
+        child = get_db_child(session, current_active_user, child_id)
+        return get_milestonegroups_for_answersession(
+            session, current_milestone_answers(session, child)
+        )
 
-        feedback = compute_milestonegroup_feedback_detailed(session, answersession)
-        return feedback
+    @router.get(
+        "/feedback/child={child_id}/current/summary",
+        response_model=dict[int, int],
+    )
+    def get_summary_feedback_for_current_answers(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+    ) -> dict[int, int]:
+        child = get_db_child(session, current_active_user, child_id)
+        return summary_feedback(session, current_milestone_answers(session, child))
+
+    @router.get(
+        "/feedback/child={child_id}/current/detailed",
+        response_model=dict[int, dict[int, int]],
+    )
+    def get_detailed_feedback_for_current_answers(
+        session: SessionDep,
+        current_active_user: CurrentActiveUserDep,
+        child_id: int,
+    ) -> dict[int, dict[int, int]]:
+        child = get_db_child(session, current_active_user, child_id)
+        return detailed_feedback(session, current_milestone_answers(session, child))
 
     router.include_router(gated)
     return router

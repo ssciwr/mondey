@@ -9,19 +9,20 @@ import {
 } from "flowbite-svelte-icons";
 import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
-	type CurrentMilestoneAnswerSessionPublic,
-	type MilestoneAnswerSessionPublic,
 	type MilestonePublic,
 	completeMilestoneAnswerSession,
 	getAdminSettings,
-	getCurrentMilestoneAnswerSession,
-	getMilestoneGroups,
 } from "#lib/client/index.ts";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
 import Progress from "#lib/components/DataDisplay/Progress.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import {
+	type MilestoneAnswersToEdit,
+	loadMilestoneAnswersToEdit,
+	loadMilestoneGroupsToAnswer,
+} from "#lib/milestoneAnswers.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { contentStore } from "#lib/stores/contentStore.svelte.ts";
@@ -30,7 +31,7 @@ import { formatLocalizedDate } from "#lib/util.ts";
 
 function computeProgress(
 	milestones: MilestonePublic[] | undefined,
-	answerSession: MilestoneAnswerSessionPublic,
+	answerSession: MilestoneAnswersToEdit,
 ): number {
 	if (milestones === undefined) {
 		return 0;
@@ -58,7 +59,7 @@ type MilestoneGroupDisplayData = {
 type SetupResult = {
 	milestoneGroupData: MilestoneGroupDisplayData[];
 	showProgress: boolean;
-	answerSession: CurrentMilestoneAnswerSessionPublic;
+	answerSession: MilestoneAnswersToEdit;
 };
 
 async function setup(): Promise<SetupResult | null> {
@@ -86,9 +87,7 @@ async function setup(): Promise<SetupResult | null> {
 		);
 	}
 
-	const milestoneGroups = await getMilestoneGroups({
-		path: { child_id: currentChild.id },
-	});
+	const milestoneGroups = await loadMilestoneGroupsToAnswer(currentChild.id);
 
 	if (milestoneGroups.error) {
 		console.log("Error when retrieving milestone group data");
@@ -101,9 +100,7 @@ async function setup(): Promise<SetupResult | null> {
 		return null;
 	}
 
-	const answerSession = await getCurrentMilestoneAnswerSession({
-		path: { child_id: currentChild.id },
-	});
+	const answerSession = await loadMilestoneAnswersToEdit(currentChild.id);
 
 	if (answerSession.error) {
 		console.log("Error when retrieving answer data");
@@ -197,26 +194,37 @@ let showIncompleteOnly = $state(false);
     {#if result}
         {@const milestoneGroups = result.milestoneGroupData}
         {@const showProgress = result.showProgress}
-        {@const deadline = formatLocalizedDate(new Date(result.answerSession.deadline), i18n.locale)}
+        {@const round = result.answerSession.round}
         <div class="flex flex-col md:rounded-t-lg">
             <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
             <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
             </h3>
-            {#if showProgress}
+            {#if round === null}
                 <p class="mt-2 text-gray-700 dark:text-gray-300">
-                    {i18n.tr.milestone.milestoneGroupProgressHint}
+                    {i18n.tr.milestone.continuousObservationHint || translationIds.milestone.continuousObservationHint}
                 </p>
-            {/if}
-            <p class="mt-2 text-gray-700 dark:text-gray-300">
-                {i18n.tr.milestone.milestoneGroupDeadline.replace("{deadline}", deadline)}
-            </p>
-            {#if result.answerSession.can_complete}
-                <div class="my-4 flex justify-start">
-                    <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(result.answerSession.id)}>
-                        {i18n.tr.milestone.completeRound || translationIds.milestone.completeRound}
-                    </Button>
-                </div>
+                {#if showProgress}
+                    <p class="mt-2 text-gray-700 dark:text-gray-300">
+                        {i18n.tr.milestone.continuousObservationProgressHint || translationIds.milestone.continuousObservationProgressHint}
+                    </p>
+                {/if}
+            {:else}
+                {#if showProgress}
+                    <p class="mt-2 text-gray-700 dark:text-gray-300">
+                        {i18n.tr.milestone.milestoneGroupProgressHint}
+                    </p>
+                {/if}
+                <p class="mt-2 text-gray-700 dark:text-gray-300">
+                    {i18n.tr.milestone.milestoneGroupDeadline.replace("{deadline}", formatLocalizedDate(new Date(round.deadline), i18n.locale))}
+                </p>
+                {#if round.can_complete}
+                    <div class="my-4 flex justify-start">
+                        <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(round.id)}>
+                            {i18n.tr.milestone.completeRound || translationIds.milestone.completeRound}
+                        </Button>
+                    </div>
+                {/if}
             {/if}
             <GalleryDisplay bind:showIncompleteOnly={showIncompleteOnly}>
                 {#each milestoneGroups as milestoneGroup}

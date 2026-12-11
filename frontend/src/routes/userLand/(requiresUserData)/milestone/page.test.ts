@@ -16,8 +16,10 @@ vi.hoisted(() => {
 });
 
 const mocks = vi.hoisted(() => ({
+	addContinuousMilestoneAnswer: vi.fn(),
 	completeMilestoneAnswerSession: vi.fn(),
 	getAdminSettings: vi.fn(),
+	getContinuousMilestoneAnswers: vi.fn(),
 	getCurrentMilestoneAnswerSession: vi.fn(),
 	updateMilestoneAnswer: vi.fn(),
 }));
@@ -53,6 +55,7 @@ beforeEach(() => {
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
 	contentStore.milestoneIndex = 0;
 	contentStore.showIncompleteMilestonesOnly = false;
+	contentStore.continuousObservation = false;
 	contentStore.milestoneGroupData = {
 		text: { de: { title: "Bewegung" } },
 		milestones: [
@@ -235,4 +238,34 @@ it("advances past answered milestones and returns to the filtered list", async (
 	for (const name of ["Gehen", "Laufen", "Springen"]) {
 		expect(screen.queryByRole("heading", { name })).toBeNull();
 	}
+});
+
+it("saves continuous answers and moves on to the next milestone", async () => {
+	contentStore.continuousObservation = true;
+	mocks.getContinuousMilestoneAnswers.mockResolvedValue({
+		data: {
+			child_id: 1,
+			answers: {
+				1: { milestone_id: 1, answer: 1, answered_at: previousAnswerDate },
+				2: { milestone_id: 2, answer: 2, answered_at: previousAnswerDate },
+			},
+		},
+	});
+	mocks.addContinuousMilestoneAnswer.mockResolvedValue({
+		data: { milestone_id: 1, answer: 3, answered_at: currentAnswerDate },
+	});
+	render(MilestonePage);
+	await screen.findByText("Zuletzt bewertet am 23.11.2026");
+	await fireEvent.click(
+		screen.getByRole("button", { name: tr.milestone.answer3Text }),
+	);
+	// every milestone has an answer, but there is no round to go back and complete
+	await screen.findByRole("heading", { name: "Laufen" });
+	expect(goto).not.toHaveBeenCalled();
+	expect(mocks.addContinuousMilestoneAnswer).toHaveBeenCalledWith({
+		path: { child_id: 1 },
+		body: { milestone_id: 1, answer: 3 },
+	});
+	expect(mocks.getCurrentMilestoneAnswerSession).not.toHaveBeenCalled();
+	expect(mocks.updateMilestoneAnswer).not.toHaveBeenCalled();
 });

@@ -178,7 +178,11 @@ def test_analyse_answer_session_ignores_ages_with_no_answers(session):
     )
     session.add(
         MilestoneAnswer(
-            answer_session_id=777, milestone_id=1, milestone_group_id=1, answer=3
+            answer_session_id=777,
+            child_id=1,
+            milestone_id=1,
+            milestone_group_id=1,
+            answer=3,
         )
     )
     session.commit()

@@ -25,7 +25,7 @@ test("double clicking a milestone answer only answers the current milestone", as
 	// open the first milestone of a milestone group
 	await page.reload();
 	await page.locator(`h5:has-text("${childName}")`).click();
-	await page.locator('button:has-text("Weiter zu Meilensteinen")').click();
+	await page.locator('button:has-text("Bestandsaufnahme")').click();
 	await page.getByText("Textlesen").first().click();
 	await page.locator(".main-content h5").first().click();
 	const position = page.locator("nav ol li").last();

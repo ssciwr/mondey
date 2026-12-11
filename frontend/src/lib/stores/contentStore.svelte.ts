@@ -42,6 +42,14 @@ function createContent() {
 		get milestoneData() {
 			return content.milestoneData;
 		},
+		// whether the milestones are answered in continuous observation, rather than in
+		// an observation round (Bestandsaufnahme)
+		set continuousObservation(value: boolean) {
+			content.continuousObservation = value;
+		},
+		get continuousObservation(): boolean {
+			return content.continuousObservation ?? false;
+		},
 	};
 }
 

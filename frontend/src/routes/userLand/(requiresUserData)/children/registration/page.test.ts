@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
 	getChildImage: vi.fn(),
 	getChildQuestions: vi.fn(),
 	getChildSharing: vi.fn(),
+	getChildren: vi.fn(),
 	getCurrentChildAnswers: vi.fn(),
 	updateChild: vi.fn(),
 	updateCurrentChildAnswers: vi.fn(),
@@ -37,13 +38,75 @@ vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
 }));
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
+import { goto } from "$app/navigation";
+import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import ChildRegistrationPage from "./+page.svelte";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+});
+
+function mockChild() {
+	mocks.getAdminSettings.mockResolvedValue({ data: {} });
+	mocks.getChildren.mockResolvedValue({ data: [] });
+	mocks.getChildSharing.mockResolvedValue({
+		data: { is_owner: true, observers: [], invitations: [] },
+	});
+	mocks.getChild.mockResolvedValue({
+		data: {
+			id: 42,
+			name: "Test child",
+			birth_month: 5,
+			birth_year: 2024,
+			has_image: false,
+		},
+	});
+	mocks.getChildQuestions.mockResolvedValue({ data: [] });
+	mocks.getCurrentChildAnswers.mockResolvedValue({ data: {} });
+}
+
+it("answers milestones in a round or in continuous observation", async () => {
+	mockChild();
+	render(ChildRegistrationPage);
+	await fireEvent.click(
+		await screen.findByRole("button", {
+			name: tr.childData.continuousObservationButtonLabel,
+		}),
+	);
+	expect(contentStore.continuousObservation).toBe(true);
+	expect(goto).toHaveBeenLastCalledWith("/userLand/milestone/group");
+	await fireEvent.click(
+		screen.getByRole("button", { name: tr.childData.stocktakeButtonLabel }),
+	);
+	expect(contentStore.continuousObservation).toBe(false);
+	expect(goto).toHaveBeenLastCalledWith("/userLand/milestone/group");
+});
+
+it("shows the deadline of the open round", async () => {
+	vi.useFakeTimers({ now: new Date(2026, 11, 1, 12), toFake: ["Date"] });
+	mockChild();
+	mocks.getChildren.mockResolvedValue({
+		data: [
+			{ id: 41, active_answer_session: true, session_remaining_seconds: 86400 },
+			{
+				id: 42,
+				active_answer_session: true,
+				session_remaining_seconds: 3 * 86400,
+			},
+		],
+	});
+	render(ChildRegistrationPage);
+	await screen.findByRole("button", {
+		name: "Bestandsaufnahme fortsetzen (bis 04.12.2026)",
+	});
+	vi.useRealTimers();
+});
 
 it("opens the editor with saved answers and blank fields for unanswered questions", async () => {
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
+	mocks.getChildren.mockResolvedValue({ data: [] });
 	mocks.getChildSharing.mockResolvedValue({
 		data: {
 			is_owner: true,

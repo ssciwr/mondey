@@ -305,6 +305,10 @@ test("Research page: observer tables download without another request", async ({
 			columns: ["child_id_a", "child_id_b"],
 			data: [[1, 3]],
 		},
+		continuous_milestone_answers: {
+			columns: ["child_id", "milestone_id", "answer"],
+			data: [[1, 4, 2]],
+		},
 	});
 	await mock_research_names_route(page, 5);
 	await page.goto("/userLand/research");
@@ -323,6 +327,19 @@ test("Research page: observer tables download without another request", async ({
 	expect(download.suggestedFilename()).toBe("independent_child_links.csv");
 	expect(fs.readFileSync(await download.path(), "utf8")).toBe(
 		'"child_id_a","child_id_b"\n"1","3"\n',
+	);
+	const continuousDownloadPromise = page.waitForEvent("download");
+	await page
+		.getByRole("button", {
+			name: translationIds.researcher.downloadContinuousMilestoneAnswers,
+		})
+		.click();
+	const continuousDownload = await continuousDownloadPromise;
+	expect(continuousDownload.suggestedFilename()).toBe(
+		"continuous_milestone_answers.csv",
+	);
+	expect(fs.readFileSync(await continuousDownload.path(), "utf8")).toBe(
+		'"child_id","milestone_id","answer"\n"1","4","2"\n',
 	);
 	expect(requests).toBe(0);
 });

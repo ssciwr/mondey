@@ -100,16 +100,10 @@ export const translationIds = {
 		feedbackDetailsEval:
 			"Wenn der empirische Mittelwert mehr als zwei Standardabweichungen unter dem Mittelwert für gleichaltrige Kinder liegt, springt die Ampel auf rot. Das bedeutet, dass nur 2,35% aller Kinder einen niedrigeren Wert erreicht haben als das beobachtete Kind. Es besteht ein erhöhtes Risiko für Entwicklungsverzögerung. Sie sollten einen Experten / eine Expertin aufsuchen, um abklären zu lassen, ob Handlungsbedarf besteht.",
 		disableHelp: "Ausblenden",
-		noFeedback:
-			"Kein Feedback verfügbar. Sie müssen ein Kind länger als eine Woche beobachten und regelmäßig Meilensteine bewerten um Feedback zu erhalten.",
 		feedbackLoadingSummaryError:
 			"Beim Laden der Zusammenfassung des Feedbacks ist ein Fehler aufgetreten.",
 		feedbackLoadingError: "Beim Laden das Feedback ist ein Fehler aufgetreten.",
 		current: "Aktuell",
-		noCurrentFeedback:
-			"Keine aktuellen Daten: Die letzte abgeschlossene Beobachtungsrunde wurde vor mehr als drei Wochen begonnen. Bewerten Sie die Meilensteine erneut, um aktuelles Feedback zu erhalten.",
-		noCurrentFeedbackWithDates:
-			"Die Daten wurden zuletzt am {updatedDate} aktualisiert. Um ein neues Feedback für einzelne Entwicklungsbereiche zu erhalten, prüfen Sie bitte bis zum {deadline} alle Meilensteine erneut.",
 		toTheMilestone: "Zum Meilenstein",
 		older: "Weiter zurück",
 		newer: "Weiter vor",
@@ -132,6 +126,10 @@ export const translationIds = {
 			"Der weiße Balken zeigt, welcher Prozentsatz der Meilensteine in dieser Runde schon bewertet wurde.",
 		milestoneGroupDeadline:
 			"Für ein neues Feedback müssen bis zum {deadline} alle Meilensteine bewertet sein.",
+		continuousObservationHint:
+			"Bewerten Sie einzelne Meilensteine, sobald Ihnen eine Veränderung auffällt. Das aktuelle Feedback berücksichtigt immer Ihre letzte Bewertung jedes Meilensteins.",
+		continuousObservationProgressHint:
+			"Der weiße Balken zeigt, welcher Prozentsatz der Meilensteine schon einmal bewertet wurde.",
 		milestonesThatNeedToBeEditedHint: "Meilensteine dieses Bereiches prüfen",
 		showAll: "schon bearbeitet",
 		showIncompleteOnly: "noch bearbeiten",
@@ -363,6 +361,8 @@ export const translationIds = {
 			"Fragebogenantworten der Beobachtenden herunterladen",
 		downloadIndependentLinks:
 			"Verknüpfungen unabhängiger Beobachtungen herunterladen",
+		downloadContinuousMilestoneAnswers:
+			"Bewertungen aus der kontinuierlichen Beobachtung herunterladen",
 		label: "Wissenschaft",
 		images: "Bilder",
 		downloadAsCsv: "als CSV herunterladen",
@@ -577,7 +577,10 @@ export const translationIds = {
 		imageOfChildChangeDelete: "Das aktuelle Bild wurde gelöscht",
 		noFileChosen: "Keine Datei ausgewählt",
 		deleteImageButton: "Bild löschen",
-		nextButtonLabel: "Weiter zu Meilensteinen",
+		stocktakeButtonLabel: "Bestandsaufnahme",
+		continueStocktakeButtonLabel:
+			"Bestandsaufnahme fortsetzen (bis {deadline})",
+		continuousObservationButtonLabel: "Kontinuierliche Beobachtung",
 		childColor: "Hintergrundfarbe für Icon wählen",
 		chooseColor: "Farbe wählen",
 		feedbackButtonLabel: "Feedback zur Entwicklung",

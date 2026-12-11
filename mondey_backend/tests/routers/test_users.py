@@ -254,6 +254,7 @@ def test_delete_child_retains_answers(
     # Add a MilestoneAnswer to the session
     milestone_answer = MilestoneAnswer(
         answer_session_id=milestone_answer_session.id,
+        child_id=new_child_id,
         milestone_id=1,
         milestone_group_id=1,
         answer=2,
@@ -454,14 +455,33 @@ def test_new_milestone_round_copies_scores_from_before_timestamps_were_recorded(
     }
 
 
-def test_new_milestone_round_prefers_the_latest_round_with_backfilled_dates(
+def test_new_milestone_round_prefers_the_latest_saved_answer(
     user_client: TestClient, session: Session
 ):
     older = session.get(MilestoneAnswerSession, 2)
     latest = session.get(MilestoneAnswerSession, 4)
     assert older is not None and latest is not None
     older.created_at = latest.created_at - datetime.timedelta(days=1)
+    latest.answers[1].answered_at = latest.created_at + datetime.timedelta(days=1)
     older.answers[1].answered_at = latest.created_at + datetime.timedelta(days=4)
+    assert older.answers[1].answer != latest.answers[1].answer
+    session.commit()
+
+    response = user_client.get("/users/milestone-answers/1")
+    assert response.status_code == 200
+    assert response.json()["answers"]["1"]["answer"] == older.answers[1].answer
+
+
+def test_new_milestone_round_prefers_the_later_round_for_answers_saved_together(
+    user_client: TestClient, session: Session
+):
+    older = session.get(MilestoneAnswerSession, 2)
+    latest = session.get(MilestoneAnswerSession, 4)
+    assert older is not None and latest is not None
+    saved_at = latest.created_at + datetime.timedelta(days=1)
+    latest.answers[1].answered_at = saved_at
+    older.answers[1].answered_at = saved_at
+    assert older.answers[1].answer != latest.answers[1].answer
     session.commit()
 
     response = user_client.get("/users/milestone-answers/1")

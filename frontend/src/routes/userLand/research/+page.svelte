@@ -263,6 +263,10 @@ const observerTables = $derived([
 		name: "independent_child_links",
 		label: research_text.downloadIndependentLinks,
 	},
+	{
+		name: "continuous_milestone_answers",
+		label: research_text.downloadContinuousMilestoneAnswers,
+	},
 ] satisfies { name: ObserverTableName; label: string }[]);
 
 // The tables were loaded with the research data, so the worker only writes the CSV

@@ -693,6 +693,7 @@ class ImportManager:
                                 # Create milestone answer
                                 milestone_answer = MilestoneAnswer(
                                     answer_session_id=answer_session.id,
+                                    child_id=answer_session.child_id,
                                     milestone_id=milestone_id,
                                     milestone_group_id=self.milestone_group_mapping[
                                         milestone_id

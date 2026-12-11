@@ -18,7 +18,6 @@ import {
 	CheckCircleSolid,
 	CircleMinusSolid,
 	ExclamationCircleSolid,
-	FlagOutline,
 	GridPlusSolid,
 	QuestionCircleSolid,
 	UserSettingsOutline,
@@ -35,11 +34,13 @@ import {
 	type MilestoneGroupPublic,
 	type MilestonePublic,
 	type ValidationError,
-	getChildren,
 	getCompletedMilestoneAnswerSessions,
 	getDetailedFeedbackForAnswersession,
+	getDetailedFeedbackForCurrentAnswers,
+	getMilestonegroupsForCurrentAnswers,
 	getMilestonegroupsForSession,
 	getSummaryFeedbackForAnswersession,
+	getSummaryFeedbackForCurrentAnswers,
 } from "#lib/client/index.ts";
 import AlertMessage from "#lib/components/AlertMessage.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
@@ -47,17 +48,21 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import {
 	answerSessionIdsNewestFirst,
 	formatLocalizedDate,
-	isCurrentAnswerSession,
 	overallFeedback,
 } from "#lib/util.ts";
 
 type CompletedAnswerSession = MilestoneAnswerSessionPublic & {
 	completed_at: string;
 };
+
+// The key of the current feedback in the feedback records, which are otherwise keyed by
+// the id of the completed observation round they are for: answer session ids start at 1.
+// The current feedback is from the latest answer to each milestone that a new round
+// would ask about today, whether it was given in a round or in continuous observation.
+const CURRENT_FEEDBACK = 0;
 
 // data needed for displaying the page's content
 let alertMessage = $state(
@@ -69,7 +74,6 @@ let milestoneGroups = $state(
 let detailed = $state({}) as Record<number, any>; // detailed feedback for each milestone
 let summary = $state({}) as Record<number, any>; // summary feedback for each milestonegroup
 let answerSessions = $state({}) as Record<number, CompletedAnswerSession>;
-let reviewDeadline = $state<Date>();
 let adminSettings = $state({
 	hide_milestone_feedback: false,
 	hide_milestone_group_feedback: false,
@@ -123,20 +127,12 @@ let numShownAnswersessions = $derived.by(() => {
 	return 2;
 });
 
-// if the latest answer session is too old to count as current, an extra
-// "current" tab without feedback is shown in front of the answer sessions
+// the current feedback tab is shown in front of the completed observation rounds
 const sessionIds = $derived(answerSessionIdsNewestFirst(answerSessions));
-const latestSession = $derived(answerSessions[sessionIds[0]]);
-const latestSessionIsCurrent = $derived(
-	latestSession !== undefined &&
-		isCurrentAnswerSession(latestSession.created_at),
-);
 
 let relevant_sessionkeys = $derived.by(() => {
 	const upper_limit = Math.min(
-		latestSessionIsCurrent
-			? numShownAnswersessions
-			: Math.max(1, numShownAnswersessions - 1),
+		Math.max(1, numShownAnswersessions - 1),
 		sessionIds.length,
 	);
 	return sessionIds.slice(0, upper_limit);
@@ -251,49 +247,10 @@ async function loadAnswersessions(): Promise<void> {
 		number,
 		CompletedAnswerSession
 	>;
-	if (latestSession) {
-		await Promise.all([
-			loadData(latestSession.id),
-			latestSessionIsCurrent ? undefined : loadReviewDeadline(currentChild.id),
-		]);
-	}
-}
-
-async function loadReviewDeadline(childId: number): Promise<void> {
-	const { data } = await getChildren();
-	const child = data?.find((entry) => entry.id === childId);
-	if (!child) {
-		return;
-	}
-	const remainingSeconds =
-		child.active_answer_session && child.session_remaining_seconds > 0
-			? child.session_remaining_seconds
-			: child.session_duration_seconds;
-	if (remainingSeconds > 0) {
-		reviewDeadline = new Date(Date.now() + remainingSeconds * 1000);
-	}
 }
 
 function formatCompletionDate(session: CompletedAnswerSession): string {
 	return formatLocalizedDate(new Date(session.completed_at), i18n.locale);
-}
-
-function outdatedFeedbackText(
-	session: CompletedAnswerSession,
-	deadline: Date | undefined,
-): string {
-	if (!deadline) {
-		return (
-			i18n.tr.milestone.noCurrentFeedback ||
-			translationIds.milestone.noCurrentFeedback
-		);
-	}
-	const text =
-		i18n.tr.milestone.noCurrentFeedbackWithDates ||
-		translationIds.milestone.noCurrentFeedbackWithDates;
-	return text
-		.replace("{updatedDate}", formatCompletionDate(session))
-		.replace("{deadline}", formatLocalizedDate(deadline, i18n.locale));
 }
 
 /**
@@ -311,11 +268,14 @@ async function loadSummaryFeedbackFor(
 		return summary[requested_answersession];
 	}
 
-	const milestoneGroupResponse = await getMilestonegroupsForSession({
-		path: {
-			answersession_id: requested_answersession,
-		},
-	});
+	const milestoneGroupResponse =
+		requested_answersession === CURRENT_FEEDBACK
+			? await getMilestonegroupsForCurrentAnswers({
+					path: { child_id: currentChild.id as number },
+				})
+			: await getMilestonegroupsForSession({
+					path: { answersession_id: requested_answersession },
+				});
 
 	if (milestoneGroupResponse.error || !milestoneGroupResponse.data) {
 		alertStore.showAlert(
@@ -332,11 +292,14 @@ async function loadSummaryFeedbackFor(
 		milestoneGroups[requested_answersession][m.id] = m;
 	}
 
-	const responseFeedback = await getSummaryFeedbackForAnswersession({
-		path: {
-			answersession_id: requested_answersession,
-		},
-	});
+	const responseFeedback =
+		requested_answersession === CURRENT_FEEDBACK
+			? await getSummaryFeedbackForCurrentAnswers({
+					path: { child_id: currentChild.id as number },
+				})
+			: await getSummaryFeedbackForAnswersession({
+					path: { answersession_id: requested_answersession },
+				});
 
 	if (responseFeedback.error || !responseFeedback.data) {
 		alertStore.showAlert(
@@ -363,11 +326,14 @@ async function loadDetailedFeedbackFor(
 		return detailed[requested_answersession];
 	}
 
-	const response = await getDetailedFeedbackForAnswersession({
-		path: {
-			answersession_id: requested_answersession,
-		},
-	});
+	const response =
+		requested_answersession === CURRENT_FEEDBACK
+			? await getDetailedFeedbackForCurrentAnswers({
+					path: { child_id: currentChild.id as number },
+				})
+			: await getDetailedFeedbackForAnswersession({
+					path: { answersession_id: requested_answersession },
+				});
 
 	if (response.error || !response.data) {
 		alertStore.showAlert(
@@ -682,24 +648,6 @@ async function printReport(): Promise<void> {
     {/if}
 {/snippet}
 
-<!-- Tab shown in front of the answer sessions if there is no answer session or the latest one is too old to count as current -->
-{#snippet noCurrentFeedback(text: string)}
-    <TabItem              activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"
-             inactiveClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-500 dark:bg-additional-color-500 hover:bg-additional-color-400 dark:hover:bg-additional-color-600 border-additional-color-600 dark:border-additional-color-600"
-             title={i18n.tr.milestone.current}
-             open={true}
-    >
-        <div class="flex flex-col items-center justify-center w-full text-gray-700 dark:text-gray-200 m-2 p-2 mb-4 pb-4 space-y-4 text-sm md:text-base">
-            <CircleMinusSolid size="xl" class="transform scale-150 text-gray-500 dark:text-gray-400" />
-            <p class="text-center">{text}</p>
-            <Button class={buttonClasses.primary} onclick={() => goto("/userLand/milestone/group")}>
-                <FlagOutline size="md" />
-                {i18n.tr.childData.nextButtonLabel}
-            </Button>
-        </div>
-    </TabItem>
-{/snippet}
-
 <!-- Legend: a grid view with symbol | shorthand(bold) | explanation  on larger screens and | symbol | shorthand on smaller screens -->
 {#snippet legend()}
     <div class="m-2 w-full text-gray-700 dark:text-gray-200 mb-4 pb-4">
@@ -761,14 +709,11 @@ async function printReport(): Promise<void> {
     <!--Main tabs component that displays the feedback for the milestones and milestonegroups -->
     <Tabs tabStyle="full" class="justify-center flex rounded-lg divide-x rtl:divide-x-reverse divide-gray-200 shadow-xs dark:divide-gray-700">
         <div class="flex flex-col md:flex-row justify-between text-sm md:text-base ">
-            {#if !latestSessionIsCurrent}
-                {@render noCurrentFeedback(latestSession ? outdatedFeedbackText(latestSession, reviewDeadline) : i18n.tr.milestone.noFeedback)}
-            {/if}
-            {#each relevant_sessionkeys as aid}
+            {#each [CURRENT_FEEDBACK, ...relevant_sessionkeys] as aid (aid)}
                 <TabItem                          activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"
                          inactiveClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-500 dark:bg-additional-color-500 hover:bg-additional-color-400 dark:hover:bg-additional-color-600 border-additional-color-600 dark:border-additional-color-600"
-                         title={aid === relevant_sessionkeys[0] && latestSessionIsCurrent ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
-                         open={aid === relevant_sessionkeys[0] && latestSessionIsCurrent}
+                         title={aid === CURRENT_FEEDBACK ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
+                         open={aid === CURRENT_FEEDBACK}
                 >
                     {#await loadData(aid)}
                         <!-- show a loading symbol if the data is not yet available-->

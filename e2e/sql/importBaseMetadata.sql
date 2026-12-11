@@ -147,69 +147,69 @@ INSERT INTO milestoneanswersession (id, child_id, user_id, created_at, completed
 VALUES (1000, 1000, 3, datetime('now', '-1 day'), datetime('now', '-12 hours'), false, false, 'not_suspicious', true);
 
 -- Add answers for Reading Text milestones
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1000, 1000, 3); -- Recognizing Shapes (fully achieved)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1000, 1000, 3); -- Recognizing Shapes (fully achieved)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1001, 1000, 2); -- Recognizing Colors (sometimes)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1001, 1000, 2); -- Recognizing Colors (sometimes)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1002, 1000, 1); -- Recognizing Letters (beginning)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1002, 1000, 1); -- Recognizing Letters (beginning)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1003, 1000, 0); -- Recognizing Digits (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1003, 1000, 0); -- Recognizing Digits (not yet)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1004, 1000, 0); -- Recognizing Words (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1004, 1000, 0); -- Recognizing Words (not yet)
 
 -- Add answers for Dancing Skills milestones
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1005, 1001, 3); -- Moving to Music (fully achieved)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1005, 1001, 3); -- Moving to Music (fully achieved)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1006, 1001, 3); -- Clapping Hands (fully achieved)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1006, 1001, 3); -- Clapping Hands (fully achieved)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1007, 1001, 2); -- Simple Dance Moves (sometimes)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1007, 1001, 2); -- Simple Dance Moves (sometimes)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1008, 1001, 1); -- Following Dance Instructions (beginning)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1008, 1001, 1); -- Following Dance Instructions (beginning)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1000, 1009, 1001, 0); -- Creating Dance Patterns (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1000, (SELECT child_id FROM milestoneanswersession WHERE id = 1000), 1009, 1001, 0); -- Creating Dance Patterns (not yet)
 
 -- Create a second milestone answer session from 2 months ago
 INSERT INTO milestoneanswersession (id, child_id, user_id, created_at, completed_at, expired, included_in_statistics, suspicious_state, completed)
 VALUES (1001, 1000, 3, datetime('now', '-2 months'), datetime('now', '-2 months', '+12 hours'), true, true, 'not_suspicious', true);
 
 -- Add answers for Reading Text milestones (previous session)
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1000, 1000, 2); -- Recognizing Shapes (sometimes)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1000, 1000, 2); -- Recognizing Shapes (sometimes)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1001, 1000, 1); -- Recognizing Colors (beginning)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1001, 1000, 1); -- Recognizing Colors (beginning)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1002, 1000, 0); -- Recognizing Letters (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1002, 1000, 0); -- Recognizing Letters (not yet)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1003, 1000, 0); -- Recognizing Digits (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1003, 1000, 0); -- Recognizing Digits (not yet)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1004, 1000, 0); -- Recognizing Words (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1004, 1000, 0); -- Recognizing Words (not yet)
 
 -- Add answers for Dancing Skills milestones (previous session)
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1005, 1001, 2); -- Moving to Music (sometimes)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1005, 1001, 2); -- Moving to Music (sometimes)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1006, 1001, 2); -- Clapping Hands (sometimes)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1006, 1001, 2); -- Clapping Hands (sometimes)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1007, 1001, 1); -- Simple Dance Moves (beginning)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1007, 1001, 1); -- Simple Dance Moves (beginning)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1008, 1001, 0); -- Following Dance Instructions (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1008, 1001, 0); -- Following Dance Instructions (not yet)
 
-INSERT INTO milestoneanswer (answer_session_id, milestone_id, milestone_group_id, answer)
-VALUES (1001, 1009, 1001, 0); -- Creating Dance Patterns (not yet)
+INSERT INTO milestoneanswer (answer_session_id, child_id, milestone_id, milestone_group_id, answer)
+VALUES (1001, (SELECT child_id FROM milestoneanswersession WHERE id = 1001), 1009, 1001, 0); -- Creating Dance Patterns (not yet)

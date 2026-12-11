@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from pydantic import model_validator
 from sqlalchemy import Column
 from sqlalchemy import Index
+from sqlalchemy import UniqueConstraint
 from sqlalchemy import func
 from sqlalchemy import text
 from sqlalchemy.orm import Mapped
@@ -282,14 +283,27 @@ class MilestoneAnswerResponse(BaseModel):
 
 
 class MilestoneAnswer(SQLModel, table=True):
+    __table_args__ = (
+        UniqueConstraint(
+            "answer_session_id",
+            "milestone_id",
+            name="uq_milestoneanswer_answer_session_milestone",
+        ),
+        Index("ix_milestoneanswer_child_milestone", "child_id", "milestone_id"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # The observation round (Bestandsaufnahme) this answer belongs to, or None for an
+    # answer given in continuous observation, which is not part of any round.
     answer_session_id: int | None = Field(
         default=None,
         foreign_key="milestoneanswersession.id",
-        primary_key=True,
         ondelete="CASCADE",
     )
+    # the child the answer is about: for an answer in a round, the round's child
+    child_id: int = Field(foreign_key="child.id", ondelete="CASCADE")
     milestone_id: int | None = Field(
-        default=None, foreign_key="milestone.id", primary_key=True, ondelete="CASCADE"
+        default=None, foreign_key="milestone.id", ondelete="CASCADE", nullable=False
     )
     milestone_group_id: int = Field(
         default=None, foreign_key="milestonegroup.id", ondelete="CASCADE"
@@ -391,6 +405,16 @@ class MilestoneAnswerSessionPublic(SQLModel):
 
 class CurrentMilestoneAnswerSessionPublic(MilestoneAnswerSessionPublic):
     deadline: datetime.datetime
+
+
+class ContinuousMilestoneAnswersPublic(SQLModel):
+    """
+    The milestones that a new round would ask about today, with their latest answers,
+    or -1 if a milestone has not been answered yet.
+    """
+
+    child_id: int
+    answers: dict[int, MilestoneAnswerPublic]
 
 
 class MilestoneAnswerAnalysis(BaseModel):
