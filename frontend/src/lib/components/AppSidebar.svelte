@@ -3,9 +3,9 @@ import {
 	AdjustmentsVerticalOutline,
 	ArrowRightToBracketOutline,
 	AtomOutline,
-	CogSolid,
-	GridPlusSolid,
-	ProfileCardSolid,
+	CogOutline,
+	GridPlusOutline,
+	ProfileCardOutline,
 } from "flowbite-svelte-icons";
 import { i18n } from "#lib/i18n.svelte.ts";
 
@@ -20,8 +20,14 @@ import { translationIds } from "#lib/translations.ts";
 import { childrenPath, userDataPath } from "#lib/userData.ts";
 </script>
 
-<Sidebar disableBreakpoints position="static" activeUrl={page.url.pathname.startsWith(childrenPath) ? childrenPath : page.url.pathname}>
-        <SidebarGroup class="space-y-2 mt-10">
+<Sidebar disableBreakpoints position="static" class="rounded-lg"
+    classes={{
+        div: "rounded-lg",
+        active: "rounded-lg font-medium bg-primary-50 text-primary-900 hover:bg-primary-200 dark:bg-primary-900 dark:text-primary-50 dark:hover:bg-primary-800",
+        nonactive: "rounded-lg",
+    }}
+    activeUrl={page.url.pathname.startsWith(childrenPath) ? childrenPath : page.url.pathname}>
+        <SidebarGroup class="space-y-2 max-md:mt-8">
             {#if user.isTestAccount}
                 <SidebarItem label={i18n.tr.login.demoAccount || translationIds.login.demoAccount} spanClass="ms-3 font-bold"/>
             {:else}
@@ -30,20 +36,20 @@ import { childrenPath, userDataPath } from "#lib/userData.ts";
             {/if}
             <SidebarItem label = {i18n.tr.userData.label} href={userDataPath}>
                 {#snippet icon()}
-                    <ProfileCardSolid size="lg" />
+                    <ProfileCardOutline size="lg" />
                 {/snippet}
             </SidebarItem>
 
             <SidebarItem label = {i18n.tr.childData.overviewLabel} href={childrenPath}>
                 {#snippet icon()}
-                    <GridPlusSolid size="lg" />
+                    <GridPlusOutline size="lg" />
                 {/snippet}
             </SidebarItem>
 
             {#if user.data?.is_superuser}
                 <SidebarItem label = {i18n.tr.admin.label} href="/admin">
                     {#snippet icon()}
-                        <CogSolid size="lg" />
+                        <CogOutline size="lg" />
                     {/snippet}
                 </SidebarItem>
             {/if}
@@ -64,7 +70,9 @@ import { childrenPath, userDataPath } from "#lib/userData.ts";
                 {/snippet}
             </SidebarItem>
             <li><DarkModeChooser labeled /></li>
-
+            <LocaleSidebarDropdown />
+        </SidebarGroup>
+        <SidebarGroup border>
 
             <SidebarItem label = {i18n.tr.login.profileButtonLabelLogout} aClass="cursor-pointer" onclick = {async () => {
                     const response = await user.logout();
@@ -84,6 +92,5 @@ import { childrenPath, userDataPath } from "#lib/userData.ts";
                     <ArrowRightToBracketOutline size="lg" />
                 {/snippet}
             </SidebarItem>
-            <LocaleSidebarDropdown />
         </SidebarGroup>
 </Sidebar>
