@@ -2,11 +2,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { Button, Spinner } from "flowbite-svelte";
-import {
-	GridPlusSolid,
-	RectangleListOutline,
-	UserSettingsOutline,
-} from "flowbite-svelte-icons";
 import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
 	type MilestonePublic,
@@ -148,27 +143,9 @@ async function completeRound(sessionId: number) {
 }
 
 const breadcrumbdata = $derived([
-	{
-		label: i18n.tr.childData.overviewLabel,
-		onclick: () => {
-			goto(childrenPath);
-		},
-		symbol: GridPlusSolid,
-	},
-	{
-		label: data.child.name,
-		symbol: UserSettingsOutline,
-		onclick: () => {
-			goto(childPath(data.child.id));
-		},
-	},
-	{
-		label: i18n.tr.milestone.groupOverviewLabel,
-		symbol: RectangleListOutline,
-		onclick: () => {
-			goto(groupsPath);
-		},
-	},
+	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
+	{ label: data.child.name, href: childPath(data.child.id) },
+	{ label: i18n.tr.milestone.groupOverviewLabel, href: groupsPath },
 ]);
 
 let promise = $state(setup());
@@ -183,7 +160,7 @@ let promise = $state(setup());
         {@const showProgress = result.showProgress}
         {@const round = result.answerSession.round}
         <div class="flex flex-col md:rounded-t-lg">
-            <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
+            <Breadcrumbs data={breadcrumbdata} />
             <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
             </h3>

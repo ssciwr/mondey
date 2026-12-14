@@ -1,45 +1,28 @@
-<svelte:options runes={true} />
 <script lang="ts">
-import { Breadcrumb, BreadcrumbItem } from "flowbite-svelte";
-import { PlayOutline } from "flowbite-svelte-icons";
-let { data, stayExpanded = false }: { data: any[]; stayExpanded?: boolean } =
-	$props();
+import { ArrowLeftOutline, ChevronRightOutline } from "flowbite-svelte-icons";
+
+let { data }: { data: { label?: string; href?: string }[] } = $props();
 </script>
 
-<Breadcrumb
-	classes={{ list: "inline-flex items-center space-x-1 rtl:space-x-reverse md:space-x-3 rtl:space-x-reverse flex-wrap" }}
-	class="rounded-tl rounded-tr flex px-5 py-3 text-gray-700 border border-gray-200 bg-gray-50 dark:bg-gray-800 dark:border-gray-700"
-	solid
->
-	{#each data as item}
-		<BreadcrumbItem
-			href={item.href}
-			linkClass="ms-1 text-sm md:text-base font-medium text-gray-500 hover:text-gray-700 md:ms-2 dark:text-gray-400  hover:text-white dark:hover:text-white"
-		>
-		<div class="flex items-center justify-center">
-			{#if item.href}
-				{#if item.symbol !== undefined && item.symbol !== null}
-				<item.symbol size = "xl" />
-				{:else}
-				<PlayOutline size = "xl" />
-				{/if}
-				<span class="{stayExpanded ? '' : 'hidden md:'}inline">{item.label} </span>
-			{:else}
-				<button
-					class="text-sm md:text-base ms-1 font-medium text-gray-500 hover:text-gray-700 md:ms-2 dark:text-gray-400  dark:hover:text-white"
-					onclick={item.onclick}
-					>
-					<div class="flex items-center justify-center">
-						{#if item.symbol !== undefined && item.symbol !== null}
-						<item.symbol size = "xl" />
-						{:else}
-						<PlayOutline size = "xl" />
-						{/if}
-						<span class="{stayExpanded ? '' : 'hidden md:'}inline">{item.label}</span>
-					</div>
-				</button>
-			{/if}
-			</div>
-		</BreadcrumbItem>
-	{/each}
-</Breadcrumb>
+<nav class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800">
+    <ol class="flex items-center gap-2 lg:flex-wrap">
+        {#each data as item, index}
+            {@const current = index === data.length - 1}
+            {@const parent = index === data.length - 2}
+            <li class="flex min-w-0 items-center gap-2 {current ? 'font-semibold text-gray-900 dark:text-white' : 'text-primary-800 dark:text-primary-300'} {parent ? 'max-lg:max-w-[55%] max-lg:shrink-0' : current ? '' : 'max-lg:hidden'}">
+                {#if index > 0}
+                    <ChevronRightOutline size="xs" class="shrink-0 text-gray-500 {current ? '' : 'max-lg:hidden'}" />
+                {/if}
+                {#if item.href}
+                    <a href={item.href} aria-current={current ? 'page' : undefined}
+                       class="flex min-h-8 min-w-0 items-center gap-2 hover:underline" title={item.label}>
+                        {#if parent}<ArrowLeftOutline size="sm" class="shrink-0 lg:hidden" />{/if}
+                        <span class="truncate">{item.label}</span>
+                    </a>
+                {:else}
+                    <span class="truncate" aria-current="page" title={item.label}>{item.label}</span>
+                {/if}
+            </li>
+        {/each}
+    </ol>
+</nav>

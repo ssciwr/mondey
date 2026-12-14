@@ -114,6 +114,7 @@ export const translationIds = {
 		date: "Datum",
 		reportTitle: "Entwicklungsbericht",
 		feedbackTitle: "Feedback zur Entwicklung des Kindes",
+		feedbackLabel: "Feedback",
 		milestoneOverviewMobileHint:
 			"Überblick über die Meilensteine für diesen Bereich / dieses Alter",
 		milestoneDescriptionMobileHint:

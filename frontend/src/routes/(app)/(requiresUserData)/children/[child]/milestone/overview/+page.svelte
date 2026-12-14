@@ -1,11 +1,6 @@
 <svelte:options runes={true}/>
 <script lang="ts">
 import { goto } from "$app/navigation";
-import {
-	GridOutline,
-	RectangleListOutline,
-	UserSettingsOutline,
-} from "flowbite-svelte-icons";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
@@ -22,6 +17,7 @@ import {
 	setIncompleteOnly,
 } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
+import { childrenPath } from "#lib/userData.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
@@ -51,27 +47,10 @@ async function setup(): Promise<MilestoneAnswersToEdit | null> {
 const promise = $state(setup());
 
 const breadcrumbdata = $derived([
-	{
-		label: data.child.name,
-		onclick: () => {
-			goto(childPath(data.child.id));
-		},
-		symbol: UserSettingsOutline,
-	},
-	{
-		label: i18n.tr.milestone.groupOverviewLabel,
-		onclick: () => {
-			goto(groupsPath);
-		},
-		symbol: RectangleListOutline,
-	},
-	{
-		label: group?.text?.[i18n.locale]?.title,
-		onclick: () => {
-			goto(overviewPath);
-		},
-		symbol: GridOutline,
-	},
+	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
+	{ label: data.child.name, href: childPath(data.child.id) },
+	{ label: i18n.tr.milestone.groupOverviewLabel, href: groupsPath },
+	{ label: group?.text?.[i18n.locale]?.title, href: overviewPath },
 ]);
 </script>
 
@@ -81,7 +60,7 @@ const breadcrumbdata = $derived([
     {#if group && answerSession}
     {@const groupId = group.id}
     <div class="mx-auto flex flex-col md:rounded-t-lg">
-        <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
+        <Breadcrumbs data={breadcrumbdata} />
         <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
             {i18n.tr.milestone.milestonesThatNeedToBeEditedHint}
         </h3>

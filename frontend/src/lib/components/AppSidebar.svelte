@@ -6,11 +6,11 @@ import {
 	CogSolid,
 	GridPlusSolid,
 	ProfileCardSolid,
-	SunOutline,
 } from "flowbite-svelte-icons";
 import { i18n } from "#lib/i18n.svelte.ts";
 
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import { Sidebar, SidebarGroup, SidebarItem, Tooltip } from "flowbite-svelte";
 import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
@@ -20,7 +20,7 @@ import { translationIds } from "#lib/translations.ts";
 import { childrenPath, userDataPath } from "#lib/userData.ts";
 </script>
 
-<Sidebar disableBreakpoints position="static">
+<Sidebar disableBreakpoints position="static" activeUrl={page.url.pathname.startsWith(childrenPath) ? childrenPath : page.url.pathname}>
         <SidebarGroup class="space-y-2 mt-10">
             {#if user.isTestAccount}
                 <SidebarItem label={i18n.tr.login.demoAccount || translationIds.login.demoAccount} spanClass="ms-3 font-bold"/>
@@ -63,14 +63,7 @@ import { childrenPath, userDataPath } from "#lib/userData.ts";
                     <AdjustmentsVerticalOutline size="lg" />
                 {/snippet}
             </SidebarItem>
-            <SidebarItem>
-                {#snippet icon()}
-                    <SunOutline />
-                {/snippet}
-                {#snippet subtext()}
-                    <DarkModeChooser />
-                {/snippet}
-            </SidebarItem>
+            <li><DarkModeChooser labeled /></li>
 
 
             <SidebarItem label = {i18n.tr.login.profileButtonLabelLogout} aClass="cursor-pointer" onclick = {async () => {

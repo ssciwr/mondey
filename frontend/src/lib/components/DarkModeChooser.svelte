@@ -1,17 +1,24 @@
 <script lang="ts">
 import { DarkMode } from "flowbite-svelte";
 import { MoonSolid, SunSolid } from "flowbite-svelte-icons";
-import FunctionalIcon from "#lib/components/Navigation/FunctionalIcon.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+
+let { labeled = false }: { labeled?: boolean } = $props();
 </script>
 
-<FunctionalIcon tooltip={i18n.tr.frontpage.toggleDarkmode}>
-    <DarkMode class="rounded-lg p-2 text-xl text-gray-500 dark:text-gray-500 hover:text-primary-800 dark:hover:text-primary-800">
-        {#snippet darkIcon()}
+<DarkMode ariaLabel={i18n.tr.frontpage.toggleDarkmode}
+    title={i18n.tr.frontpage.toggleDarkmode}
+    class="rounded-lg p-2 text-gray-700 hover:bg-primary-50 dark:text-gray-200 dark:hover:bg-gray-700 {labeled ? 'w-full text-start' : ''}">
+    {#snippet darkIcon()}
+        <span class="flex items-center gap-3 text-base">
             <MoonSolid />
-        {/snippet}
-        {#snippet lightIcon()}
+            {#if labeled}{i18n.tr.frontpage.toggleDarkmode}{/if}
+        </span>
+    {/snippet}
+    {#snippet lightIcon()}
+        <span class="flex items-center gap-3 text-base">
             <SunSolid />
-        {/snippet}
-    </DarkMode>
-</FunctionalIcon>
+            {#if labeled}{i18n.tr.frontpage.toggleDarkmode}{/if}
+        </span>
+    {/snippet}
+</DarkMode>

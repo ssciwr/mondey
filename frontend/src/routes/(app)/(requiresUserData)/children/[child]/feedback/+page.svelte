@@ -1,6 +1,5 @@
 <svelte:options runes={true} />
 <script lang="ts">
-import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import DOMPurify from "dompurify";
 import {
@@ -15,13 +14,10 @@ import {
 	Tabs,
 } from "flowbite-svelte";
 import {
-	ChartLineUpOutline,
 	CheckCircleSolid,
 	CircleMinusSolid,
 	ExclamationCircleSolid,
-	GridPlusSolid,
 	QuestionCircleSolid,
-	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import { buttonClasses } from "#lib/buttonClasses.ts";
@@ -187,26 +183,12 @@ let milestonePresentation = [
 
 // data defining where the breadcrumb elements should lead to
 const breadcrumbdata = $derived([
+	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
+	{ label: child.name, href: childPath(child.id) },
 	{
-		label: i18n.tr.childData.overviewLabel,
-		onclick: () => {
-			goto(childrenPath);
-		},
-		symbol: GridPlusSolid,
-	},
-	{
-		label: child.name,
-		onclick: () => {
-			goto(childPath(child.id));
-		},
-		symbol: UserSettingsOutline,
-	},
-	{
-		label: i18n.tr.milestone.feedbackTitle,
-		onclick: () => {
-			goto(feedbackPath(child.id));
-		},
-		symbol: ChartLineUpOutline,
+		label:
+			i18n.tr.milestone.feedbackLabel || i18n.tr.childData.feedbackButtonLabel,
+		href: feedbackPath(child.id),
 	},
 ]);
 
