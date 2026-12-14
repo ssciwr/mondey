@@ -39,6 +39,7 @@ import AnswerSessionAnalysisModal from "#lib/components/Admin/AnswerSessionAnaly
 import RecalculateStatsModal from "#lib/components/Admin/RecalculateStatsModal.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { updateView } from "#lib/navigation.ts";
+import { translationIds } from "#lib/translations.ts";
 
 let answer_sessions = $state([] as Array<MilestoneAnswerSession>);
 let current_answer_session_id = $state(null as null | number);
@@ -239,7 +240,7 @@ onMount(async () => {
 });
 </script>
 
-<Card class="m-5 w-full" size="xl">
+<Card class="my-5 w-full" size="xl">
     <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
         {i18n.tr.admin.importData}
     </h3>
@@ -260,17 +261,17 @@ onMount(async () => {
                 <!-- Data File Upload -->
                 <div>
                     <label id="data-csv-label" for="data-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                        Data CSV File
+                        {i18n.tr.admin.dataCsvFile || translationIds.admin.dataCsvFile}
                     </label>
                     <div class="flex items-center space-x-2">
                         <Button
-                                class={`${buttonClasses.primary} max-sm:min-w-full`}
+                                class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
                                 disabled={isUploading}
                                 onclick={() => dataFileInputRef?.click()}
                                 aria-describedby="data-csv-label"
                         >
                             <FileImportSolid />
-                            {dataFile ? dataFile.name : 'Choose Data File'}
+                            {dataFile ? dataFile.name : i18n.tr.admin.chooseDataFile || translationIds.admin.chooseDataFile}
                         </Button>
                         <input
                                 type="file"
@@ -291,17 +292,17 @@ onMount(async () => {
                 <!-- Labels File Upload -->
                 <div>
                     <label id="labels-csv-label" for="labels-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                        Labels CSV File
+                        {i18n.tr.admin.labelsCsvFile || translationIds.admin.labelsCsvFile}
                     </label>
                     <div class="flex items-center space-x-2">
                         <Button
-                                class={`${buttonClasses.primary} max-sm:min-w-full`}
+                                class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
                                 disabled={isUploading}
                                 onclick={() => labelsFileInputRef?.click()}
                                 aria-describedby="labels-csv-label"
                         >
                             <FileImportSolid />
-                            {labelsFile ? labelsFile.name : 'Choose Labels File'}
+                            {labelsFile ? labelsFile.name : i18n.tr.admin.chooseLabelsFile || translationIds.admin.chooseLabelsFile}
                         </Button>
                         <input
                                 type="file"
@@ -339,7 +340,7 @@ onMount(async () => {
                 </div>
 
                 <Button
-                    class={`${buttonClasses.primary} max-sm:min-w-full`}
+                    class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
                     onclick={handleImport}
                     disabled={!canImport}
                     data-testid="import-data-button"
@@ -373,7 +374,7 @@ onMount(async () => {
     </div>
 </Card>
 
-<Card class="m-5 w-full" size="xl">
+<Card class="my-5 w-full" size="xl">
 <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
     {i18n.tr.admin.data}
 </h3>

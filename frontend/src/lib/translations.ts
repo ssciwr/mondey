@@ -73,7 +73,7 @@ export const translationIds = {
 		prev: "Zurück",
 		moreInfoOnLegend: "Mehr Info",
 		autoNext: "Automatisch weiter",
-		groupOverviewLabel: "Übersicht Meilensteingruppen",
+		groupOverviewLabel: "Bereiche",
 		alertMessageRetrieving: "Fehler beim Abrufen der Meilensteine",
 		noRelevantMilestones:
 			"Es gibt keine Meilensteine, die für das Alter des Kindes +/- 6 Monate relevant sind",
@@ -90,7 +90,7 @@ export const translationIds = {
 		showHistory: "Feedback zu vorherigen Beobachtungszeiträumen anzeigen",
 		moreInfoOnEval: "Mehr Info zur Bewertung",
 		legend: "Erklärung zu den einzelnen Symbolen",
-		selectFeedback: "Wählen sie nun zu welchem Zeitpunkt sie Feedback möchten",
+		selectFeedback: "Für welchen Zeitpunkt möchten Sie Feedback erhalten?",
 		feedbackExplanation:
 			"Das Feedback basiert auf einem Vergleich Ihrer Einschätzungen mit den Einschätzungen anderer Nutzer, die und folgt einer einfachen Regel:",
 		feedbackExplanationDetailed:
@@ -271,7 +271,7 @@ export const translationIds = {
 		averageScore: "Durchschnittspunktzahl",
 		differenceFromAverageScore: "Differenz zum Durchschnittspunktzahl",
 		rmsDifferenceFromAverageScore:
-			"Effektivwert-Differenz zum Durchschnittspunktzahl",
+			"Effektivwert der Abweichung von der durchschnittlichen Punktzahl",
 		analyze: "analysieren",
 		milestoneAnswerSession: "Meilenstein-Antwortsitzung",
 		milestoneAnswerSessions: "Meilenstein-Antwortsitzungen",
@@ -337,18 +337,22 @@ export const translationIds = {
 		suspiciousSessionNote:
 			"Hinweis: Als verdächtig markierte Antwortsitzungen werden bei der Berechnung des voraussichtlichen Alters für Meilensteine nicht berücksichtigt, sind aber dennoch in den Forschungsdaten enthalten.",
 		manageData: "Daten verwalten",
-		importData: "Daten Importieren",
+		importData: "Daten importieren",
+		dataCsvFile: "Daten (CSV)",
+		labelsCsvFile: "Beschriftungen (CSV)",
+		chooseDataFile: "Datendatei auswählen",
+		chooseLabelsFile: "Beschriftungsdatei auswählen",
 		importFailed:
-			"Importieren fallt aus. Überprüfen Sie das Datenformat, stellen Sie sicher, dass gültige Spalten vorhanden sind und gültige eindeutige CASE-IDs verwendet werden.",
-		importSuccessful: "Importieren Erfolgreich",
+			"Import fehlgeschlagen. Überprüfen Sie das Datenformat, stellen Sie sicher, dass gültige Spalten vorhanden sind und gültige eindeutige CASE-IDs verwendet werden.",
+		importSuccessful: "Import erfolgreich",
 		emptyImport:
 			"Es wurden keine Kinder importiert. Bitte überprüfen Sie erneut, ob es neue Zeilen in den Daten gibt, die noch nicht in der Datenbank vorhanden sind",
 		confirmImport: "Ja, Importiere",
 		uploadCSV: "CSV Daten hochladen",
 		uploading: "CSV wird hochgeladen",
-		selectFileToImport: "Wahlen Sie das Daten",
+		selectFileToImport: "Wählen Sie beide CSV-Dateien aus.",
 		needToUploadBothFiles:
-			"Sie müssen beide die Daten CSV und Labels CSV hochladen.",
+			"Bitte laden Sie sowohl die Daten als auch die Beschriftungen im CSV-Format hoch.",
 		importSuccessfulChildren: "Kinder importiert",
 		documentUploadError: "Fehler beim Hochladen des Dokuments",
 		documentError: "Fehler beim Verarbeiten des Dokuments",
@@ -413,7 +417,7 @@ export const translationIds = {
 			"Ihre E-Mail-Adresse wurde bestätigt und Sie können sich jetzt anmelden.",
 		emailValidationError:
 			"Ungültiger oder abgelaufener E-Mail-Validierungslink",
-		goHome: "Zu Application",
+		goHome: "Zur App",
 		passwordRequirement:
 			"Das Passwort muss mindestens {minLength} Zeichen lang sein.",
 		consentLabel: "Ich habe die",
@@ -465,14 +469,15 @@ export const translationIds = {
 		submitButtonLabel: "Absenden",
 		selectPlaceholder: "Bitte auswählen",
 		profileButtonLabelDefault: "Einloggen",
-		profileButtonLabelLogout: "Logout",
+		profileButtonLabelLogout: "Abmelden",
 		profileButtonLabelEndTestSession: "Session Beenden",
 		profileTitleDefault: "Willkommen!",
 		profileAccess: "Ihr Profil",
 		registerNew: "Als neuer Benutzer registrieren",
 		forgotPassword: "Passwort vergessen?",
 		demoAccount: "Demokonto",
-		demoAccountNotification: "Demo-Konto Mode: Nichts wird gespeichert", // Dodgy German? The English Intent is: Demo mode active: Nothing being permanently saved
+		demoAccountNotification:
+			"Im Demokonto werden Ihre Daten nicht dauerhaft gespeichert.",
 	},
 	userData: {
 		label: "Persönliche Daten",
@@ -628,7 +633,7 @@ export const translationIds = {
 		summary: "Hier sind Sie genau richtig!",
 		buttonLabel: "Anmeldung",
 		toolTip: "Anmelden oder ein neues Konto erstellen",
-		toggleDarkmode: "Darkmode ein- oder ausschalten",
+		toggleDarkmode: "Design wechseln",
 		disclaimerPopup: "Achtung! Die Webseite befindet sich noch im Aufbau.",
 		upcomingEvents: "Kommende Veranstaltungen",
 		noEventsFound: "Keine kommenden Veranstaltungen gefunden",

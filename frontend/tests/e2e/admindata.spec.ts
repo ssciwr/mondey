@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { translationIds as tr } from "#lib/translations.ts";
 import { login } from "./utils";
 
 test("admin Data tab", async ({ page }) => {
@@ -11,6 +12,9 @@ test("admin Data tab", async ({ page }) => {
 
 	// go to Daten tab
 	await page.getByRole("tab", { name: "Daten" }).click();
+	for (const name of [tr.admin.chooseDataFile, tr.admin.chooseLabelsFile]) {
+		await expect(page.getByRole("button", { name })).toBeVisible();
+	}
 	const onlySuspiciousCheckbox = page.getByText("nur verdächtige anzeigen");
 	await expect(onlySuspiciousCheckbox).toBeVisible();
 	// initially only 1004 is visible as it is the only one marked as suspicious
@@ -25,7 +29,9 @@ test("admin Data tab", async ({ page }) => {
 
 	// open & close analysis modal
 	await page.getByTestId("analyze-1011").click();
-	await page.getByText("rms").isVisible();
+	await expect(
+		page.getByText(tr.admin.rmsDifferenceFromAverageScore),
+	).toBeVisible();
 	await page.getByTestId("cancelButton").click();
 	await expect(page.getByTestId("cancelButton")).toBeHidden();
 
