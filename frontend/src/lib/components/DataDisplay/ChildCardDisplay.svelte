@@ -4,8 +4,9 @@ import { goto } from "$app/navigation";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import Progress from "#lib/components/DataDisplay/Progress.svelte";
 import TimeRemaining from "#lib/components/DataDisplay/TimeRemaining.svelte";
+import { i18n } from "#lib/i18n.svelte.ts";
 import { childPath } from "#lib/navigation.ts";
-import type { ChildSummaryWithImage } from "#lib/util.ts";
+import { type ChildSummaryWithImage, formatBirthMonth } from "#lib/util.ts";
 
 let { child }: { child: ChildSummaryWithImage } = $props();
 
@@ -14,7 +15,7 @@ function onclick() {
 }
 </script>
 
-<CardDisplay title={child.name} text={`${child.birth_month}/${child.birth_year}`} color={child.color} image={child.image} {onclick}>
+<CardDisplay title={child.name} text={formatBirthMonth(child.birth_year, child.birth_month, i18n.locale)} color={child.color} image={child.image} {onclick}>
     {#if child.active_answer_session}
         {#if child.session_remaining_seconds > 0}
             <Progress progress={child.session_progress} label={child.name ?? ""} />

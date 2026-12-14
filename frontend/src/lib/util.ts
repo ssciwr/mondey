@@ -124,6 +124,17 @@ export function answerSessionIdsNewestFirst(
 		.sort((a, b) => createdAt(b) - createdAt(a) || b - a);
 }
 
+export function formatBirthMonth(
+	year: number,
+	month: number,
+	locale: string,
+): string {
+	return new Date(year, month - 1, 1).toLocaleDateString(locale, {
+		month: "long",
+		year: "numeric",
+	});
+}
+
 export function formatLocalizedDate(date: Date, locale: string): string {
 	return new Intl.DateTimeFormat(locale, {
 		day: "2-digit",
