@@ -15,30 +15,27 @@ import {
 	type MilestoneAnswersToEdit,
 	loadMilestoneAnswersToEdit,
 } from "#lib/milestoneAnswers.ts";
+import {
+	childPath,
+	milestonePath,
+	milestoneView,
+	setIncompleteOnly,
+} from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import type { PageProps } from "./$types";
+
+let { data }: PageProps = $props();
+const { group, groupsPath, overviewPath, incompleteOnly } = $derived(
+	milestoneView(data),
+);
 
 async function setup(): Promise<MilestoneAnswersToEdit | null> {
-	if (!currentChild?.id) {
-		await goto("/userLand/children");
+	if (!group?.milestones.length) {
+		await goto(groupsPath, { replace: true });
 		return null;
 	}
-	if (
-		!contentStore.milestoneGroupData?.milestones ||
-		contentStore.milestoneGroupData?.milestones?.length === 0
-	) {
-		console.log(
-			"Error when retrieving milestone groups ",
-			contentStore.milestoneGroupData,
-		);
-		await goto("/userLand/children");
-		return null;
-	}
-	await currentChild.load_data();
-
-	const { data, error } = await loadMilestoneAnswersToEdit(currentChild.id);
-	if (error || !data) {
+	const response = await loadMilestoneAnswersToEdit(data.child.id, data.mode);
+	if (response.error) {
 		console.log("Error when retrieving milestone answer session");
 		alertStore.showAlert(
 			i18n.tr.childData.alertMessageTitle,
@@ -48,39 +45,41 @@ async function setup(): Promise<MilestoneAnswersToEdit | null> {
 		);
 		return null;
 	}
-	return data;
+	return response.data;
 }
 
 const promise = $state(setup());
 
-const breadcrumbdata: any[] = [
+const breadcrumbdata = $derived([
 	{
-		label: currentChild.name,
+		label: data.child.name,
 		onclick: () => {
-			goto("/userLand/children/registration");
+			goto(childPath(data.child.id));
 		},
 		symbol: UserSettingsOutline,
 	},
 	{
 		label: i18n.tr.milestone.groupOverviewLabel,
 		onclick: () => {
-			goto("/userLand/milestone/group");
+			goto(groupsPath);
 		},
 		symbol: RectangleListOutline,
 	},
 	{
-		label: contentStore.milestoneGroupData?.text?.[i18n.locale]?.title,
+		label: group?.text?.[i18n.locale]?.title,
 		onclick: () => {
-			goto("/userLand/milestone/overview");
+			goto(overviewPath);
 		},
 		symbol: GridOutline,
 	},
-];
+]);
 </script>
 
 {#await promise}
     <p>{i18n.tr.userData.loadingMessage}</p>
 {:then answerSession}
+    {#if group && answerSession}
+    {@const groupId = group.id}
     <div class="mx-auto flex flex-col md:rounded-t-lg">
         <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
         <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
@@ -91,20 +90,15 @@ const breadcrumbdata: any[] = [
                 {i18n.tr.milestone.milestoneOverviewMobileHint}
             </p>
         </div>
-        <GalleryDisplay bind:showIncompleteOnly={contentStore.showIncompleteMilestonesOnly}>
-            {#each contentStore.milestoneGroupData.milestones as milestone, idx}
+        <GalleryDisplay bind:showIncompleteOnly={() => incompleteOnly, setIncompleteOnly}>
+            {#each group.milestones as milestone}
                 {@const title = milestone?.text?.[i18n.locale]?.title ?? ""}
-                {@const complete = (answerSession?.answers?.[`${milestone.id}`]?.answer ?? -1) >= 0}
-                {#if !(contentStore.showIncompleteMilestonesOnly && complete)}
+                {@const complete = (answerSession.answers[milestone.id]?.answer ?? -1) >= 0}
+                {#if !(incompleteOnly && complete)}
                     <CardDisplay {title}
                                  cardClasses="dark:text-white text-white bg-milestone-300 dark:bg-milestone-300 hover:bg-milestone-500 dark:hover:bg-milestone-500"
                                  titleClasses="text-center"
-                                 onclick={() => {
-                                    contentStore.milestone = milestone.id;
-                                    contentStore.milestoneData = milestone;
-                                    contentStore.milestoneIndex = idx;
-                                    goto("/userLand/milestone");
-                                 }}
+                                 onclick={() => goto(milestonePath(data.child.id, data.mode, { group: groupId, milestone: milestone.id, incomplete: incompleteOnly }))}
                     >
                         <div class="mb-4 flex w-full justify-center">
                             <WhiteCircle solid={complete}/>
@@ -114,6 +108,7 @@ const breadcrumbdata: any[] = [
             {/each}
         </GalleryDisplay>
     </div>
+    {/if}
 {:catch error}
     {alertStore.showAlert(i18n.tr.milestone.alertMessageError, error, true, true)}
 {/await}

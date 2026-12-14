@@ -27,6 +27,7 @@ test("double clicking a milestone answer only answers the current milestone", as
 	await page.locator(`h5:has-text("${childName}")`).click();
 	await page.locator('button:has-text("Bestandsaufnahme")').click();
 	await page.getByText("Textlesen").first().click();
+	await expect(page).toHaveURL(/milestone\/overview\?/);
 	await page.locator(".main-content h5").first().click();
 	const position = page.locator("nav ol li").last();
 	await expect(position).toHaveText(/^\s*1\/\d+$/);
@@ -51,6 +52,11 @@ test("double clicking a milestone answer only answers the current milestone", as
 	expect(answerRequests).toBe(1);
 
 	await page.unrouteAll();
+	const heading = page.locator(".main-content h2").first();
+	const nextTitle = await heading.innerText();
+	await page.reload();
+	await expect(position).toHaveText(/^\s*2\/\d+$/);
+	await expect(heading).toHaveText(nextTitle);
 	const deleteResponse = await page.request.delete(
 		`/api/users/children/${child.id}`,
 	);

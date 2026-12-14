@@ -25,22 +25,33 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/client/index.ts", () => mocks);
-vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
-vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
-	currentChild: { id: 1, name: "Emma", load_data: vi.fn() },
-}));
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
-import { goto } from "$app/navigation";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import { url, child, goto, params } from "#lib/mockNavigation.ts";
+import type { MilestonePageData } from "#lib/navigation.ts";
 import { translationIds as tr } from "#lib/translations.ts";
+import { load } from "../+layout";
 import MilestoneGroupPage from "./+page.svelte";
+
+function loadGroups(mode: string) {
+	url.href = `http://localhost/userLand/children/1/milestone/group?mode=${mode}`;
+	return load({ url, parent: async () => ({ child }) } as unknown as Parameters<
+		typeof load
+	>[0]);
+}
+
+async function renderGroups(mode: "round" | "continuous" = "round") {
+	const result = await loadGroups(mode);
+	render(MilestoneGroupPage, {
+		data: { child, ...result } as MilestonePageData,
+		params,
+	});
+}
 
 const deadline = new Date(2026, 11, 9, 12).toISOString();
 
 beforeEach(() => {
 	vi.resetAllMocks();
-	contentStore.continuousObservation = false;
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
 	mocks.getMilestoneGroups.mockResolvedValue({ data: [] });
 });
@@ -55,7 +66,7 @@ it("shows the deadline and hides completion until the round can be completed", a
 			deadline,
 		},
 	});
-	render(MilestoneGroupPage);
+	await renderGroups();
 	await screen.findByRole("heading", {
 		name: tr.milestone.milestoneGroupSelectionHint,
 	});
@@ -76,7 +87,7 @@ it("submits completion once and opens feedback", async () => {
 	});
 	const request = Promise.withResolvers<{ data: { id: number } }>();
 	mocks.completeMilestoneAnswerSession.mockReturnValue(request.promise);
-	render(MilestoneGroupPage);
+	await renderGroups();
 	const button = await screen.findByRole("button", {
 		name: tr.milestone.completeRound,
 	});
@@ -91,12 +102,11 @@ it("submits completion once and opens feedback", async () => {
 	expect(goto).not.toHaveBeenCalled();
 	request.resolve({ data: { id: 42 } });
 	await waitFor(() =>
-		expect(goto).toHaveBeenCalledWith("/userLand/children/feedback"),
+		expect(goto).toHaveBeenCalledWith("/userLand/children/1/feedback"),
 	);
 });
 
 it("has no deadline or completion in continuous observation", async () => {
-	contentStore.continuousObservation = true;
 	mocks.getContinuousMilestoneGroups.mockResolvedValue({
 		data: [
 			{
@@ -115,7 +125,7 @@ it("has no deadline or completion in continuous observation", async () => {
 			},
 		},
 	});
-	render(MilestoneGroupPage);
+	await renderGroups("continuous");
 	await screen.findByText(tr.milestone.continuousObservationHint);
 	expect(
 		screen.getByText(tr.milestone.continuousObservationProgressHint),
@@ -137,4 +147,15 @@ it("has no deadline or completion in continuous observation", async () => {
 	// continuous observation does not start a round
 	expect(mocks.getCurrentMilestoneAnswerSession).not.toHaveBeenCalled();
 	expect(mocks.getMilestoneGroups).not.toHaveBeenCalled();
+});
+
+it("does not start a round when the mode is missing or invalid", async () => {
+	for (const mode of ["", "invalid"]) {
+		await expect(loadGroups(mode)).rejects.toMatchObject({
+			status: 307,
+			location: "/userLand/children/1",
+		});
+	}
+	expect(mocks.getMilestoneGroups).not.toHaveBeenCalled();
+	expect(mocks.getContinuousMilestoneGroups).not.toHaveBeenCalled();
 });

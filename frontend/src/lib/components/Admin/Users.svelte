@@ -1,6 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
+import { page as route } from "$app/state";
 import {
 	Alert,
 	Button,
@@ -19,6 +20,7 @@ import {
 	TableHeadCell,
 } from "flowbite-svelte";
 import SaveButton from "#lib/components/Admin/SaveButton.svelte";
+import { positiveId, updateView } from "#lib/navigation.ts";
 
 import { onMount } from "svelte";
 import {
@@ -51,10 +53,14 @@ let loadError = $state(false);
 
 let searchTerm = $state("");
 // show users with any of the checked account types
-let showNormalAccounts = $state(true);
-let showTestAccounts = $state(false);
-let showImportedAccounts = $state(false);
-let role = $state("all" as UserRole);
+const filters = $derived(route.url.searchParams);
+const showNormalAccounts = $derived(filters.get("normal") !== "0");
+const showTestAccounts = $derived(filters.get("test") === "1");
+const showImportedAccounts = $derived(filters.get("imported") === "1");
+const role = $derived.by(() => {
+	const value = filters.get("role");
+	return value === "admin" || value === "researcher" ? value : "all";
+});
 const roleOptions: Array<SelectOptionType<UserRole>> = $derived([
 	{ value: "all", name: i18n.tr.admin.userRoleAll },
 	{ value: "researcher", name: i18n.tr.admin.userResearcher },
@@ -80,18 +86,13 @@ const filteredUsers = $derived.by(() => {
 const totalPages = $derived(
 	Math.max(1, Math.ceil(filteredUsers.length / usersPerPage)),
 );
-// go back to the first page whenever a filter changes
-let currentPage = $derived.by(() => {
-	void [
-		searchTerm,
-		showNormalAccounts,
-		showTestAccounts,
-		showImportedAccounts,
-		role,
-	];
-	return 1;
-});
-const page = $derived(Math.min(currentPage, totalPages));
+function setFilter(changes: Record<string, string | number | null>) {
+	void updateView({ ...changes, page: null }, true);
+}
+
+const page = $derived(
+	Math.min(positiveId(filters.get("page")) ?? 1, totalPages),
+);
 const pageUsers = $derived(
 	filteredUsers.slice((page - 1) * usersPerPage, page * usersPerPage),
 );
@@ -206,19 +207,22 @@ onMount(async () => {
 </h3>
 <div class="mb-3 flex flex-wrap items-center gap-4">
 	<Search
-		bind:value={searchTerm}
+		bind:value={() => searchTerm, (value) => {
+			searchTerm = value;
+			setFilter({});
+		}}
 		class="min-w-80"
 		placeholder={i18n.tr.admin.userSearchPlaceholder}
 	/>
-	<Checkbox bind:checked={showNormalAccounts}>{i18n.tr.admin.userNormalAccounts}</Checkbox>
-	<Checkbox bind:checked={showTestAccounts}>{i18n.tr.admin.userTestAccounts}</Checkbox>
-	<Checkbox bind:checked={showImportedAccounts}>{i18n.tr.admin.userImportedAccounts}</Checkbox>
+	<Checkbox checked={showNormalAccounts} onchange={() => setFilter({ normal: showNormalAccounts ? 0 : null })}>{i18n.tr.admin.userNormalAccounts}</Checkbox>
+	<Checkbox checked={showTestAccounts} onchange={() => setFilter({ test: showTestAccounts ? null : 1 })}>{i18n.tr.admin.userTestAccounts}</Checkbox>
+	<Checkbox checked={showImportedAccounts} onchange={() => setFilter({ imported: showImportedAccounts ? null : 1 })}>{i18n.tr.admin.userImportedAccounts}</Checkbox>
 	<Label class="flex items-center gap-2">
 		{i18n.tr.admin.userRole}
 		<Select
 			class="w-48"
 			items={roleOptions}
-			bind:value={role}
+			bind:value={() => role, (value) => setFilter({ role: value === "all" ? null : value })}
 			placeholder=""
 			data-testid="userRoleSelect"
 		/>
@@ -290,7 +294,7 @@ onMount(async () => {
 			class="mt-3"
 			currentPage={page}
 			{totalPages}
-			onPageChange={(newPage) => (currentPage = newPage)}
+			onPageChange={(newPage) => updateView({ page: newPage === 1 ? null : newPage })}
 			previousLabel={i18n.tr.admin.previousPage}
 			nextLabel={i18n.tr.admin.nextPage}
 		/>

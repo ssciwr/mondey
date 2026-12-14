@@ -2,6 +2,7 @@
 
 <script lang="ts">
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import { Accordion, AccordionItem, Button, Modal } from "flowbite-svelte";
 import {
 	ArrowLeftOutline,
@@ -16,7 +17,6 @@ import {
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
-import type { MilestonePublic } from "#lib/client/index.ts";
 import MilestoneButton from "#lib/components/MilestoneButton.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
@@ -25,59 +25,64 @@ import {
 	loadMilestoneAnswersToEdit,
 	saveMilestoneAnswer,
 } from "#lib/milestoneAnswers.ts";
+import {
+	childPath,
+	milestoneView,
+	positiveId,
+	updateView,
+} from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
 import { formatLocalizedDate } from "#lib/util.ts";
+import type { PageProps } from "./$types";
 
-onMount(() => {
-	if (contentStore.milestoneGroupData?.milestones) {
-		currentMilestone =
-			contentStore.milestoneGroupData.milestones[currentMilestoneIndex];
-	}
-});
+let { data }: PageProps = $props();
+const { group, groupsPath, overviewPath, incompleteOnly } = $derived(
+	milestoneView(data),
+);
+
+const milestoneId = $derived(
+	positiveId(page.url.searchParams.get("milestone")),
+);
+const currentMilestoneIndex = $derived(
+	group?.milestones.findIndex((item) => item.id === milestoneId) ?? -1,
+);
+const currentMilestone = $derived(group?.milestones[currentMilestoneIndex]);
 
 const answerIndices = [0, 1, 2, 3, -1] as const;
 
 const imageInterval = 5000;
-setInterval(() => {
-	if (currentMilestone?.images && currentMilestone.images.length > 0) {
-		currentImageIndex =
-			(currentImageIndex + 1) % currentMilestone.images.length;
-	}
-}, imageInterval);
-
-function backToGroupMilestones() {
-	return goto("/userLand/milestone/overview");
-}
+onMount(() => {
+	const timer = setInterval(() => {
+		if (currentMilestone?.images && currentMilestone.images.length > 0) {
+			currentImageIndex =
+				(currentImageIndex + 1) % currentMilestone.images.length;
+		}
+	}, imageInterval);
+	return () => clearInterval(timer);
+});
 
 function prevMilestone() {
 	// with no previous milestone to go back to, go back to the group's milestones
 	if (continuousObservation || currentMilestoneIndex === 0) {
-		void backToGroupMilestones();
+		void goto(overviewPath);
 		return;
 	}
-	if (!contentStore.milestoneGroupData?.milestones) {
-		return;
-	}
-	currentMilestoneIndex -= 1;
+	void showMilestone(currentMilestoneIndex - 1);
+}
+
+function showMilestone(index: number) {
+	const next = group?.milestones[index];
+	if (!next) return;
 	currentImageIndex = 0;
-	currentMilestone =
-		contentStore.milestoneGroupData.milestones[currentMilestoneIndex];
+	return updateView({ milestone: next.id }, true);
 }
 
 // true while an answer is being saved, to ignore further answers until the next milestone is shown
 let savingAnswer = false;
 
 async function selectAnswer(answer: number) {
-	if (
-		savingAnswer ||
-		!contentStore.milestoneGroupData?.milestones ||
-		!currentMilestone ||
-		!milestoneAnswerSession ||
-		currentChild.id === null
-	) {
+	if (savingAnswer || !currentMilestone || !milestoneAnswerSession) {
 		return;
 	}
 	if (answer === -1) {
@@ -88,8 +93,8 @@ async function selectAnswer(answer: number) {
 	const answerSession = milestoneAnswerSession;
 	savingAnswer = true;
 	try {
-		const { data, error } = await saveMilestoneAnswer(
-			currentChild.id,
+		const { data: saved, error } = await saveMilestoneAnswer(
+			data.child.id,
 			answerSession,
 			milestone.id,
 			answer,
@@ -98,15 +103,15 @@ async function selectAnswer(answer: number) {
 			console.log(error);
 			return;
 		}
-		answerSession.answers[`${milestone.id}`] = data;
+		answerSession.answers[`${milestone.id}`] = saved;
 		// once the last milestone of a round is answered, go back to complete it
 		if (
 			answerSession.round !== null &&
-			!contentStore.showIncompleteMilestonesOnly &&
+			!incompleteOnly &&
 			!answerSession.round.can_complete &&
 			Object.values(answerSession.answers).every(({ answer }) => answer >= 0)
 		) {
-			await goto("/userLand/milestone/group");
+			await goto(groupsPath);
 			return;
 		}
 		await goToNextMilestone();
@@ -117,16 +122,13 @@ async function selectAnswer(answer: number) {
 	}
 }
 
-async function goToNextMilestone() {
+function goToNextMilestone() {
 	if (continuousObservation) {
-		await backToGroupMilestones();
-		return;
+		return goto(overviewPath);
 	}
-	const milestones: MilestonePublic[] | undefined =
-		contentStore.milestoneGroupData?.milestones;
+	const milestones = group?.milestones;
 	if (!milestones) return;
 
-	const incompleteOnly = contentStore.showIncompleteMilestonesOnly;
 	const nextIndex = incompleteOnly
 		? milestones.findIndex(
 				(milestone, index) =>
@@ -135,26 +137,20 @@ async function goToNextMilestone() {
 			)
 		: currentMilestoneIndex + 1;
 	if (nextIndex === -1 || nextIndex >= milestones.length) {
-		goto(
-			incompleteOnly
-				? "/userLand/milestone/overview"
-				: "/userLand/milestone/group",
-		);
-		return;
+		return goto(incompleteOnly ? overviewPath : groupsPath);
 	}
-	currentMilestoneIndex = nextIndex;
-	currentImageIndex = 0;
-	currentMilestone = milestones[nextIndex];
+	return showMilestone(nextIndex);
 }
 
 async function setup() {
-	if (currentChild.id === null || currentChild.id === undefined) {
-		console.log("No current child");
-		await goto("/userLand/children");
+	if (!currentMilestone) {
+		await goto(group?.milestones.length ? overviewPath : groupsPath, {
+			replace: true,
+		});
 		return;
 	}
 
-	const response = await loadMilestoneAnswersToEdit(currentChild.id);
+	const response = await loadMilestoneAnswersToEdit(data.child.id, data.mode);
 
 	if (response.error) {
 		console.log("Error when retrieving milestone answer session");
@@ -175,8 +171,6 @@ let milestoneAnswerSession = $state(
 );
 // in continuous observation one milestone is picked at a time, from the group's milestones
 const continuousObservation = $derived(milestoneAnswerSession?.round === null);
-let currentMilestoneIndex = $state(contentStore.milestoneIndex);
-let currentMilestone = $state(undefined as MilestonePublic | undefined);
 let modalImagePreviewOpen = $state(false);
 const currentAnswer = $derived(
 	milestoneAnswerSession?.answers[`${currentMilestone?.id}`],
@@ -204,28 +198,28 @@ const breadcrumbdata = $derived([
 		symbol: GridPlusSolid,
 	},
 	{
-		label: currentChild.name,
+		label: data.child.name,
 		onclick: () => {
-			goto("/userLand/children/registration");
+			goto(childPath(data.child.id));
 		},
 		symbol: UserSettingsOutline,
 	},
 	{
 		label: i18n.tr.milestone.groupOverviewLabel,
 		onclick: () => {
-			goto("/userLand/milestone/group");
+			goto(groupsPath);
 		},
 		symbol: RectangleListOutline,
 	},
 	{
-		label: contentStore.milestoneGroupData.text[i18n.locale].title,
+		label: group?.text[i18n.locale]?.title,
 		onclick: () => {
-			goto("/userLand/milestone/overview");
+			goto(overviewPath);
 		},
 		symbol: GridOutline,
 	},
 	{
-		label: `${currentMilestoneIndex + 1}/${contentStore.milestoneGroupData.milestones.length}`,
+		label: `${currentMilestoneIndex + 1}/${group?.milestones.length}`,
 		symbol: EditOutline,
 	},
 ]);
@@ -235,7 +229,7 @@ const breadcrumbdata = $derived([
     <p>{i18n.tr.userData.loadingMessage}</p>
 {:then}
     <div class="mx-auto flex flex-col md:rounded-t-lg">
-        {#if i18n.locale && contentStore.milestoneGroupData && contentStore.milestoneGroupData.text && contentStore.milestoneGroupData.milestones && currentMilestone && currentMilestone.text && currentMilestone.images}
+        {#if i18n.locale && group && currentMilestone && currentMilestone.text && currentMilestone.images}
 
             <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
 
@@ -371,5 +365,5 @@ const breadcrumbdata = $derived([
         {/if}
     </div>
 {:catch error}
-    {alertStore.showAlert(i18n.tr.milestone.alertMessageError, error.message, true, true, () => goto("/userLand/milestone/overview"))}
+    {alertStore.showAlert(i18n.tr.milestone.alertMessageError, error.message, true, true, () => goto(overviewPath))}
 {/await}

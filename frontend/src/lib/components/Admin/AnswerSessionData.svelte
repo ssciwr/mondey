@@ -1,6 +1,7 @@
 <svelte:options runes={true}/>
 
 <script lang="ts">
+import { page } from "$app/state";
 import {
 	Alert,
 	Button,
@@ -37,12 +38,17 @@ import type { MilestoneAnswerSession } from "#lib/client/types.gen.ts";
 import AnswerSessionAnalysisModal from "#lib/components/Admin/AnswerSessionAnalysisModal.svelte";
 import RecalculateStatsModal from "#lib/components/Admin/RecalculateStatsModal.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { updateView } from "#lib/navigation.ts";
 
 let answer_sessions = $state([] as Array<MilestoneAnswerSession>);
 let current_answer_session_id = $state(null as null | number);
 let show_analysis_modal = $state(false);
-let show_suspicious_only = $state(true);
-let show_completed_only = $state(true);
+const show_suspicious_only = $derived(
+	page.url.searchParams.get("suspicious") !== "0",
+);
+const show_completed_only = $derived(
+	page.url.searchParams.get("completed") !== "0",
+);
 let show_update_stats_modal = $state(false);
 let stats_out_of_date = $state(false);
 
@@ -380,10 +386,10 @@ onMount(async () => {
     </Button>
 </div>
 {i18n.tr.admin.suspiciousSessionNote}
-<Checkbox bind:checked={show_suspicious_only}>
+<Checkbox checked={show_suspicious_only} onchange={() => updateView({ suspicious: show_suspicious_only ? 0 : null }, true)}>
     {i18n.tr.admin.showSuspiciousOnly}
 </Checkbox>
-<Checkbox bind:checked={show_completed_only}>
+<Checkbox checked={show_completed_only} onchange={() => updateView({ completed: show_completed_only ? 0 : null }, true)}>
     {i18n.tr.admin.showCompletedOnly}
 </Checkbox>
 <div class="overflow-x-scroll overflow-y-scroll">

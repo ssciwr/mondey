@@ -57,13 +57,13 @@ test("required profile answers must be filled before opening child registration"
 		page.getByRole("alert").filter({ hasText: /benötigten Felder/ }),
 	).toBeVisible();
 
-	await page.goto("/userLand/children/registration");
+	await page.goto("/userLand/children/new");
 	await expect(page).toHaveURL(/\/userLand\/dataInput\?intendedpath=/);
 	const field = page.getByRole("textbox");
 	await expect(field).toBeEditable();
 	await field.fill("Antwort");
 	await page.getByRole("button", { name: "Abschließen" }).click();
-	await expect(page).toHaveURL("/userLand/children/registration");
+	await expect(page).toHaveURL("/userLand/children/new");
 	await expect(page.getByText("Name des Kindes?")).toBeVisible();
 });
 

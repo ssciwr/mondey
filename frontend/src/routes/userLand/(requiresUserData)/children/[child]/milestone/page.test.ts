@@ -25,14 +25,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/client/index.ts", () => mocks);
-vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
-vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
-	currentChild: { id: 1, name: "Emma", load_data: vi.fn() },
-}));
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
-import { goto } from "$app/navigation";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import { url, child, goto, params } from "#lib/mockNavigation.ts";
+import type { MilestonePageData } from "#lib/navigation.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import MilestonePage from "./+page.svelte";
 import MilestoneOverviewPage from "./overview/+page.svelte";
@@ -50,17 +46,27 @@ const currentRound = {
 	},
 };
 
+let data: MilestonePageData;
+const overview = "/userLand/children/1/milestone/overview?mode=round&group=10";
+const continuousOverview = overview.replace("round", "continuous");
+
 beforeEach(() => {
 	vi.resetAllMocks();
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
-	contentStore.milestoneIndex = 0;
-	contentStore.showIncompleteMilestonesOnly = false;
-	contentStore.continuousObservation = false;
-	contentStore.milestoneGroupData = {
-		text: { de: { title: "Bewegung" } },
-		milestones: [
-			{ id: 1, text: { de: { title: "Gehen" } }, images: [] },
-			{ id: 2, text: { de: { title: "Laufen" } }, images: [] },
+	url.href =
+		"http://localhost/userLand/children/1/milestone?mode=round&group=10&milestone=1";
+	data = {
+		child,
+		mode: "round",
+		groups: [
+			{
+				id: 10,
+				text: { de: { title: "Bewegung" } },
+				milestones: [
+					{ id: 1, name: "walk", text: { de: { title: "Gehen" } }, images: [] },
+					{ id: 2, name: "run", text: { de: { title: "Laufen" } }, images: [] },
+				],
+			},
 		],
 	};
 });
@@ -96,7 +102,7 @@ it.each([
 				session_completed: false,
 			},
 		});
-		render(MilestonePage);
+		render(MilestonePage, { data, params });
 		await screen.findByText("Zuletzt bewertet am 23.11.2026");
 		expect(mocks.getCurrentMilestoneAnswerSession).toHaveBeenCalledWith({
 			path: { child_id: 1 },
@@ -110,6 +116,7 @@ it.each([
 
 		await fireEvent.click(screen.getByRole("button", { name: label }));
 		await screen.findByRole("heading", { name: "Laufen" });
+		expect(url.searchParams.get("milestone")).toBe("2");
 		expect(mocks.updateMilestoneAnswer).toHaveBeenCalledWith({
 			path: { milestone_answer_session_id: currentRound.id },
 			body: { milestone_id: 1, answer: score },
@@ -122,15 +129,14 @@ it.each([
 		expect(
 			screen.getByRole("button", { name: label, pressed: true }).textContent,
 		).toContain("✓");
-		expect(goto).not.toHaveBeenCalled();
+		expect(url.searchParams.get("milestone")).toBe("1");
+		goto.mockClear();
 
 		// the first milestone of the group, so going back goes to the group's milestones
 		await fireEvent.click(
 			screen.getByRole("button", { name: tr.milestone.prev }),
 		);
-		expect(goto).toHaveBeenCalledExactlyOnceWith(
-			"/userLand/milestone/overview",
-		);
+		expect(goto).toHaveBeenCalledExactlyOnceWith(overview);
 	},
 );
 
@@ -148,7 +154,7 @@ it("shows a carried-forward score with no timestamp and can skip it", async () =
 			},
 		},
 	});
-	render(MilestonePage);
+	render(MilestonePage, { data, params });
 	const selectedButton = await screen.findByRole("button", {
 		name: tr.milestone.answer1Text,
 		pressed: true,
@@ -163,13 +169,16 @@ it("shows a carried-forward score with no timestamp and can skip it", async () =
 });
 
 it.each([
-	{ filtered: false, overview: "/userLand/milestone/group" },
-	{ filtered: true, overview: "/userLand/milestone/overview" },
+	{
+		filtered: false,
+		overview: "/userLand/children/1/milestone/group?mode=round",
+	},
+	{ filtered: true, overview: `${overview}&incomplete=1` },
 ])(
 	"returns to $overview after the last unanswered milestone",
 	async ({ filtered, overview }) => {
-		contentStore.showIncompleteMilestonesOnly = filtered;
-		contentStore.milestoneIndex = 1;
+		if (filtered) url.searchParams.set("incomplete", "1");
+		url.searchParams.set("milestone", "2");
 		mocks.getCurrentMilestoneAnswerSession.mockResolvedValue({
 			data: {
 				...currentRound,
@@ -182,7 +191,7 @@ it.each([
 				session_completed: false,
 			},
 		});
-		render(MilestonePage);
+		render(MilestonePage, { data, params });
 		const answer = await screen.findByRole("button", {
 			name: tr.milestone.answer2Text,
 		});
@@ -193,7 +202,9 @@ it.each([
 );
 
 it("advances past answered milestones and returns to the filtered list", async () => {
-	contentStore.milestoneGroupData.milestones.push({
+	url.href = new URL(overview, url.href).href;
+	data.groups[0].milestones.push({
+		name: "jump",
 		id: 3,
 		text: { de: { title: "Springen" } },
 		images: [],
@@ -214,17 +225,19 @@ it("advances past answered milestones and returns to the filtered list", async (
 		});
 	});
 
-	render(MilestoneOverviewPage);
+	render(MilestoneOverviewPage, { data, params });
 	await fireEvent.click(
 		await screen.findByRole("radio", { name: tr.milestone.showIncompleteOnly }),
 	);
 	expect(screen.queryByRole("heading", { name: "Laufen" })).toBeNull();
 	await fireEvent.click(screen.getByRole("heading", { name: "Gehen" }));
-	expect(goto).toHaveBeenCalledWith("/userLand/milestone");
+	expect(goto).toHaveBeenCalledWith(
+		"/userLand/children/1/milestone?mode=round&group=10&milestone=1&incomplete=1",
+	);
 	vi.mocked(goto).mockClear();
 	cleanup();
 
-	render(MilestonePage);
+	render(MilestonePage, { data, params });
 	await fireEvent.click(
 		await screen.findByRole("button", { name: tr.milestone.answer2Text }),
 	);
@@ -233,13 +246,11 @@ it("advances past answered milestones and returns to the filtered list", async (
 		screen.getByRole("button", { name: tr.milestone.answer2Text }),
 	);
 	await waitFor(() =>
-		expect(goto).toHaveBeenCalledExactlyOnceWith(
-			"/userLand/milestone/overview",
-		),
+		expect(goto).toHaveBeenLastCalledWith(`${overview}&incomplete=1`),
 	);
 	cleanup();
 
-	render(MilestoneOverviewPage);
+	render(MilestoneOverviewPage, { data, params });
 	await screen.findByRole("radio", {
 		name: tr.milestone.showIncompleteOnly,
 		checked: true,
@@ -250,7 +261,8 @@ it("advances past answered milestones and returns to the filtered list", async (
 });
 
 function mockContinuousAnswers() {
-	contentStore.continuousObservation = true;
+	data.mode = "continuous";
+	url.searchParams.set("mode", "continuous");
 	mocks.getContinuousMilestoneAnswers.mockResolvedValue({
 		data: {
 			child_id: 1,
@@ -267,15 +279,13 @@ it("saves a continuous answer and goes back to the group's milestones", async ()
 	mocks.addContinuousMilestoneAnswer.mockResolvedValue({
 		data: { milestone_id: 1, answer: 3, answered_at: currentAnswerDate },
 	});
-	render(MilestonePage);
+	render(MilestonePage, { data, params });
 	await screen.findByText("Zuletzt bewertet am 23.11.2026");
 	await fireEvent.click(
 		screen.getByRole("button", { name: tr.milestone.answer3Text }),
 	);
 	await waitFor(() =>
-		expect(goto).toHaveBeenCalledExactlyOnceWith(
-			"/userLand/milestone/overview",
-		),
+		expect(goto).toHaveBeenCalledExactlyOnceWith(continuousOverview),
 	);
 	expect(mocks.addContinuousMilestoneAnswer).toHaveBeenCalledWith({
 		path: { child_id: 1 },
@@ -292,13 +302,11 @@ it.each([
 	"goes back to the group's milestones from a continuous answer with %s",
 	async (_, button) => {
 		mockContinuousAnswers();
-		render(MilestonePage);
+		render(MilestonePage, { data, params });
 		await screen.findByText("Zuletzt bewertet am 23.11.2026");
 		await fireEvent.click(screen.getByRole("button", { name: button }));
 		await waitFor(() =>
-			expect(goto).toHaveBeenCalledExactlyOnceWith(
-				"/userLand/milestone/overview",
-			),
+			expect(goto).toHaveBeenCalledExactlyOnceWith(continuousOverview),
 		);
 		expect(mocks.addContinuousMilestoneAnswer).not.toHaveBeenCalled();
 	},

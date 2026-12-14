@@ -1,6 +1,7 @@
 <svelte:options runes={true} />
 <script lang="ts">
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import DOMPurify from "dompurify";
 import {
 	Accordion,
@@ -40,14 +41,22 @@ import {
 import AlertMessage from "#lib/components/AlertMessage.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import {
+	childPath,
+	feedbackPath,
+	positiveId,
+	updateView,
+} from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
-import { user } from "#lib/stores/userStore.svelte.ts";
 import {
 	answerSessionIdsNewestFirst,
 	formatLocalizedDate,
 	overallFeedback,
 } from "#lib/util.ts";
+import type { PageProps } from "./$types";
+
+let { data }: PageProps = $props();
+const child = $derived(data.child);
 
 type CompletedAnswerSession = MilestoneAnswerSessionPublic & {
 	completed_at: string;
@@ -125,10 +134,22 @@ let numShownAnswersessions = $derived.by(() => {
 // the current feedback tab is shown in front of the completed observation rounds
 const sessionIds = $derived(answerSessionIdsNewestFirst(answerSessions));
 
-// the keys of the answersessions that are currently displayed
-let relevant_sessionkeys = $derived(
-	sessionIds.slice(0, numShownAnswersessions - 1),
-);
+const selectedSession = $derived.by(() => {
+	const id = positiveId(page.url.searchParams.get("session"));
+	return id && sessionIds.includes(id) ? id : CURRENT_FEEDBACK;
+});
+
+// Keep the selected round visible even when the screen fits fewer tabs.
+const relevant_sessionkeys = $derived.by(() => {
+	const visible = sessionIds.slice(0, numShownAnswersessions - 1);
+	if (
+		selectedSession !== CURRENT_FEEDBACK &&
+		!visible.includes(selectedSession)
+	) {
+		visible[visible.length - 1] = selectedSession;
+	}
+	return visible;
+});
 
 // other helper state variables
 let showMoreInfo = $state(false);
@@ -164,7 +185,7 @@ let milestonePresentation = [
 ];
 
 // data defining where the breadcrumb elements should lead to
-const breadcrumbdata: any[] = [
+const breadcrumbdata = $derived([
 	{
 		label: i18n.tr.childData.overviewLabel,
 		onclick: () => {
@@ -173,20 +194,20 @@ const breadcrumbdata: any[] = [
 		symbol: GridPlusSolid,
 	},
 	{
-		label: currentChild.name,
+		label: child.name,
 		onclick: () => {
-			goto("/userLand/children/registration");
+			goto(childPath(child.id));
 		},
 		symbol: UserSettingsOutline,
 	},
 	{
 		label: i18n.tr.milestone.feedbackTitle,
 		onclick: () => {
-			goto("/userLand/children/feedback");
+			goto(feedbackPath(child.id));
 		},
 		symbol: ChartLineUpOutline,
 	},
-];
+]);
 
 // functions needed for making decisions about page rendering and for doing some
 // data preprocessing:
@@ -211,18 +232,9 @@ async function loadAdminSettings(): Promise<void> {
  * @return {Promise<void>} nothing
  */
 async function loadAnswersessions(): Promise<void> {
-	if (!user.data) {
-		await user.load();
-	}
-	await currentChild.load_data();
-	if (currentChild.id === null || user.id === null) {
-		await goto("/userLand/children");
-		return;
-	}
-
 	// load all answersessions initially
 	const responseAnswerSessions = await getCompletedMilestoneAnswerSessions({
-		path: { child_id: currentChild.id },
+		path: { child_id: child.id },
 	});
 
 	if (responseAnswerSessions.error) {
@@ -261,7 +273,7 @@ async function loadData(aid: number | null): Promise<boolean> {
 	const response =
 		aid === CURRENT_FEEDBACK
 			? await getFeedbackForCurrentAnswers({
-					path: { child_id: currentChild.id as number },
+					path: { child_id: child.id },
 				})
 			: await getFeedbackForAnswersession({
 					path: { answersession_id: aid },
@@ -318,7 +330,7 @@ function formatDate(date: string): string {
 async function generateReport(): Promise<string | null> {
 	// load all data again
 	const responseAnswerSessions = await getCompletedMilestoneAnswerSessions({
-		path: { child_id: currentChild.id as number },
+		path: { child_id: child.id },
 	});
 
 	if (responseAnswerSessions.error || !responseAnswerSessions.data) {
@@ -349,8 +361,8 @@ async function generateReport(): Promise<string | null> {
 		report += `${i18n.tr.milestone.date}: ${formatDate(new Date().toISOString())} \n\n`;
 
 		// add name and age of child in the beginning
-		report += `${i18n.tr.milestone.child}: ${currentChild.name}\n`;
-		report += `${i18n.tr.milestone.born}: ${currentChild.month}/${currentChild.year} \n\n`;
+		report += `${i18n.tr.milestone.child}: ${child.name}\n`;
+		report += `${i18n.tr.milestone.born}: ${child.birth_month}/${child.birth_year} \n\n`;
 
 		// iterate over all answersessions with aid:key
 		for (let aid of allSessionkeys) {
@@ -615,7 +627,8 @@ async function printReport(): Promise<void> {
                 <TabItem                          activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"
                          inactiveClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-500 dark:bg-additional-color-500 hover:bg-additional-color-400 dark:hover:bg-additional-color-600 border-additional-color-600 dark:border-additional-color-600"
                          title={aid === CURRENT_FEEDBACK ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
-                         open={aid === CURRENT_FEEDBACK}
+                         open={aid === selectedSession}
+                         onclick={() => updateView({ session: aid === CURRENT_FEEDBACK ? null : aid })}
                 >
                     {#await loadData(aid)}
                         <!-- show a loading symbol if the data is not yet available-->

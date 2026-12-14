@@ -20,9 +20,6 @@ vi.mock("#lib/client/index.ts", () => ({
 	getChildSharing: mocks.getChildSharing,
 }));
 vi.mock("$app/navigation", () => ({ goto: mocks.goto }));
-vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
-	currentChild: { id: 1 },
-}));
 vi.mock("#lib/i18n.svelte.ts", () => ({
 	i18n: { tr: { childData: {}, childSharing: {} } },
 }));

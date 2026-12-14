@@ -1,6 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
+import { page } from "$app/state";
 import {
 	Table,
 	TableBody,
@@ -33,6 +34,7 @@ import RecalculateStatsModal from "#lib/components/Admin/RecalculateStatsModal.s
 import ReorderButton from "#lib/components/Admin/ReorderButton.svelte";
 import DangerousDeleteModal from "#lib/components/DangerousDeleteModal.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { positiveId, updateView } from "#lib/navigation.ts";
 import {
 	milestoneGroupImageUrl,
 	milestoneGroups,
@@ -40,7 +42,12 @@ import {
 import AlertMessage from "../AlertMessage.svelte";
 
 let currentMilestoneGroup = $state(null as MilestoneGroupAdmin | null);
-let openMilestoneGroupIndex = $state(null as number | null);
+const groupParam = $derived(positiveId(page.url.searchParams.get("group")));
+const openGroupId = $derived(
+	milestoneGroups.data?.some((group) => group.id === groupParam)
+		? groupParam
+		: null,
+);
 let showEditMilestoneGroupModal = $state(false);
 let showDeleteMilestoneGroupModal = $state(false);
 
@@ -53,14 +60,6 @@ let currentOrderEndpoint = $state(orderMilestonesAdmin);
 let currentOrderItems = $state([] as Array<{ id: number; text: string }>);
 let showOrderItemsModal = $state(false);
 
-function toggleOpenGroupIndex(index: number) {
-	if (openMilestoneGroupIndex === index) {
-		openMilestoneGroupIndex = null;
-	} else {
-		openMilestoneGroupIndex = index;
-	}
-}
-
 async function addMilestoneGroup() {
 	const { data, error } = await createMilestoneGroupAdmin();
 	if (error || data === undefined) {
@@ -71,7 +70,7 @@ async function addMilestoneGroup() {
 	console.log(data);
 	currentMilestoneGroup = data;
 	await milestoneGroups.refresh();
-	openMilestoneGroupIndex = null;
+	void updateView({ group: null }, true);
 	showEditMilestoneGroupModal = true;
 }
 
@@ -97,16 +96,16 @@ async function addMilestone(milestoneGroupId: number) {
 			<TableHeadCell colspan={4}>{i18n.tr.admin.milestoneGroups}</TableHeadCell>
 		</TableHead>
 		<TableBody>
-			{#each milestoneGroups.data as milestoneGroup, groupIndex (milestoneGroup.id)}
+			{#each milestoneGroups.data as milestoneGroup (milestoneGroup.id)}
 				{@const groupTitle = milestoneGroup.text[i18n.locale]?.title}
 				<TableBodyRow
 					onclick={() => {
-						toggleOpenGroupIndex(groupIndex);
+						void updateView({ group: openGroupId === milestoneGroup.id ? null : milestoneGroup.id }, true);
 					}}
-					class={`${openMilestoneGroupIndex === null || openMilestoneGroupIndex === groupIndex ? 'opacity-100' : 'opacity-25'} ${openMilestoneGroupIndex === groupIndex ? 'bg-blue-100' : ''}`}
+					class={`${openGroupId === null || openGroupId === milestoneGroup.id ? 'opacity-100' : 'opacity-25'} ${openGroupId === milestoneGroup.id ? 'bg-blue-100' : ''}`}
 				>
 					<TableBodyCell>
-						{#if openMilestoneGroupIndex === groupIndex}
+						{#if openGroupId === milestoneGroup.id}
 							<ChevronUpOutline />
 						{:else}
 							<ChevronDownOutline />
@@ -141,7 +140,7 @@ async function addMilestone(milestoneGroupId: number) {
 						/>
 					</TableBodyCell>
 				</TableBodyRow>
-				{#if openMilestoneGroupIndex === groupIndex}
+				{#if openGroupId === milestoneGroup.id}
 					<TableBodyRow class="bg-blue-100">
 						<TableBodyCell></TableBodyCell>
 						<TableBodyCell colspan={3}>

@@ -23,23 +23,18 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/client/index.ts", () => mocks);
-vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
-vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
-	currentChild: {
-		id: 1,
-		name: "Emma",
-		month: 1,
-		year: 2025,
-		load_data: vi.fn(),
-	},
-}));
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({
 	user: { id: 1, data: { id: 1 } },
 }));
 
+import { url, child, params } from "#lib/mockNavigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds as tr } from "#lib/translations.ts";
 import FeedbackPage from "./+page.svelte";
+
+function renderPage() {
+	return render(FeedbackPage, { data: { child }, params });
+}
 
 const milestoneGroups = {
 	10: {
@@ -79,6 +74,7 @@ describe("the feedback page", () => {
 
 	beforeEach(() => {
 		vi.resetAllMocks();
+		url.href = "http://localhost/userLand/children/1/feedback";
 		alertStore.hideAlert();
 		vi.spyOn(window, "open").mockReturnValue(printWindow as unknown as Window);
 		mocks.getAdminSettings.mockResolvedValue({
@@ -109,7 +105,7 @@ describe("the feedback page", () => {
 	}
 
 	async function printReport() {
-		render(FeedbackPage);
+		renderPage();
 		await fireEvent.click(
 			await screen.findByRole("button", { name: tr.milestone.printReport }),
 		);
@@ -121,7 +117,7 @@ describe("the feedback page", () => {
 		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
 			feedback({ summary: { 10: 1 } }),
 		);
-		render(FeedbackPage);
+		renderPage();
 		await screen.findByText("Movement");
 		expect(screen.queryByRole("button", { name: "Movement" })).toBeNull();
 	});
@@ -130,7 +126,7 @@ describe("the feedback page", () => {
 		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
 			feedback({ detailed: { 10: { 100: 0 } } }),
 		);
-		render(FeedbackPage);
+		renderPage();
 		const card = await screen.findByRole("button", { name: "Movement" });
 		const statusIcon = card.querySelector(".text-feedback-1");
 		expect(statusIcon).not.toBeNull();
@@ -152,7 +148,7 @@ describe("the feedback page", () => {
 		mocks.getFeedbackForCurrentAnswers.mockResolvedValue(
 			feedback({ summary: {} }),
 		);
-		render(FeedbackPage);
+		renderPage();
 		await screen.findByRole("heading", { name: tr.milestone.feedbackTitle });
 		expect(
 			screen.queryByRole("button", { name: tr.milestone.printReport }),
@@ -161,7 +157,7 @@ describe("the feedback page", () => {
 
 	it("hides the print button when there are no completed observations", async () => {
 		mocks.getCompletedMilestoneAnswerSessions.mockResolvedValue({ data: {} });
-		render(FeedbackPage);
+		renderPage();
 		// the current feedback is still shown
 		await screen.findByText("Movement");
 		expect(
@@ -182,7 +178,7 @@ describe("the feedback page", () => {
 		mocks.getFeedbackForAnswersession.mockResolvedValue(
 			feedback({ summary: { 10: -1 } }),
 		);
-		render(FeedbackPage);
+		renderPage();
 		const tabs = await screen.findAllByRole("tab");
 		expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
 			tr.milestone.current,
@@ -197,6 +193,7 @@ describe("the feedback page", () => {
 		expect(mocks.getFeedbackForAnswersession).not.toHaveBeenCalled();
 
 		await fireEvent.click(tabs[1]);
+		expect(url.searchParams.get("session")).toBe("1");
 		await findSummary(tr.milestone.recommendHelp);
 		expect(mocks.getFeedbackForAnswersession).toHaveBeenCalledExactlyOnceWith({
 			path: { answersession_id: 1 },
@@ -232,7 +229,7 @@ describe("the feedback page", () => {
 	});
 
 	it("aborts on a historical feedback load failure and can retry", async () => {
-		render(FeedbackPage);
+		renderPage();
 		const button = await screen.findByRole("button", {
 			name: tr.milestone.printReport,
 		});
@@ -264,7 +261,7 @@ describe("the feedback page", () => {
 	});
 
 	it("opens the print window before waiting for report data", async () => {
-		render(FeedbackPage);
+		renderPage();
 		const button = await screen.findByRole("button", {
 			name: tr.milestone.printReport,
 		});
