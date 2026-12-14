@@ -28,5 +28,5 @@ onMount(() => {
 </script>
 
 <div class="flex flex-row items-center">
-	<Input type="text" bind:value class="mr-2" {oninput} color={valid ? 'default' : 'red'} data-testid="researchCodeInput"/>
+	<Input id="researchCode" type="text" bind:value {oninput} color={valid ? 'default' : 'red'} data-testid="researchCodeInput"/>
 </div>

@@ -1,13 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-import {
-	Footer,
-	FooterBrand,
-	FooterIcon,
-	FooterLink,
-	FooterLinkGroup,
-} from "flowbite-svelte";
+import { Footer, FooterLink, FooterLinkGroup } from "flowbite-svelte";
 import logo_dark from "#lib/assets/mondey_dark.svg";
 import { i18n } from "#lib/i18n.svelte.ts";
 //import { FacebookSolid, InstagramSolid } from "flowbite-svelte-icons";
@@ -27,58 +21,42 @@ import { i18n } from "#lib/i18n.svelte.ts";
 
 
   <Footer footerType="socialmedia" class="bg-zinc-700">
-    <div class="w-full text-center min-w-full">
-      <a href="/">
-        <img class="h-16 sm:block lg:hidden inline" src={logo_dark} alt="MONDEY logo"/>
+    <div class="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
+      <a href="/" class="sm:col-span-2 lg:col-span-1">
+        <img class="h-14 max-w-full lg:h-16" src={logo_dark} alt="MONDEY logo"/>
       </a>
-    </div>
-    <div class="flex justify-between items-center px-1">
-      <div class="mb-2 mr-5 lg:ml-11 md:ml-10 max-sm:mr-3 max-sm:ml-1">
-        <FooterBrand imgClass="me-3 h-16 hidden lg:block" class="flex" href="/" src={logo_dark} alt="MONDEY logo"/>
+      <div>
+        <h2 class="mb-3 text-sm font-semibold text-white uppercase">{i18n.tr.footer.information}</h2>
+        <FooterLinkGroup>
+          <FooterLink class="mb-2 text-sm text-zinc-300" href="/">{i18n.tr.footer.research}</FooterLink>
+          <FooterLink class="mb-2 text-sm text-zinc-300" href="/">{i18n.tr.footer.imprint}</FooterLink>
+          <FooterLink class="mb-2 text-sm text-zinc-300" href="/datenschutz">{i18n.tr.footer.privacy}</FooterLink>
+        </FooterLinkGroup>
       </div>
-      <div class="grid grid-cols-2 gap-9 sm:grid-cols-2 lg:mr-20 ml-3">
-        <div>
-          <h2 class="mb-6 mt-4 text-sm font-semibold text-white uppercase dark:text-white">{i18n.tr.footer.information}</h2>
-          <FooterLinkGroup>
-            <FooterLink class="mb-2 text-sm max-sm:text-xs text-zinc-400" href="/">{i18n.tr.footer.research}</FooterLink>
-            <FooterLink class="mb-2 text-sm max-sm:text-xs text-zinc-400" href="/">{i18n.tr.footer.imprint}</FooterLink>
-            <FooterLink class="mb-2 text-sm max-sm:text-xs text-zinc-400" href="/datenschutz">{i18n.tr.footer.privacy}</FooterLink>
-          </FooterLinkGroup>
-        </div>
-<div>
-  <h2 class="mb-6 mt-4 text-sm font-semibold uppercase text-white dark:text-white">
-    {i18n.tr.footer.contact}
-  </h2>
-
-  <ul>
-    <li class="mb-2 text-sm max-sm:text-xs text-zinc-400">
-      <a href="tel:+496221547369" class="text-inherit hover:text-white">
-        +49 6221 547369
-      </a>
-    </li>
-
-    <li class="mb-2 text-sm max-sm:text-xs text-zinc-400">
-      <a href="https://maps.google.com/?q=PsychologischesInstitutderUniversitaetHeidelberg" class="text-inherit hover:text-white" target="_blank" rel="noopener noreferrer">
-        Hauptstraße 47-51, 69117 Heidelberg
-      </a>
-    </li>
-
-    <li class="mb-2 text-sm max-sm:text-xs text-zinc-400 wrap-break-word">
-      <a href="mailto:mondey@psychologie.uni-heidelberg.de" class="text-inherit hover:text-white">
-        E-Mail: mondey@psychologie.uni-heidelberg.de
-      </a>
-    </li>
-  </ul>
-</div>
+      <div>
+        <h2 class="mb-3 text-sm font-semibold uppercase text-white">{i18n.tr.footer.contact}</h2>
+        <ul class="space-y-2 text-sm text-zinc-300">
+          <li><a href="tel:+496221547369" class="hover:text-white">+49 6221 547369</a></li>
+          <li>
+            <a href="https://maps.google.com/?q=PsychologischesInstitutderUniversitaetHeidelberg" class="hover:text-white" target="_blank" rel="noopener noreferrer">
+              Hauptstraße 47-51, 69117 Heidelberg
+            </a>
+          </li>
+          <li>
+            <a href="mailto:mondey@psychologie.uni-heidelberg.de" class="wrap-anywhere hover:text-white">
+              mondey@<wbr />psychologie.uni-heidelberg.de
+            </a>
+          </li>
+        </ul>
       </div>
     </div>
-    <hr class="my-6 border-gray-200 sm:mx-auto dark:border-gray-700 lg:my-8" />
+    <hr class="my-5 border-gray-500 sm:mx-auto dark:border-gray-700 lg:my-8" />
     <div class="sm:flex sm:items-center sm:justify-between">
-      <div class="flex mt-4 space-x-6 rtl:space-x-reverse sm:mt-0">
-        <span class="block text-xs text-zinc-400 sm:text-center dark:text-gray-400">
+      <div class="flex flex-col gap-3 sm:flex-row sm:gap-6">
+        <span class="block text-xs text-zinc-300 sm:text-center dark:text-gray-400">
           © 2025 <a href="/" class="hover:underline">{i18n.tr.footer.bottom}</a>
         </span>
-        <span class="block text-xs text-zinc-400 sm:text-center dark:text-gray-400">
+        <span class="block text-xs text-zinc-300 sm:text-center dark:text-gray-400">
           <a href="https://github.com/ssciwr/mondey" class="hover:underline">{i18n.tr.footer.website}</a> {i18n.tr.footer.developedByThe} <a href="https://ssc.uni-heidelberg.de" class="hover:underline">Scientific Software Center, Heidelberg University</a>
         </span>
       </div>
