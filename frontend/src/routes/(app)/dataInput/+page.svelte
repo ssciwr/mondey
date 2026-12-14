@@ -149,7 +149,7 @@ function safeParseJsonList(str: string | null | undefined): any[] {
         <Card class="container m-1 mx-auto w-full max-w-xl">
             <Heading
                     tag="h3"
-                    class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
+                    class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
             >{i18n.tr.userData.heading}</Heading
             >
             {#if needsCompletion}

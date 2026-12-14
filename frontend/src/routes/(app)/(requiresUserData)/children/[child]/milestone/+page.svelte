@@ -239,7 +239,7 @@ const breadcrumbdata = $derived([
                     </div>
                 {/if}
                 <div class="m-2 min-w-0 wrap-break-word lg:m-4 lg:flex-1">
-                    <h2 class="mb-2 text-2xl font-bold text-gray-700 dark:text-gray-400">
+                    <h2 class="mb-2 text-2xl font-bold text-gray-700 dark:text-white">
                         {currentMilestone.text[i18n.locale].title}
                     </h2>
                     <p class="mb-2 text-base">{currentMilestone.text[i18n.locale].desc}</p>
@@ -310,7 +310,7 @@ const breadcrumbdata = $derived([
                             {i18n.tr.milestone[`answer${answerIndex}Text`]}
                         </MilestoneButton>
                     {/each}
-                    <div class="lg:hidden px-2 py-1 text-sm text-left rounded-md border-gray-200 border-2 mt-4 p-2 pt-4">
+                    <div class="lg:hidden px-2 py-1 text-sm text-left rounded-md border-gray-200 dark:border-gray-700 border-2 mt-4 p-2 pt-4">
                         <h4>{i18n.tr.milestone.adviceOnAnswerLevel}</h4>
                         {#each answerIndices as answerIndex}
                             <div class="mb-2 mt-3">

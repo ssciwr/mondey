@@ -50,7 +50,7 @@ const calendarEventsPromise = loadCalendarEvents();
 
 <div class="space-y-6">
 	<div class="border-b-4 border-primary-600 pb-4 mb-12 text-center">
-		<h2 class="text-2xl font-bold text-gray-900">{i18n.tr.frontpage.upcomingEvents}</h2>
+		<h2 class="text-2xl font-bold text-gray-900 dark:text-white">{i18n.tr.frontpage.upcomingEvents}</h2>
 		<p class="max-w-[700px] mx-auto py-4 text-lg font-normal text-gray-700 dark:text-gray-400">{i18n.tr.frontpage.eventsDescription}</p>
 	</div>
 
@@ -61,37 +61,37 @@ const calendarEventsPromise = loadCalendarEvents();
 	{:then eventsByYear}
 		{#if Object.keys(eventsByYear).length === 0}
 			<Card class="text-center py-8">
-				<p class="text-gray-500">{i18n.tr.frontpage.noEventsFound}</p>
+				<p class="text-gray-500 dark:text-gray-300">{i18n.tr.frontpage.noEventsFound}</p>
 			</Card>
 		{:else}
 			{#each Object.entries(eventsByYear).sort(([a], [b]) => Number(a) - Number(b)) as [year, yearEvents]}
 				<div class="space-y-4">
-					<h3 class="text-3xl font-bold text-gray-800 pb-4">{year}</h3>
+					<h3 class="text-3xl font-bold text-gray-800 dark:text-gray-100 pb-4">{year}</h3>
 
 					{#each yearEvents as calendarEvent (calendarEvent.id)}
-						<div class="flex gap-4 sm:gap-6 p-4 bg-white border border-gray-200 rounded-lg hover:shadow-xs transition-shadow">
+						<div class="flex gap-4 sm:gap-6 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-xs transition-shadow">
 							<div class="flex flex-col items-center justify-start min-w-[50px] sm:min-w-[60px]">
-								<div class="text-2xl sm:text-3xl font-bold text-gray-900">
+								<div class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
 									{formatDay(calendarEvent.event_date)}
 								</div>
-								<div class="text-xs sm:text-sm text-gray-600 uppercase">
+								<div class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 uppercase">
 									{formatMonth(calendarEvent.event_date)}
 								</div>
 							</div>
 
-							<div class="w-px bg-gray-300 self-stretch"></div>
+							<div class="w-px bg-gray-300 dark:bg-gray-600 self-stretch"></div>
 
 							<div class="flex-1 min-w-0">
 								<div class="flex items-start justify-between gap-4">
 									<div class="flex-1">
 										{#if calendarEvent.title}
-											<h3 class="text-xl font-semibold text-gray-900 leading-tight mb-1">
+											<h3 class="text-xl font-semibold text-gray-900 dark:text-white leading-tight mb-1">
 												{calendarEvent.title}
 											</h3>
 										{/if}
 
 										{#if calendarEvent.description}
-											<p class="text-gray-600 leading-relaxed">
+											<p class="text-gray-600 dark:text-gray-300 leading-relaxed">
 												{calendarEvent.description}
 											</p>
 										{/if}
@@ -102,7 +102,7 @@ const calendarEventsPromise = loadCalendarEvents();
 											href={calendarEvent.external_link}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="text-gray-400 hover:text-primary-600 transition-colors shrink-0"
+											class="text-gray-500 hover:text-primary-600 dark:text-gray-300 dark:hover:text-primary-200 transition-colors shrink-0"
 											aria-label={i18n.tr.frontpage.openLink}
 										>
 											<LinkOutline size="sm" />

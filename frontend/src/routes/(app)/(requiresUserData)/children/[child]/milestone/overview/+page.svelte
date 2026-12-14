@@ -75,7 +75,7 @@ const breadcrumbdata = $derived([
                 {@const complete = (answerSession.answers[milestone.id]?.answer ?? -1) >= 0}
                 {#if !(incompleteOnly && complete)}
                     <CardDisplay {title}
-                                 cardClasses="dark:text-white text-white bg-milestone-300 dark:bg-milestone-300 hover:bg-milestone-500 dark:hover:bg-milestone-500"
+                                 cardClasses="text-gray-950 bg-milestone-200 hover:bg-milestone-300 dark:text-white dark:bg-milestone-900 dark:hover:bg-milestone-800"
                                  titleClasses="text-center"
                                  onclick={() => goto(milestonePath(data.child.id, data.mode, { group: groupId, milestone: milestone.id, incomplete: incompleteOnly }))}
                     >
