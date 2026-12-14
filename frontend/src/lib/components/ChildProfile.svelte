@@ -7,6 +7,7 @@ import { Button, Card, Dropdown, DropdownItem, Spinner } from "flowbite-svelte";
 import {
 	ChartLineUpOutline,
 	CheckCircleOutline,
+	ChevronRightOutline,
 	DotsHorizontalOutline,
 	EditOutline,
 	FlagOutline,
@@ -346,6 +347,15 @@ const yearOptions = Array.from(
 );
 </script>
 
+{#snippet destination(Icon: typeof ChartLineUpOutline, label: string, path: string)}
+    <button type="button" class="flex w-full items-center gap-3 p-4 text-left text-base font-medium text-gray-800 hover:bg-primary-50 focus-visible:outline-offset-[-3px] sm:p-5 dark:text-gray-100 dark:hover:bg-gray-700"
+            onclick={() => goto(path)}>
+        <Icon size="lg" class="shrink-0 text-primary-700 dark:text-primary-300" />
+        <span class="min-w-0 flex-1 wrap-anywhere">{label}</span>
+        <ChevronRightOutline size="sm" class="shrink-0 text-gray-500 dark:text-gray-400" />
+    </button>
+{/snippet}
+
 {#if i18n.locale}
     <Breadcrumbs data={breadcrumbdata} />
     {#await promise}
@@ -384,12 +394,22 @@ const yearOptions = Array.from(
                         </div>
                     {/if}
                 </div>
-                <Card class="w-full max-w-none">
-                    <form
-                            class="m-1 mx-auto w-full flex-col space-y-6"
-                            onsubmit={preventDefault(submitData)}
-                    >
-                        {#if false === disableEdit}
+                {#if child && disableEdit}
+                    {@const id = child.id}
+                    {@const labels = { ...translationIds.childData, ...i18n.tr.childData }}
+                    {@const stocktake = openRoundDeadline
+                        ? labels.continueStocktakeButtonLabel.replace("{deadline}", formatLocalizedDate(openRoundDeadline, i18n.locale))
+                        : labels.stocktakeButtonLabel}
+                    <div class="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+                        {#if !adminSettings.hide_all_feedback}
+                            {@render destination(ChartLineUpOutline, labels.feedbackButtonLabel, feedbackPath(id))}
+                        {/if}
+                        {@render destination(EditOutline, labels.continuousObservationButtonLabel, milestonePath(id, "continuous"))}
+                        {@render destination(FlagOutline, stocktake, milestonePath(id, "round"))}
+                    </div>
+                {:else}
+                    <Card class="w-full max-w-none">
+                        <form class="w-full space-y-6" onsubmit={preventDefault(submitData)}>
                             <DataInput
                                     component="input"
                                     bind:value={name}
@@ -470,47 +490,9 @@ const yearOptions = Array.from(
                                     </p>
                                 {/if}
                             {/if}
-                            <hr class="border-gray-200 dark:border-gray-700" />
-                        {/if}
-
-                        {#if child && disableEdit}
-                          {@const id = child.id}
-                          <!-- one button per line, each as wide as the widest -->
-                          <div class="flex w-fit max-w-full flex-col gap-y-4">
-                            {#if !adminSettings.hide_all_feedback}
-                                    <Button
-                                            class={buttonClasses.primary}
-                                            onclick={() => {
-                                                goto(feedbackPath(id))
-                                            }}>
-                                        <ChartLineUpOutline size="md" />
-                                        {i18n.tr.childData.feedbackButtonLabel}
-                                    </Button>
+                            {#if questionnaire.length > 0}
+                                <hr class="border-gray-200 dark:border-gray-700" />
                             {/if}
-                            <Button
-                                    class={buttonClasses.primary}
-                                    onclick={() => goto(milestonePath(id, "continuous"))}
-                            >
-                                <EditOutline size="md" />
-                                {i18n.tr.childData.continuousObservationButtonLabel || translationIds.childData.continuousObservationButtonLabel}
-                            </Button>
-                            <Button
-                                    class={buttonClasses.primary}
-                                    onclick={() => goto(milestonePath(id, "round"))}
-                            >
-                                <FlagOutline size="md" />
-                                {#if openRoundDeadline}
-                                    {(i18n.tr.childData.continueStocktakeButtonLabel || translationIds.childData.continueStocktakeButtonLabel).replace("{deadline}", formatLocalizedDate(openRoundDeadline, i18n.locale))}
-                                {:else}
-                                    {i18n.tr.childData.stocktakeButtonLabel || translationIds.childData.stocktakeButtonLabel}
-                                {/if}
-                            </Button>
-                          </div>
-
-
-                        {/if}
-
-                        {#if (disableEdit === false)}
                             {#each questionnaire as element, i}
                                 {#if isQuestionVisible(element, answers)}
                                     <DataInput
@@ -531,18 +513,10 @@ const yearOptions = Array.from(
                                     />
                                 {/if}
                             {/each}
-                        {/if}
-                        {#if disableEdit === false}
-                          <div>
-                            <Button
-                                    class={buttonClasses.primary}
-                                    type="submit"
-                            >{i18n.tr.childData.submitButtonLabel}</Button
-                            >
-                          </div>
-                        {/if}
-                    </form>
-                </Card>
+                            <Button class={buttonClasses.primary} type="submit">{i18n.tr.childData.submitButtonLabel}</Button>
+                        </form>
+                    </Card>
+                {/if}
                 {#if childId !== null}
                     <ChildSharingModal childId={childId} bind:open={showShareModal} />
                     <ChildDeleteModal childId={childId} bind:open={showDeleteModal} />
