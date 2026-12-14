@@ -74,7 +74,6 @@ function prevMilestone() {
 function showMilestone(index: number) {
 	const next = group?.milestones[index];
 	if (!next) return;
-	currentImageIndex = 0;
 	return updateView({ milestone: next.id }, true);
 }
 
@@ -187,7 +186,11 @@ const lastAnswerText = $derived.by(() => {
 	);
 	return text.replace("{date}", formattedDate);
 });
-let currentImageIndex = $state(0);
+// each milestone's carousel starts at its first image, however it was reached
+let currentImageIndex = $derived.by(() => {
+	void currentMilestone?.id;
+	return 0;
+});
 const promise = setup();
 const breadcrumbdata = $derived([
 	{

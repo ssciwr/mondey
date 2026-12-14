@@ -4,6 +4,7 @@
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { Alert, Button, Card, Heading } from "flowbite-svelte";
+import { untrack } from "svelte";
 import {
 	getCurrentUserAnswers,
 	getUserDataComplete,
@@ -48,6 +49,8 @@ async function submitData() {
 		}
 
 		needsCompletion = false;
+		// the saved answers are already shown: no need to reload them
+		editing = false;
 		await updateView({ edit: null }, true);
 		const intendedPath = page.url.searchParams.get("intendedpath");
 		if (intendedPath !== null) {
@@ -106,6 +109,17 @@ const disableEdit = $derived(
 );
 let saving = $state(false);
 let promise = $state(setup());
+
+// leaving edit mode without saving (e.g. with Back) discards the unsaved changes
+let editing = false;
+$effect(() => {
+	if (!disableEdit) {
+		editing = true;
+	} else if (editing) {
+		editing = false;
+		promise = untrack(setup);
+	}
+});
 
 // clear answers to any dependent questions that are currently hidden, so that
 // stale/contradictory answers are not submitted
