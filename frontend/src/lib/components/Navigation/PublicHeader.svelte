@@ -5,9 +5,6 @@ import { resolve } from "$app/paths";
 import {
 	Button,
 	Drawer,
-	NavHamburger,
-	NavLi,
-	NavUl,
 	Sidebar,
 	SidebarGroup,
 	SidebarItem,
@@ -17,7 +14,6 @@ import {
 	ProfileCardSolid,
 	UserOutline,
 } from "flowbite-svelte-icons";
-import { buttonClasses } from "#lib/buttonClasses.ts";
 import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleChooser from "#lib/components/LocaleChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
@@ -52,47 +48,34 @@ const account = $derived(
 			},
 );
 
-// white icon buttons in the mobile header
-const mobileIconButtonClass = `${buttonClasses.primary} ${buttonClasses.icon} rounded-md p-2 bg-white text-primary-700 hover:bg-white dark:bg-primary-700 dark:text-white dark:hover:bg-primary-700`;
+const mobileIconButtonClass =
+	"grid size-11 place-items-center rounded-lg text-gray-800 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700";
 </script>
 
 <SiteHeader>
-	{#snippet nav()}
-		<NavHamburger />
-		<NavUl classes={{ ul: "flex flex-col p-0 md:flex-row md:gap-6 md:justify-right md:text-[1rem] md:font-normal items-center" }}>
-			{#each links as link (link.href)}
-				<NavLi class="hover:cursor-pointer md:p-0" href={link.href}>{link.label}</NavLi>
-			{/each}
-
-			<DarkModeChooser />
-			<Button type="button" class="my-2 w-full" href={account.href} size="lg">{account.label}</Button>
-
-			<LocaleChooser withIcon={true}/>
-		</NavUl>
-	{/snippet}
+    {#snippet nav()}
+        <nav class="hidden items-center gap-3 md:flex lg:gap-6">
+            {#each links as link (link.href)}
+                <a class="text-gray-800 hover:underline dark:text-white" href={link.href}>{link.label}</a>
+            {/each}
+            <DarkModeChooser />
+            <Button href={account.href}>{account.label}</Button>
+            <LocaleChooser withIcon={true}/>
+        </nav>
+        <div class="flex items-center gap-1 md:hidden">
+            <a class={mobileIconButtonClass} href={account.href} aria-label={account.label}>
+                <UserOutline />
+            </a>
+            <button class={mobileIconButtonClass} onclick={toggleDrawer}
+                aria-label={i18n.tr.misc.menu ?? translationIds.misc.menu}
+                aria-expanded={drawerOpen} aria-controls="sidebar">
+                <BarsOutline />
+            </button>
+        </div>
+    {/snippet}
 </SiteHeader>
 
-<!-- Mobile Layout -->
 <div class="md:hidden">
-	<!-- Mobile Log in -->
-	<div class="z-1000 fixed top-[0.8rem] left-4">
-		<Button class={mobileIconButtonClass} href={account.href} aria-label={account.label}>
-			<UserOutline />
-		</Button>
-	</div>
-	<!-- Mobile Navigation -->
-	<div class="z-1000 fixed top-[0.8rem] right-4">
-		<Button
-			class={mobileIconButtonClass}
-			onclick={toggleDrawer}
-			aria-label={i18n.tr.misc.menu ?? translationIds.misc.menu}
-			aria-expanded={drawerOpen}
-			aria-controls="sidebar"
-		>
-			<BarsOutline />
-		</Button>
-	</div>
-
 	<!-- Mobile Drawer -->
 	<Drawer placement="right" bind:open={drawerOpen} id="sidebar">
 		<!-- receives the initial focus, otherwise the first button in the drawer is focused and shows its tooltip -->
