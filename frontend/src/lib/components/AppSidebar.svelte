@@ -16,16 +16,18 @@ import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
+import { translationIds } from "#lib/translations.ts";
 import { childrenPath, userDataPath } from "#lib/userData.ts";
 </script>
 
 <Sidebar disableBreakpoints position="static">
         <SidebarGroup class="space-y-2 mt-10">
-            <SidebarItem label  = {user.data?.email ?
-              (user.data.email.length > 20 ?
-                user.data.email.substring(0, 20) + "..." :
-                user.data.email) :
-              ""}  spanClass="ms-3 font-bold"/><Tooltip title={user.data?.email} placement="top">{user.data?.email}</Tooltip>
+            {#if user.isTestAccount}
+                <SidebarItem label={i18n.tr.login.demoAccount || translationIds.login.demoAccount} spanClass="ms-3 font-bold"/>
+            {:else}
+                <SidebarItem label={user.data?.email} spanClass="ms-3 font-bold truncate"/>
+                <Tooltip placement="top">{user.data?.email}</Tooltip>
+            {/if}
             <SidebarItem label = {i18n.tr.userData.label} href={userDataPath}>
                 {#snippet icon()}
                     <ProfileCardSolid size="lg" />

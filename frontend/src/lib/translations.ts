@@ -470,6 +470,7 @@ export const translationIds = {
 		profileAccess: "Ihr Profil",
 		registerNew: "Als neuer Benutzer registrieren",
 		forgotPassword: "Passwort vergessen?",
+		demoAccount: "Demokonto",
 		demoAccountNotification: "Demo-Konto Mode: Nichts wird gespeichert", // Dodgy German? The English Intent is: Demo mode active: Nothing being permanently saved
 	},
 	userData: {
