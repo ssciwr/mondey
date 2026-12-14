@@ -3,7 +3,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { Alert, Button, Card, Heading } from "flowbite-svelte";
+import { Alert, Button, Card } from "flowbite-svelte";
 import { untrack } from "svelte";
 import {
 	getCurrentUserAnswers,
@@ -147,11 +147,7 @@ function safeParseJsonList(str: string | null | undefined): any[] {
 {:then}
     <div class="container m-1 mx-auto w-full max-w-xl">
         <Card class="container m-1 mx-auto w-full max-w-xl">
-            <Heading
-                    tag="h3"
-                    class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
-            >{i18n.tr.userData.heading}</Heading
-            >
+            <h1 class="page-heading mb-4 text-center">{i18n.tr.userData.heading}</h1>
             {#if needsCompletion}
                 <Alert color="yellow" class="mb-4">{i18n.tr.userData.alertMessageMissing}</Alert>
             {/if}

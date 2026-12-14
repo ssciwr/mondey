@@ -1,9 +1,9 @@
 <script>
-import { DescriptionList, Heading, List, P } from "flowbite-svelte";
+import { DescriptionList, List, P } from "flowbite-svelte";
 </script>
 
 <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-<Heading tag="h3" class="pb-2 text-center text-gray-900 dark:text-white">Kontaktieren Sie uns!</Heading>
+<h1 class="page-heading pb-2 text-center">Kontaktieren Sie uns!</h1>
 <P class="pb-6 text-center text-gray-700 dark:text-gray-300">Wir freuen uns über Ihre Rückmeldungen und sind dankbar für Anregungen zur Verbesserung unserer Webseite.</P>
 
 <List tag="dl" class="divide-y divide-gray-200 text-gray-900 dark:divide-gray-700 dark:text-white wrap-anywhere">
