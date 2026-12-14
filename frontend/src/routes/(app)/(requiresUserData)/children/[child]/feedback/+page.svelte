@@ -563,29 +563,27 @@ async function printReport(): Promise<void> {
     {/if}
 {/snippet}
 
-<!-- Legend: a grid view with symbol | shorthand(bold) | explanation  on larger screens and | symbol | shorthand on smaller screens -->
 {#snippet legend()}
-    <div class="m-2 w-full text-gray-700 dark:text-gray-200 mb-4 pb-4">
-        <p class="mb-4 pb-4 text-sm md:text-base">{i18n.tr.milestone.feedbackExplanation}</p>
-        <div class ="grid grid-cols-[auto_1fr_2fr] gap-4">
+    <div class="mx-2 mb-6 text-sm text-gray-700 dark:text-gray-200 md:text-base">
+        <p class="mb-3">{i18n.tr.milestone.feedbackExplanation}</p>
+        <dl class="divide-y divide-gray-200 dark:divide-gray-700">
             {#each milestonePresentation as milestone}
-                <div class="flex justify-center">
-                    <milestone.icon size="xl" class={milestone.class} />
-                </div>
-                <span class="font-bold text-sm md:text-base">{milestone.short}</span>
-                <span class="hidden sm:block text-sm md:text-base">{milestone.text}</span>
-                <div class="col-span-3">
-                    <Hr class="w-full my-1" />
+                <div class="grid gap-1 py-3 lg:grid-cols-[1fr_2fr] lg:gap-4">
+                    <dt class="flex items-center gap-3 font-bold">
+                        <milestone.icon size="xl" class={milestone.class} />
+                        {milestone.short}
+                    </dt>
+                    <dd class="pl-10 lg:pl-0">{milestone.text}</dd>
                 </div>
             {/each}
-        </div>
+        </dl>
     </div>
 {/snippet}
 
 <!-- Middle part of the page with a buttton that enables the explanation modal for the feedback, and a heading that tells people what they can do next -->
 {#snippet explanationModal()}
-    <div class=" flex flex-col md:flex-row items-center text-gray-700 dark:text-gray-200 justify-between m-2 mb-4 pb-4 max-md:gap-2">
-        <h5 class="flex flex-auto font-bold text-md md:text-xl m-2 p-2">{i18n.tr.milestone.selectFeedback}</h5>
+    <div class=" flex flex-col lg:flex-row items-center text-gray-700 dark:text-gray-200 justify-between mx-2 mb-6 gap-3">
+        <h5 class="font-bold text-base lg:text-xl">{i18n.tr.milestone.selectFeedback}</h5>
 
         <Button type="button" onclick={() => {
 			showMoreInfo = true;
@@ -615,42 +613,41 @@ async function printReport(): Promise<void> {
         <Spinner /> <p>{i18n.tr.childData.loadingMessage}</p>
     </div>
 {:then}
-    <Heading tag="h2" class = "text-xl md:text-4xl text-gray-700 dark:text-gray-200 items-center p-2 m-2 pb-4">{i18n.tr.milestone.feedbackTitle} </Heading>
+    <Heading tag="h2" class = "text-2xl lg:text-4xl text-gray-700 dark:text-gray-200 items-center p-2 m-2 pb-4">{i18n.tr.milestone.feedbackTitle} </Heading>
 
     {@render legend()}
 
     {@render explanationModal()}
 
     <!--Main tabs component that displays the feedback for the milestones and milestonegroups -->
-    <Tabs tabStyle="full" class="justify-center flex rounded-lg divide-x rtl:divide-x-reverse divide-gray-200 shadow-xs dark:divide-gray-700">
-        <div class="flex flex-col md:flex-row justify-between text-sm md:text-base ">
-            {#each [CURRENT_FEEDBACK, ...relevant_sessionkeys] as aid (aid)}
-                <TabItem                          activeClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-600 dark:bg-additional-color-600"
-                         inactiveClass="font-bold m-1 p-2 w-full group-first:rounded-s-lg group-last:rounded-e-lg text-white dark:text-white bg-additional-color-500 dark:bg-additional-color-500 hover:bg-additional-color-400 dark:hover:bg-additional-color-600 border-additional-color-600 dark:border-additional-color-600"
-                         title={aid === CURRENT_FEEDBACK ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
-                         open={aid === selectedSession}
-                         onclick={() => updateView({ session: aid === CURRENT_FEEDBACK ? null : aid })}
-                >
-                    {#await loadData(aid)}
-                        <!-- show a loading symbol if the data is not yet available-->
-                        <div class = "flex justify-center items-center space-x-2">
-                            <Spinner /> <p>{i18n.tr.childData.loadingMessage}</p>
-                        </div>
-                    {:then loaded}
-                        <!-- render feedback only once the promise has been resolved-->
-                        {#if loaded}
-                            {@render summaryEvaluation(aid)}
-                            {@render milestoneGroupsEval(aid)}
-                        {/if}
-                    {/await}
-                </TabItem>
-            {/each}
-        </div>
+    <Tabs tabStyle="pill" class="justify-center gap-2 space-x-0">
+        {#each [CURRENT_FEEDBACK, ...relevant_sessionkeys] as aid (aid)}
+            <TabItem classes={{ button: "rounded-lg border px-4 py-2" }}
+                     activeClass="font-bold text-white bg-primary-700 border-primary-700 underline underline-offset-4 dark:bg-primary-600 dark:border-primary-400"
+                     inactiveClass="text-primary-900 bg-white border-primary-500 hover:bg-primary-50 dark:bg-gray-800 dark:text-primary-200 dark:hover:bg-gray-700"
+                     title={aid === CURRENT_FEEDBACK ? i18n.tr.milestone.current : formatCompletionDate(answerSessions[aid])}
+                     open={aid === selectedSession}
+                     onclick={() => updateView({ session: aid === CURRENT_FEEDBACK ? null : aid })}
+            >
+                {#await loadData(aid)}
+                    <!-- show a loading symbol if the data is not yet available-->
+                    <div class = "flex justify-center items-center space-x-2">
+                        <Spinner /> <p>{i18n.tr.childData.loadingMessage}</p>
+                    </div>
+                {:then loaded}
+                    <!-- render feedback only once the promise has been resolved-->
+                    {#if loaded}
+                        {@render summaryEvaluation(aid)}
+                        {@render milestoneGroupsEval(aid)}
+                    {/if}
+                {/await}
+            </TabItem>
+        {/each}
     </Tabs>
 
     <!--Button to print the report out into pdf or physical copy-->
     {#if !adminSettings.hide_all_feedback && Object.keys(answerSessions).length > 0}
-        <div class="flex items-center justify-center w-full m-2 p-2 mb-4 pb-4">
+        <div class="flex items-center justify-center mx-2 p-2 mb-4 pb-4">
             <Button class={buttonClasses.secondary} onclick={async () => {await printReport();}}>{i18n.tr.milestone.printReport}</Button>
         </div>
     {/if}
