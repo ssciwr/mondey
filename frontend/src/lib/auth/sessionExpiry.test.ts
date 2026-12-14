@@ -31,6 +31,7 @@ vi.mock("#lib/client/client.gen.ts", () => ({
 vi.mock("#lib/i18n.svelte.ts", () => ({
 	i18n: {
 		tr: {
+			forgotPw: { goToLogin: "Sign in" },
 			login: {
 				sessionExpiredMessage: "Changes were not saved",
 				sessionExpiredTitle: "Session expired",
@@ -84,7 +85,7 @@ describe("session expiry response handler", () => {
 			true,
 			false,
 			expect.any(Function),
-			null,
+			"Sign in",
 			{ priority: 1 },
 		);
 
