@@ -49,7 +49,7 @@ let textColor = $derived(isDark(color) ? "text-white" : "text-black");
 
             <div class="grow mb-2">
                 {#if text}
-                    <p class={`font-normal leading-tight opacity-60 ${color ? textColor : ''}`}>
+                    <p class={`font-normal leading-tight ${color ? textColor : ''}`}>
                         {text}
                     </p>
                 {/if}

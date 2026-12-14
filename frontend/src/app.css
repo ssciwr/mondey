@@ -15,10 +15,10 @@
 	--color-primary-300: #b6dbda;
 	--color-primary-400: #a5d2d1;
 	--color-primary-500: #96bfbe;
-	--color-primary-600: #89b3b2;
-	--color-primary-700: #7c9e9d;
-	--color-primary-800: #556c6b;
-	--color-primary-900: #4d6261;
+	--color-primary-600: #357875;
+	--color-primary-700: #296966;
+	--color-primary-800: #205553;
+	--color-primary-900: #184442;
 
 	--color-additional-color-50: #e2f1f0;
 	--color-additional-color-100: #d5eae9;
@@ -31,7 +31,7 @@
 	--color-additional-color-800: #556c6b;
 	--color-additional-color-900: #4d6261;
 
-	--color-primary: #7c9e9d;
+	--color-primary: var(--color-primary-700);
 	--color-muted: #838383;
 
 	--color-milestone-50: #dde1ed;

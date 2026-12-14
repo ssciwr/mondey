@@ -116,7 +116,7 @@ const calendarEventsPromise = loadCalendarEvents();
 											href={calendarEvent.external_link}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors text-sm font-medium"
+											class="inline-flex items-center gap-2 text-primary-700 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200 transition-colors text-sm font-medium"
 										>
 											<LinkOutline size="xs" />
 											{i18n.tr.frontpage.openLink}

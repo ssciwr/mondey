@@ -59,8 +59,8 @@ function selectTab(index: number) {
             <div class="w-full">
                 <button
                         class={activeIndex === index
-                            ? "w-full text-left p-4 rounded-lg border dark:border-primary-700 border-primary-300 bg-primary-500 dark:bg-primary-900 transition-all duration-200"
-                            : "w-full text-left p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-primary-500 hover:text-white dark:hover:bg-gray-750 transition-all duration-200"
+                            ? "w-full text-left p-4 rounded-lg border dark:border-primary-700 border-primary-300 bg-primary-700 text-white dark:bg-primary-900 transition-all duration-200"
+                            : "w-full text-left p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-primary-50 dark:hover:bg-gray-700 transition-all duration-200"
                         }
                         onclick={() => selectTab(index)}
                 >
@@ -73,12 +73,12 @@ function selectTab(index: number) {
                             {/if}
                         </div>
                         <div class="flex-1">
-                            <h3 class="font-medium hover:text-white {activeIndex === index ? 'text-white' : ' hover:text-white dark:text-white'}">
+                            <h3 class="font-medium">
                                 {bookmarkText?.[`heading${key}`]}
                             </h3>
                         </div>
                         <div class="shrink-0 transform transition-transform duration-200 {activeIndex === index ? 'rotate-180' : ''}">
-                            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </div>

@@ -68,7 +68,7 @@ let promise = $state(setup());
                 {/each}
                 <CardDisplay title={i18n.tr.childData.newChildHeading}
                              text={i18n.tr.childData.newChildHeadingLong}
-                             cardClasses="text-white dark:text-white bg-primary dark:bg-primary hover:bg-additional-color-800 dark:hover:bg-additional-color-700"
+                             cardClasses="text-white dark:text-white bg-primary-700 dark:bg-primary-600 hover:bg-primary-800 dark:hover:bg-primary-700"
                              onclick={() => goto(newChildPath)} />
             </GalleryDisplay>
         </div>
