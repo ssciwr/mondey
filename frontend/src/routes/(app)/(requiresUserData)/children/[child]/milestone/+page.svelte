@@ -239,7 +239,7 @@ const breadcrumbdata = $derived([
                     </div>
                 {/if}
                 <div class="m-2 min-w-0 wrap-break-word lg:m-4 lg:flex-1">
-                    <h2 class="mb-2 text-2xl font-bold text-gray-700 dark:text-white">
+                    <h2 class="page-heading mb-2">
                         {currentMilestone.text[i18n.locale].title}
                     </h2>
                     <p class="mb-2 text-base">{currentMilestone.text[i18n.locale].desc}</p>

@@ -366,7 +366,7 @@ const yearOptions = Array.from(
             <div class="w-full max-w-2xl pb-4">
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <h1 class="text-2xl font-bold tracking-tight wrap-anywhere text-gray-800 md:text-3xl dark:text-white">{childLabel}</h1>
+                        <h1 class="page-heading wrap-anywhere">{childLabel}</h1>
                         {#if childId !== null && birthmonth !== null && birthyear !== null}
                             <p class="mt-1 text-base text-gray-600 dark:text-gray-300">
                                 {formatBirthMonth(birthyear, birthmonth, i18n.locale)}

@@ -50,7 +50,7 @@ const calendarEventsPromise = loadCalendarEvents();
 
 <div class="space-y-6">
 	<div class="border-b-4 border-primary-600 pb-4 mb-12 text-center">
-		<h2 class="text-2xl font-bold text-gray-900 dark:text-white">{i18n.tr.frontpage.upcomingEvents}</h2>
+		<h1 class="page-heading">{i18n.tr.frontpage.upcomingEvents}</h1>
 		<p class="max-w-[700px] mx-auto py-4 text-lg font-normal text-gray-700 dark:text-gray-400">{i18n.tr.frontpage.eventsDescription}</p>
 	</div>
 

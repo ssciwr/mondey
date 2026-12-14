@@ -61,9 +61,9 @@ const breadcrumbdata = $derived([
     {@const groupId = group.id}
     <div class="mx-auto flex flex-col md:rounded-t-lg">
         <Breadcrumbs data={breadcrumbdata} />
-        <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
+        <h1 class="page-heading">
             {i18n.tr.milestone.milestonesThatNeedToBeEditedHint}
-        </h3>
+        </h1>
         <div class="p-4 text-center md:hidden">
             <p class="text-sm text-gray-700 dark:text-gray-400">
                 {i18n.tr.milestone.milestoneOverviewMobileHint}

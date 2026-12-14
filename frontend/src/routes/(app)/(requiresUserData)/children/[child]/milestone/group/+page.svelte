@@ -161,9 +161,9 @@ let promise = $state(setup());
         {@const round = result.answerSession.round}
         <div class="flex flex-col md:rounded-t-lg">
             <Breadcrumbs data={breadcrumbdata} />
-            <h3 class="mt-5 text-xl font-medium text-gray-900 dark:text-white">
+            <h1 class="page-heading">
                 {i18n.tr.milestone.milestoneGroupSelectionHint}
-            </h3>
+            </h1>
             {#if round === null}
                 <p class="mt-2 text-gray-700 dark:text-gray-300">
                     {i18n.tr.milestone.continuousObservationHint || translationIds.milestone.continuousObservationHint}

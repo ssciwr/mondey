@@ -6,7 +6,6 @@ import {
 	Accordion,
 	AccordionItem,
 	Button,
-	Heading,
 	Hr,
 	Modal,
 	Spinner,
@@ -595,7 +594,7 @@ async function printReport(): Promise<void> {
         <Spinner /> <p>{i18n.tr.childData.loadingMessage}</p>
     </div>
 {:then}
-    <Heading tag="h2" class = "text-2xl lg:text-4xl text-gray-700 dark:text-gray-200 items-center p-2 m-2 pb-4">{i18n.tr.milestone.feedbackTitle} </Heading>
+    <h1 class="page-heading mb-5">{i18n.tr.milestone.feedbackTitle}</h1>
 
     {@render legend()}
 

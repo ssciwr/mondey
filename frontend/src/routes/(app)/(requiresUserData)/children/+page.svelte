@@ -50,7 +50,7 @@ let promise = $state(setup());
     <p>{i18n.tr.userData.loadingMessage}</p>
 {:then children}
     <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-gray-800 md:text-3xl dark:text-white">
+        <h1 class="page-heading">
             {i18n.tr.childData.overviewLabel}
         </h1>
         <Button href={newChildPath} class="gap-1.5 px-3">

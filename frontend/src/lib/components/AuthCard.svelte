@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Card, Heading } from "flowbite-svelte";
+import { Card } from "flowbite-svelte";
 import type { Snippet } from "svelte";
 
 let {
@@ -15,9 +15,9 @@ let {
 
 <div class="mx-auto w-full max-w-[468px] px-4 py-6 sm:px-6">
 	<Card class="w-full max-w-none">
-		<Heading tag="h1" class="mb-6 text-2xl md:text-3xl text-center font-bold tracking-tight text-gray-900 dark:text-white">
+		<h1 class="page-heading mb-6 text-center">
 			{title}
-		</Heading>
+		</h1>
 		{@render children()}
 	</Card>
 	{#if footer}
