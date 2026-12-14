@@ -221,7 +221,7 @@ let promise = $state(setup());
                                      cardClasses={`dark:text-white text-white bg-milestone-700 dark:bg-milestone-900 ${milestoneGroup.disabled ? '' : 'hover:bg-milestone-800 dark:hover:bg-milestone-700'}`}
                         >
                             {#if showProgress}
-                                <Progress progress={milestoneGroup.progress} color="#556499"/>
+                                <Progress progress={milestoneGroup.progress} label={milestoneGroup.title}/>
                             {/if}
                         </CardDisplay>
                     {/if}
