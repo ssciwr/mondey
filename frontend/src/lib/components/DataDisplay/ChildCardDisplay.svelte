@@ -17,7 +17,7 @@ function onclick() {
 <CardDisplay title={child.name} text={`${child.birth_month}/${child.birth_year}`} color={child.color} image={child.image} {onclick}>
     {#if child.active_answer_session}
         {#if child.session_remaining_seconds > 0}
-            <Progress progress={child.session_progress} color={child.color} />
+            <Progress progress={child.session_progress} label={child.name ?? ""} />
             <TimeRemaining secondsRemaining={child.session_remaining_seconds}/>
         {/if}
     {/if}
