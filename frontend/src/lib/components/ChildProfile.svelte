@@ -13,7 +13,7 @@ import {
 	GridPlusSolid,
 	UserSettingsOutline,
 } from "flowbite-svelte-icons";
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
 	type ChildAnswerPublic,
@@ -69,7 +69,9 @@ let birthyear = $state<number | null>(null);
 let birthmonth = $state<number | null>(null);
 
 // functionality
-const childId = $derived(child?.id ?? null);
+// the id of a child created here, so that retrying a failed save updates it
+let createdId = $state<number | null>(null);
+const childId = $derived(child?.id ?? createdId);
 const disableEdit = $derived(
 	child !== null && page.url.searchParams.get("edit") !== "1",
 );
@@ -93,6 +95,19 @@ let breadcrumbdata = $derived([
 ]);
 
 let promise = $state(setup());
+
+// leaving edit mode without saving (e.g. with Back) discards the unsaved changes
+let editing = false;
+$effect(() => {
+	if (!disableEdit) {
+		editing = true;
+	} else if (editing) {
+		editing = false;
+		imageDeleted = false;
+		disableImageDelete = false;
+		promise = untrack(setup);
+	}
+});
 
 // clear answers to any dependent questions that are currently hidden, so that
 // stale/contradictory answers are not submitted
@@ -219,6 +234,7 @@ async function submitChildData(): Promise<number | null> {
 			return null;
 		}
 		id = new_child.data.id;
+		createdId = id;
 	} else {
 		console.log("updating existing child", id);
 

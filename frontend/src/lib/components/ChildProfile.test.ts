@@ -151,3 +151,57 @@ it("opens the editor with saved answers and blank fields for unanswered question
 		screen.getByRole("button", { name: tr.childData.submitButtonLabel }),
 	).toBeDefined();
 });
+
+it("retrying a failed save updates the child it already created", async () => {
+	mockChild();
+	mocks.createChild.mockResolvedValue({ data: { id: 57 } });
+	mocks.updateChild.mockResolvedValue({ data: {} });
+	mocks.updateCurrentChildAnswers
+		.mockResolvedValueOnce({ error: { detail: "failed" } })
+		.mockResolvedValueOnce({ data: {} });
+	const { container } = render(ChildProfile, { child: null });
+	await screen.findByRole("button", { name: tr.childData.submitButtonLabel });
+	const form = container.querySelector("form") as HTMLFormElement;
+
+	await fireEvent.submit(form);
+	await waitFor(() =>
+		expect(mocks.updateCurrentChildAnswers).toHaveBeenCalledTimes(1),
+	);
+	expect(goto).not.toHaveBeenCalled();
+
+	await fireEvent.submit(form);
+	await waitFor(() => expect(goto).toHaveBeenCalledWith("/userLand/children"));
+	expect(mocks.createChild).toHaveBeenCalledTimes(1);
+	expect(mocks.updateChild).toHaveBeenCalledWith({
+		body: expect.objectContaining({ id: 57 }),
+	});
+	expect(mocks.updateCurrentChildAnswers).toHaveBeenLastCalledWith({
+		body: {},
+		path: { child_id: 57 },
+	});
+});
+
+it("leaving the editor without saving discards the changes", async () => {
+	mockChild();
+	url.href = "http://localhost/userLand/children/42";
+	const { container } = render(ChildProfile, { child });
+	const editButton = await waitFor(() => {
+		const button = container.querySelector(
+			`button[aria-roledescription="${tr.admin.edit}"]`,
+		);
+		if (!button) throw new Error("Waiting for the child edit button");
+		return button;
+	});
+	await fireEvent.click(editButton);
+	expect(url.searchParams.get("edit")).toBe("1");
+	await fireEvent.input(await screen.findByDisplayValue("Test child"), {
+		target: { value: "Max" },
+	});
+	expect(screen.getByRole("heading", { name: /Max/ })).toBeDefined();
+
+	// the browser's back button removes the edit mode from the URL
+	url.searchParams.delete("edit");
+	await screen.findByRole("heading", { name: /Test child/ });
+	expect(screen.queryByRole("heading", { name: /Max/ })).toBeNull();
+	expect(mocks.updateChild).not.toHaveBeenCalled();
+});
