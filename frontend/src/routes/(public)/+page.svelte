@@ -27,8 +27,10 @@ import { i18n } from "#lib/i18n.svelte.ts";
 <FrontPageAbout/>
 
 <div class="flex mt-7 flex-col text-center justify-center items-center space-y-6">
-    <h1 class="text-2xl dark:text-white justify-center text-center text-balance max-w-prose font-bold text-gray-700">{i18n.tr.frontpageBookmarks.title}</h1>
+    <h1 class="text-2xl dark:text-white justify-center text-center px-4 text-balance max-w-prose font-bold text-gray-700">{i18n.tr.frontpageBookmarks.title}</h1>
     <FrontPageBookmarks />
 </div>
 
-<FrontPageAccordion/>
+<div class="px-4 mb-6">
+    <FrontPageAccordion/>
+</div>

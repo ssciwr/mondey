@@ -1,15 +1,8 @@
 <script lang="ts">
-import {
-	Button,
-	Card,
-	Checkbox,
-	Heading,
-	Helper,
-	Input,
-	Label,
-} from "flowbite-svelte";
+import { Button, Checkbox, Helper, Input, Label } from "flowbite-svelte";
 import { registerRegister } from "#lib/client/sdk.gen.ts";
 import { type UserCreate } from "#lib/client/types.gen.ts";
+import AuthCard from "#lib/components/AuthCard.svelte";
 import ResearchCodeInput from "#lib/components/DataInput/ResearchCodeInput.svelte";
 import UserVerify from "#lib/components/UserVerify.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
@@ -67,26 +60,14 @@ let passwordValid = $derived(
 let { researchCode = "" }: { researchCode?: string } = $props();
 </script>
 
-
-<!-- The actual content -->
-<Card class="container m-2 mx-auto w-full max-w-xl p-2">
-	<Heading
-		tag="h3"
-		class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
-		>{i18n.tr.registration.heading}
-	</Heading>
-
+<AuthCard title={i18n.tr.registration.heading}>
 	{#if success === false}
 		<form
 			onsubmit={preventDefault(submitData)}
-			class="m-2 mx-auto w-full flex-col space-y-6"
+			class="space-y-5"
 		>
-			<Label
-				for={"username"}
-				class="font-semibold text-gray-700 dark:text-gray-400"
-				>{i18n.tr.registration.emailLabel}</Label
-			>
-			<div class="space-y-4">
+			<div class="space-y-2">
+				<Label for="email">{i18n.tr.registration.emailLabel}</Label>
 				<Input
 					bind:value={email}
 					required
@@ -97,12 +78,8 @@ let { researchCode = "" }: { researchCode?: string } = $props();
 				/>
 			</div>
 
-			<Label
-				for={"password"}
-				class="font-semibold text-gray-700 dark:text-gray-400"
-				>{i18n.tr.registration.passwordLabel}</Label
-			>
-			<div class="space-y-4">
+			<div class="space-y-2">
+				<Label for="password">{i18n.tr.registration.passwordLabel}</Label>
 				<Input
 					bind:value={password}
 					required
@@ -121,12 +98,8 @@ let { researchCode = "" }: { researchCode?: string } = $props();
 				</Helper>
 			</div>
 
-			<Label
-				for={"password_confirm"}
-				class="font-semibold text-gray-700 dark:text-gray-400"
-				>{i18n.tr.registration.passwordConfirmLabel}</Label
-			>
-			<div class="space-y-4">
+			<div class="space-y-2">
+				<Label for="passwordConfirm">{i18n.tr.registration.passwordConfirmLabel}</Label>
 				<Input
 					bind:value={passwordConfirm}
 					required
@@ -138,11 +111,13 @@ let { researchCode = "" }: { researchCode?: string } = $props();
 				/>
 			</div>
 
-			<Label class="font-semibold text-gray-700 dark:text-gray-400">{i18n.tr.registration.researchCode}</Label>
-			<ResearchCodeInput bind:value={researchCode} bind:valid={researchCodeValid}></ResearchCodeInput>
+			<div class="space-y-2">
+				<Label for="researchCode">{i18n.tr.registration.researchCode}</Label>
+				<ResearchCodeInput bind:value={researchCode} bind:valid={researchCodeValid} />
+			</div>
 
 			<Checkbox bind:checked={consentGiven} id="consent" required>
-				<span class="ml-2">
+				<span class="ml-2 dark:text-gray-200">
 					{i18n.tr.registration.consentLabel}
 					<a
 						href="/datenschutz"
@@ -157,11 +132,11 @@ let { researchCode = "" }: { researchCode?: string } = $props();
 			<Button
 				type="submit"
 				disabled={!(researchCodeValid && passwordValid && consentGiven)}
-				class="dark:bg-primary-700 w-full bg-primary-700 text-center text-sm text-white hover:bg-primary-800 hover:text-white dark:hover:bg-primary-800"
+				class="w-full"
 				>{i18n.tr.registration.submitButtonLabel}</Button
 			>
 		</form>
 	{:else}
 		<UserVerify />
 	{/if}
-</Card>
+</AuthCard>

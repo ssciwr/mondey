@@ -1,11 +1,11 @@
 <svelte:options runes={true} />
 <script lang="ts">
 import { page } from "$app/state";
-import { Button, Card, Heading } from "flowbite-svelte";
+import { Button, Input, Label } from "flowbite-svelte";
 import { CheckCircleOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import { resetResetPassword } from "#lib/client/sdk.gen.ts";
-import DataInput from "#lib/components/DataInput/DataInput.svelte";
+import AuthCard from "#lib/components/AuthCard.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { preventDefault } from "#lib/util.ts";
@@ -67,32 +67,24 @@ async function submitData(): Promise<void> {
 }
 </script>
 
-{#if success === true}
-    <div class="flex flex-row">
-        <CheckCircleOutline size="xl" color="green" class="m-2"/>
-        <div class="m-2 p-2">
-            {i18n.tr.forgotPw.successReset}
-        </div>
-    </div>
-    <Button href="/login" size="md">{i18n.tr.forgotPw.goToLogin}</Button>
-{:else}
-<Card class="container m-2 mx-auto w-full max-w-xl items-center justify-center p-2">
-
-        <Heading
-            tag="h3"
-            class="m-2 p-2 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
-            >{i18n.tr.forgotPw.resetHeading}</Heading>
-
-        <form onsubmit={preventDefault(submitData)} class = "space-y-4">
-            <div class="m-2 mx-auto w-full flex-col space-y-6 p-2">
-
-                <DataInput component="input" bind:value={pw} required={true} id="restPw" kwargs={{type: "password"}} label={i18n.tr.forgotPw.inputlabelPw}/>
-
-                <DataInput component="input" bind:value={confirmPw} required={true} id="restConfirmPw" kwargs={{type: "password"}} label={i18n.tr.forgotPw.inputlabelPwConfirm}/>
-            </div>
-			<div class="m-2 flex w-full items-center justify-center p-2">
-                <Button size="md" type="submit">{i18n.tr.forgotPw.pending}</Button>
-            </div>
-        </form>
-    </Card>
-{/if}
+<AuthCard title={i18n.tr.forgotPw.resetHeading}>
+	{#if success}
+		<p class="mb-4 flex items-center gap-2">
+			<CheckCircleOutline size="xl" color="green"/>
+			{i18n.tr.forgotPw.successReset}
+		</p>
+		<Button href="/login">{i18n.tr.forgotPw.goToLogin}</Button>
+	{:else}
+		<form onsubmit={preventDefault(submitData)} class="space-y-5">
+			<div class="space-y-2">
+				<Label for="restPw">{i18n.tr.forgotPw.inputlabelPw}</Label>
+				<Input type="password" bind:value={pw} required id="restPw" autocomplete="new-password"/>
+			</div>
+			<div class="space-y-2">
+				<Label for="restConfirmPw">{i18n.tr.forgotPw.inputlabelPwConfirm}</Label>
+				<Input type="password" bind:value={confirmPw} required id="restConfirmPw" autocomplete="new-password"/>
+			</div>
+			<Button class="w-full" type="submit">{i18n.tr.forgotPw.pending}</Button>
+		</form>
+	{/if}
+</AuthCard>

@@ -2,8 +2,9 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
-import { Button, Card, Heading, Input, Label } from "flowbite-svelte";
+import { Button, Input, Label } from "flowbite-svelte";
 import { resetForgotPassword } from "#lib/client/index.ts";
+import AuthCard from "#lib/components/AuthCard.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
@@ -51,28 +52,22 @@ async function submitData(): Promise<void> {
 }
 </script>
 
-
-<div class="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
-	<Card class="w-full max-w-none">
-		<Heading tag="h3" class="mb-6 text-center font-bold tracking-tight text-gray-900 dark:text-white">
-			{i18n.tr.forgotPw.heading}
-		</Heading>
-		{#if !showSuccess}
-			<form class="space-y-5" onsubmit={preventDefault(submitData)}>
-				<div class="space-y-2">
-					<Label for="email">{i18n.tr.forgotPw.email || translationIds.forgotPw.email}</Label>
-					<Input id="email" type="email" autocomplete="email" required bind:value={userEmail} />
-				</div>
-				<div class="space-y-2">
-					<Label for="confirmEmail">{i18n.tr.forgotPw.confirmEmail || translationIds.forgotPw.confirmEmail}</Label>
-					<Input id="confirmEmail" type="email" autocomplete="off" required bind:value={confirmEmail} />
-				</div>
-				<Button class="w-full" type="submit">{i18n.tr.forgotPw.pending}</Button>
-			</form>
-		{:else}
-			<Button class="w-full" onclick={() => goto(resolve("/(public)"))}>
-				{i18n.tr.forgotPw.success}
-			</Button>
-		{/if}
-	</Card>
-</div>
+<AuthCard title={i18n.tr.forgotPw.heading}>
+	{#if !showSuccess}
+		<form class="space-y-5" onsubmit={preventDefault(submitData)}>
+			<div class="space-y-2">
+				<Label for="email">{i18n.tr.forgotPw.email || translationIds.forgotPw.email}</Label>
+				<Input id="email" type="email" autocomplete="email" required bind:value={userEmail} />
+			</div>
+			<div class="space-y-2">
+				<Label for="confirmEmail">{i18n.tr.forgotPw.confirmEmail || translationIds.forgotPw.confirmEmail}</Label>
+				<Input id="confirmEmail" type="email" autocomplete="off" required bind:value={confirmEmail} />
+			</div>
+			<Button class="w-full" type="submit">{i18n.tr.forgotPw.pending}</Button>
+		</form>
+	{:else}
+		<Button class="w-full" onclick={() => goto(resolve("/(public)"))}>
+			{i18n.tr.forgotPw.success}
+		</Button>
+	{/if}
+</AuthCard>

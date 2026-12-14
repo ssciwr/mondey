@@ -15,7 +15,7 @@ function sanitizeHtml(html: string) {
 }
 </script>
 
-<Accordion class="min-w-full px-4 mt-10">
+<Accordion class="mx-auto max-w-2xl mt-10">
     <AccordionItem>
         {#snippet header()}
         <span>{i18n.tr.frontpageAccordion.heading1}</span>
