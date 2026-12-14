@@ -14,5 +14,5 @@ let {
 </script>
 
 
-<Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`} aria-roledescription={i18n.tr.admin.edit} data-testid={dataTestid} {onclick}><EditOutline class="h-5 w-5" /></Button>
+<Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`} aria-label={i18n.tr.admin.edit} aria-roledescription={i18n.tr.admin.edit} data-testid={dataTestid} {onclick}><EditOutline class="h-5 w-5" /></Button>
 <Tooltip class={`${buttonClasses.tooltip} -ml-2.5`}>{i18n.tr.admin.edit}</Tooltip>

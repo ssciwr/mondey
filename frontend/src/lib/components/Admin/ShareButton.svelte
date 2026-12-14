@@ -14,5 +14,5 @@ const label = $derived(
 );
 </script>
 
-<Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`} aria-roledescription={label} {onclick}><ShareNodesOutline class="h-5 w-5" /></Button>
+<Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`} aria-label={label} aria-roledescription={label} {onclick}><ShareNodesOutline class="h-5 w-5" /></Button>
 <Tooltip class={buttonClasses.tooltip}>{label}</Tooltip>
