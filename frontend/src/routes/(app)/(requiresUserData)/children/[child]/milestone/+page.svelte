@@ -237,9 +237,9 @@ const breadcrumbdata = $derived([
 
             <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
 
-            <div class="flex w-full flex-col md:flex-row pt-3">
+            <div class="flex w-full flex-col lg:flex-row pt-3">
                 {#if currentMilestone.images.length > 0}
-                    <div class="relative w-full h-48 md:w-1/5 md:h-48 lg:h-64 xl:h-80 2xl:h-96 overflow-hidden mt-1.5">
+                    <div class="relative w-full h-48 lg:w-1/5 lg:h-64 xl:h-80 2xl:h-96 overflow-hidden mt-1.5">
                         <button
                                 type="button"
                                 class="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
@@ -270,7 +270,7 @@ const breadcrumbdata = $derived([
                         </Modal>
                     </div>
                 {/if}
-                <div class="m-2 md:m-4 md:w-3/5">
+                <div class="m-2 min-w-0 wrap-break-word lg:m-4 lg:flex-1">
                     <h2 class="mb-2 text-2xl font-bold text-gray-700 dark:text-gray-400">
                         {currentMilestone.text[i18n.locale].title}
                     </h2>
@@ -321,8 +321,8 @@ const breadcrumbdata = $derived([
                     </Accordion>
                     {/key}
                 </div>
-                <div class="md:w-1/5 m-1 mt-0 flex flex-col justify-items-stretch rounded-lg">
-                    <div class="p-2 text-center md:hidden">
+                <div class="lg:w-1/5 lg:min-w-48 m-1 mt-0 flex flex-col justify-items-stretch rounded-lg">
+                    <div class="p-2 text-center lg:hidden">
                         <p class="text-sm text-gray-700 dark:text-gray-400">
                             {i18n.tr.milestone.milestoneDescriptionMobileHint}
                         </p>
@@ -342,7 +342,7 @@ const breadcrumbdata = $derived([
                             {i18n.tr.milestone[`answer${answerIndex}Text`]}
                         </MilestoneButton>
                     {/each}
-                    <div class="md:hidden px-2 py-1 text-sm text-left rounded-md border-gray-200 border-2 mt-4 p-2 pt-4">
+                    <div class="lg:hidden px-2 py-1 text-sm text-left rounded-md border-gray-200 border-2 mt-4 p-2 pt-4">
                         <h4>{i18n.tr.milestone.adviceOnAnswerLevel}</h4>
                         {#each answerIndices as answerIndex}
                             <div class="mb-2 mt-3">
