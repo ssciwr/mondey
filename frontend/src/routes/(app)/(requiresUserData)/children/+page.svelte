@@ -1,10 +1,9 @@
 <svelte:options runes={true}/>
 <script lang="ts">
-import { goto } from "$app/navigation";
-import { Heading, Spinner } from "flowbite-svelte";
+import { Button, Spinner } from "flowbite-svelte";
+import { PlusOutline } from "flowbite-svelte-icons";
 import { getChildImage, getChildren } from "#lib/client/sdk.gen.ts";
 import ChildSharingInbox from "#lib/components/ChildSharingInbox.svelte";
-import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import ChildCardDisplay from "#lib/components/DataDisplay/ChildCardDisplay.svelte";
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
 import { displayChildImages } from "#lib/features.ts";
@@ -50,29 +49,25 @@ let promise = $state(setup());
     <Spinner/>
     <p>{i18n.tr.userData.loadingMessage}</p>
 {:then children}
-    <div class="m-2 mx-auto w-full pb-4 md:rounded-t-lg">
-
-        <Heading tag="h1" class="m-2 mb-2 text-gray-700 dark:text-white">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold text-gray-800 md:text-3xl dark:text-white">
             {i18n.tr.childData.overviewLabel}
-        </Heading>
-
-        <div class="cols-1 grid w-full gap-y-2">
-            <p class="w-auto p-2 text-lg text-gray-700 dark:text-gray-400">
-                {i18n.tr.childData.overviewSummary}
-            </p>
-            <GalleryDisplay bind:searchTerm={searchTerm}>
-                {#each children as child}
-                    {#if child.name && child.name.toLowerCase().includes(searchTerm.toLowerCase())}
-                        <ChildCardDisplay {child}/>
-                    {/if}
-                {/each}
-                <CardDisplay title={i18n.tr.childData.newChildHeading}
-                             text={i18n.tr.childData.newChildHeadingLong}
-                             cardClasses="text-white dark:text-white bg-primary-700 dark:bg-primary-600 hover:bg-primary-800 dark:hover:bg-primary-700"
-                             onclick={() => goto(newChildPath)} />
-            </GalleryDisplay>
-        </div>
+        </h1>
+        <Button href={newChildPath} class="gap-1.5 px-3">
+            <PlusOutline size="sm" />
+            {i18n.tr.childData.newChildHeading}
+        </Button>
     </div>
+    <p class="text-base text-gray-700 dark:text-gray-300">
+        {i18n.tr.childData.overviewSummary}
+    </p>
+    <GalleryDisplay bind:searchTerm>
+        {#each children as child}
+            {#if child.name && child.name.toLowerCase().includes(searchTerm.toLowerCase())}
+                <ChildCardDisplay {child}/>
+            {/if}
+        {/each}
+    </GalleryDisplay>
 {:catch error}
     {alertStore.showAlert(i18n.tr.childData.alertMessageTitle, error.message, true, true)}
 {/await}

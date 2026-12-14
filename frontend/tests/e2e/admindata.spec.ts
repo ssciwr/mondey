@@ -6,7 +6,9 @@ test("admin Data tab", async ({ page }) => {
 	await login(page, "admin@mondey.de", "admin");
 
 	// go to admin page
-	await expect(page.locator('h5:has-text("+ Neu")')).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Kind hinzufügen" }),
+	).toBeVisible();
 	await page.getByText("Administration").click();
 	await expect(page.getByText("Voraussichtliches Alter")).toBeVisible();
 
