@@ -46,6 +46,7 @@ import { translationIds } from "#lib/translations.ts";
 import { childrenPath } from "#lib/userData.ts";
 import {
 	clearHiddenAnswers,
+	formatBirthMonth,
 	formatLocalizedDate,
 	isQuestionVisible,
 	preventDefault,
@@ -190,14 +191,6 @@ async function setup(): Promise<{
 
 	return { questionnaire: questionnaire, answers: answers };
 }
-
-let birthmonthtext = $derived(
-	birthmonth !== null
-		? new Date(1980, birthmonth - 1, 1).toLocaleString(i18n.locale, {
-				month: "long",
-			})
-		: "",
-);
 
 /** Saves the child and its answers, and returns its id, or null on failure. */
 async function submitChildData(): Promise<number | null> {
@@ -365,8 +358,8 @@ const yearOptions = Array.from(
                             class="m-1 mb-1 p-1 text-left font-bold tracking-tight text-gray-700 dark:text-white"
                     >{childLabel}
                         {#if childId !== null && birthmonth !== null && birthyear !== null}
-                            <small class="block text-muted">
-                                <span class="text-muted">{birthmonthtext} {birthyear}</span>
+                            <small class="block text-base font-normal tracking-normal text-gray-600 dark:text-gray-300">
+                                {formatBirthMonth(birthyear, birthmonth, i18n.locale)}
                             </small>
                         {/if}
                     </Heading
