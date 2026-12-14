@@ -2,7 +2,6 @@
 
 <script lang="ts">
 import { Tooltip } from "flowbite-svelte";
-import { isDark } from "#lib/components/DataDisplay/color_utils.ts";
 
 let {
 	selected = false,
@@ -20,11 +19,7 @@ let {
 	children: any;
 } = $props();
 
-let bg_color = `bg-milestone-answer-${index}`;
-const text_color =
-	index > 2 || index === -1 // Either the last level option ("Zuverlaessig") or Spaeter bewrten(-1)
-		? "text-white dark:text-black"
-		: "text-gray dark:text-black"; // keep everything always as text-black on dark mode.
+const bgColor = $derived(`bg-milestone-answer-${index}`);
 </script>
 
 <div class="flex flex-col">
@@ -32,14 +27,14 @@ const text_color =
 			type="button"
 			onclick={onClick}
 			aria-pressed={selected}
-			class={`${bg_color} ${text_color} ${selected ? 'opacity-100 outline-hidden ring-4 ring-blue-400' : 'opacity-75 hover:opacity-100'} m-1 rounded-lg border border-gray-200 px-5 py-3 text-center font-medium wrap-anywhere`}
+			class={`${bgColor} text-black hover:brightness-110 ${selected ? 'ring-4 ring-blue-500' : ''} m-1 rounded-lg border border-gray-200 px-5 py-3 text-center font-medium wrap-anywhere`}
 	>
 		{#if selected}<span aria-hidden="true">✓ </span>{/if}{@render children?.()}
 	</button>
 
 	{#if tooltip}
 		<!-- Desktop: Use Tooltip component -->
-		<Tooltip class={`${bg_color} ${text_color} dark:${bg_color} hidden lg:block`}>
+		<Tooltip class={`${bgColor} text-black dark:${bgColor} hidden lg:block`}>
 			{tooltip}
 		</Tooltip>
 	{/if}
