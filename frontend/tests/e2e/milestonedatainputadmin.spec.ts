@@ -14,7 +14,7 @@ test("/children - Childs Milestone % gets updated when you select it to have bee
 	// and use a unique name for each child to allow tests to run in parallel without affecting each other
 	const childName = `child-${crypto.randomUUID()}`;
 
-	await page.locator('h5:has-text("+ Neu")').click();
+	await page.getByRole("link", { name: "Kind hinzufügen" }).click();
 	await expect(page.getByText("Neues Kind registrieren")).toHaveCount(2);
 	await expect(page.getByText("Name des Kindes?")).toBeVisible();
 

@@ -6,7 +6,9 @@ test("double clicking a milestone answer only answers the current milestone", as
 	page,
 }) => {
 	await login(page, "admin@mondey.de", "admin");
-	await expect(page.locator('h5:has-text("+ Neu")')).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Kind hinzufügen" }),
+	).toBeVisible();
 
 	// create a child owned by this test, so browser projects can run concurrently
 	// (with an age that none of the e2e test data children have, so other tests can find those by birth date)

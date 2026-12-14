@@ -539,11 +539,11 @@ export const translationIds = {
 		affectedAnswers: "gespeicherte Antworten",
 	},
 	childData: {
-		newChildHeading: "+ Neu",
+		newChildHeading: "Kind hinzufügen",
 		newChildHeadingLong: "Neues Kind registrieren",
 		overviewLabel: "Kinder",
 		overviewSummary:
-			"Wählen sie ein Kind zur Beobachtung aus oder legen sie ein neues Kind an.",
+			"Wählen Sie ein Kind zur Beobachtung aus oder legen Sie ein neues Kind an.",
 		alertMessageMissing:
 			"Bitte füllen Sie die benötigten Felder (hervorgehoben) aus.",
 		alertMessageUserNotFound:

@@ -89,7 +89,7 @@ test("/admin - dependent child question is shown/hidden based on the parent answ
 
 	// --- verify behaviour on the create-child form ---
 	await page.goto("/children");
-	await page.locator('h5:has-text("+ Neu")').click();
+	await page.getByRole("link", { name: "Kind hinzufügen" }).click();
 
 	// the parent question is always shown, the dependent one is hidden initially
 	await expect(page.getByText(parentText, { exact: true })).toBeVisible();

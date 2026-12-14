@@ -47,7 +47,9 @@ test("admin can move a milestone to another group and recalculate statistics", a
 
 	// Wait for login to finish, then create data owned by this test so browser projects can
 	// run concurrently without moving the same milestone.
-	await expect(page.locator('h5:has-text("+ Neu")')).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Kind hinzufügen" }),
+	).toBeVisible();
 	const suffix = crypto.randomUUID();
 	const sourceTitle = `move-source-${suffix}`;
 	const destinationTitle = `move-destination-${suffix}`;

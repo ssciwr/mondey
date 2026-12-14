@@ -34,6 +34,6 @@ test("/admin - Questions on Children : New child question can be added, and appe
 
 	// go to child gallery to see new question
 	await page.goto("/children");
-	await page.locator('h5:has-text("+ Neu")').click();
+	await page.getByRole("link", { name: "Kind hinzufügen" }).click();
 	await expect(page.getByText(childQuestionText)).toBeVisible();
 });
