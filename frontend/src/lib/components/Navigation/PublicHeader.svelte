@@ -68,7 +68,7 @@ const mobileIconButtonClass =
 
 <SiteHeader>
     {#snippet nav()}
-        <nav class="hidden items-center gap-3 md:flex lg:gap-6">
+        <nav class="hidden items-center gap-2 md:flex md:text-sm lg:gap-6 lg:text-base">
             {#each links as link (link.href)}
                 <a class="text-gray-800 hover:underline dark:text-white" href={link.href}>{link.label}</a>
             {/each}
