@@ -3,7 +3,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { Button, Card, Heading, Spinner, Tooltip } from "flowbite-svelte";
+import { Button, Card, Spinner } from "flowbite-svelte";
 import {
 	ChartLineUpOutline,
 	CheckCircleOutline,
@@ -351,19 +351,25 @@ const yearOptions = Array.from(
             <Spinner /> <p>{i18n.tr.childData.loadingMessage}</p>
         </div>
     {:then { questionnaire, answers }}
-            <div class="container m-2 mx-auto w-full pb-4">
-                <Card class="container m-1 mx-auto w-full max-w-xl">
-                    <Heading
-                            tag="h3"
-                            class="m-1 mb-1 p-1 text-left font-bold tracking-tight text-gray-700 dark:text-white"
-                    >{childLabel}
+            <div class="w-full max-w-2xl pb-4">
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <h1 class="text-2xl font-bold tracking-tight wrap-anywhere text-gray-800 md:text-3xl dark:text-white">{childLabel}</h1>
                         {#if childId !== null && birthmonth !== null && birthyear !== null}
-                            <small class="block text-base font-normal tracking-normal text-gray-600 dark:text-gray-300">
+                            <p class="mt-1 text-base text-gray-600 dark:text-gray-300">
                                 {formatBirthMonth(birthyear, birthmonth, i18n.locale)}
-                            </small>
+                            </p>
                         {/if}
-                    </Heading
-                    >
+                    </div>
+                    {#if disableEdit}
+                        <div class="flex items-center">
+                            <EditButton onclick={() => void updateView({ edit: 1 })} />
+                            <ShareButton onclick={() => showShareModal = true} />
+                            <DeleteButton onclick={() => showDeleteModal = true} />
+                        </div>
+                    {/if}
+                </div>
+                <Card class="w-full max-w-none">
                     <form
                             class="m-1 mx-auto w-full flex-col space-y-6"
                             onsubmit={preventDefault(submitData)}
@@ -449,21 +455,8 @@ const yearOptions = Array.from(
                                     </p>
                                 {/if}
                             {/if}
+                            <hr class="border-gray-200 dark:border-gray-700" />
                         {/if}
-
-
-                        {#if disableEdit}
-                        <span>
-                                <EditButton onclick={() => {
-                                    void updateView({ edit: 1 });
-                                }} />
-
-                            <ShareButton onclick={() => showShareModal = true} />
-                            <DeleteButton onclick={() => showDeleteModal = true} />
-                        </span>
-                        {/if}
-
-                        <hr class="mt-6 mb-7.5 border-gray-200" />
 
                         {#if child && disableEdit}
                           {@const id = child.id}
