@@ -94,7 +94,7 @@ async function submitData(): Promise<void> {
 				size="md"
 				type="button"
 				onclick={() => {
-					goto(resolve("/"));
+					goto(resolve("/(public)"));
 				}}>{i18n.tr.forgotPw.success}</Button
 			>
 		</div>

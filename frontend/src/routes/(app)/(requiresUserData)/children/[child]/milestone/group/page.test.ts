@@ -34,7 +34,7 @@ import { load } from "../+layout";
 import MilestoneGroupPage from "./+page.svelte";
 
 function loadGroups(mode: string) {
-	url.href = `http://localhost/userLand/children/1/milestone/group?mode=${mode}`;
+	url.href = `http://localhost/children/1/milestone/group?mode=${mode}`;
 	return load({ url, parent: async () => ({ child }) } as unknown as Parameters<
 		typeof load
 	>[0]);
@@ -102,7 +102,7 @@ it("submits completion once and opens feedback", async () => {
 	expect(goto).not.toHaveBeenCalled();
 	request.resolve({ data: { id: 42 } });
 	await waitFor(() =>
-		expect(goto).toHaveBeenCalledWith("/userLand/children/1/feedback"),
+		expect(goto).toHaveBeenCalledWith("/children/1/feedback"),
 	);
 });
 
@@ -153,7 +153,7 @@ it("does not start a round when the mode is missing or invalid", async () => {
 	for (const mode of ["", "invalid"]) {
 		await expect(loadGroups(mode)).rejects.toMatchObject({
 			status: 307,
-			location: "/userLand/children/1",
+			location: "/children/1",
 		});
 	}
 	expect(mocks.getMilestoneGroups).not.toHaveBeenCalled();

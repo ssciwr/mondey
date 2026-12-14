@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./utils";
 
-test("/userLand/admin - Questions on Children : New child question can be added, and appears on the create child form", async ({
+test("/admin - Questions on Children : New child question can be added, and appears on the create child form", async ({
 	page,
 	isMobile,
 }) => {
@@ -12,7 +12,7 @@ test("/userLand/admin - Questions on Children : New child question can be added,
 
 	// add a new child question in the admin interface
 	if (isMobile) {
-		await page.getByTestId("mobile-userland-navbar").click(); // open the sidebar.
+		await page.getByTestId("mobile-app-navbar").click(); // open the sidebar.
 	}
 	await page.getByRole("link", { name: "Administration" }).click();
 	await page.locator('button:has-text("Fragen über Kind")').click();
@@ -33,7 +33,7 @@ test("/userLand/admin - Questions on Children : New child question can be added,
 	await expect(page.getByText(childQuestionText)).toBeVisible();
 
 	// go to child gallery to see new question
-	await page.goto("/userLand/children");
+	await page.goto("/children");
 	await page.locator('h5:has-text("+ Neu")').click();
 	await expect(page.getByText(childQuestionText)).toBeVisible();
 });

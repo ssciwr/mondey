@@ -94,8 +94,8 @@ test("invalid child links never open a blank registration form", async ({
 	await login(page, "user@mondey.de", "user");
 	await expect(page.getByText("userChild1")).toBeVisible();
 	for (const id of ["bad", "registration", "99999999"]) {
-		await page.goto(`/userLand/children/${id}`);
-		await expect(page).toHaveURL("/userLand/children");
+		await page.goto(`/children/${id}`);
+		await expect(page).toHaveURL("/children");
 		await expect(page.getByText("userChild1")).toBeVisible();
 	}
 });
@@ -103,7 +103,7 @@ test("invalid child links never open a blank registration form", async ({
 test("sign-in returns to the requested admin tab and filters", async ({
 	page,
 }) => {
-	const destination = "/userLand/admin?tab=users&role=admin";
+	const destination = "/admin?tab=users&role=admin";
 	await page.goto(destination);
 	await expect(page).toHaveURL(/\/login\?intendedpath=/);
 	await page.fill("#username", "admin@mondey.de");
@@ -121,4 +121,20 @@ test("sign-in returns to the requested admin tab and filters", async ({
 	await expect(expanded).toBeVisible();
 	await page.goBack();
 	await expect(page.getByTestId("userRoleSelect")).toHaveValue("admin");
+});
+
+test("old /userLand links go to the same page without the prefix", async ({
+	page,
+}) => {
+	const destination = "/admin?tab=users&role=admin";
+	await page.goto(`/userLand${destination}`);
+	await expect(page).toHaveURL(
+		`/login?${new URLSearchParams({ intendedpath: destination })}`,
+	);
+	await page.fill("#username", "admin@mondey.de");
+	await page.fill("#password", "admin");
+	await page.getByRole("button", { name: "Absenden" }).click();
+	await expect(page).toHaveURL(destination);
+	await page.goto("/userLand/children");
+	await expect(page).toHaveURL("/children");
 });

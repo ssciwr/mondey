@@ -47,7 +47,7 @@ async function submitData(): Promise<void> {
 				false,
 			);
 		} else {
-			// The /userLand layout sends the user to the data form first if needed.
+			// The (app) layout sends the user to the data form first if needed.
 			goto(
 				safeIntendedPath(page.url.searchParams.get("intendedpath"), page.url),
 			);
@@ -124,7 +124,7 @@ let activationEmailSent = $state(false);
 					placeholder={i18n.tr.login.passwordLabel}
 					required
 				/>
-				<a href={resolve("/forgotPassword")} class="text-primary-700 dark:text-primary-500">
+				<a href={resolve("/(public)/forgotPassword")} class="text-primary-700 dark:text-primary-500">
 					{i18n.tr.login.forgotPassword} </a>
 				</div>
 			</div>
@@ -161,7 +161,7 @@ let activationEmailSent = $state(false);
 		>{i18n.tr.login.notRegistered}</span
 	>
 	<a
-		href={resolve("/signup/[[code]]", {})}
+		href={resolve("/(public)/signup/[[code]]", {})}
 		class="text-primary-700 hover:underline dark:text-primary-500"
 	>
 		{i18n.tr.login.registerNew}

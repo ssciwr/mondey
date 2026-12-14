@@ -8,6 +8,7 @@ import { registerRegister } from "#lib/client/sdk.gen.ts";
 import AlertMessage from "#lib/components/AlertMessage.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
+import { childrenPath } from "#lib/userData.ts";
 import { testAccountEmailSuffix } from "#lib/util.ts";
 
 let showAlert = $state(false);
@@ -45,7 +46,7 @@ const registerTestUser = async () => {
 			if (user.data === null) {
 				alertMessage = `${i18n.tr.login.badCredentials}`;
 			} else {
-				goto("/userLand/children");
+				goto(childrenPath);
 			}
 		}
 	}

@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { DateTime } from "luxon";
 import { login } from "./utils";
 
-test("/userLand/children - The gallery of children includes feedback with the relevant milestone groups", async ({
+test("/children - The gallery of children includes feedback with the relevant milestone groups", async ({
 	page,
 }) => {
 	await login(page, "admin@mondey.de", "admin");

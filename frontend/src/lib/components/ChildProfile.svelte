@@ -45,6 +45,7 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import { feedbackPath, milestonePath, updateView } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
+import { childrenPath } from "#lib/userData.ts";
 import {
 	clearHiddenAnswers,
 	formatLocalizedDate,
@@ -84,7 +85,7 @@ let breadcrumbdata = $derived([
 	{
 		label: i18n.tr.childData.overviewLabel,
 		onclick: () => {
-			goto("/userLand/children");
+			goto(childrenPath);
 		},
 		symbol: GridPlusSolid,
 	},
@@ -341,7 +342,7 @@ async function submitData(): Promise<void> {
 
 	// disable all elements to make editing a conscious choice amd go back to childrenGallery
 	console.log("submission of child data successful.");
-	goto("/userLand/children");
+	goto(childrenPath);
 }
 
 // localised months

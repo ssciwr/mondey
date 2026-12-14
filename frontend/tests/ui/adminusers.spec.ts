@@ -74,7 +74,7 @@ test("admin can make a user a researcher and assign a research code", async ({
 		await route.fulfill({ json: { id: ordinaryUser.research_group_id } });
 	});
 
-	await page.goto("/userLand/admin");
+	await page.goto("/admin");
 	await page.getByRole("tab", { name: translationIds.admin.users }).click();
 
 	const userRow = page.getByRole("row").filter({ hasText: ordinaryUser.email });
@@ -185,7 +185,7 @@ test("admin can search, filter and page through users", async ({ page }) => {
 		await route.fulfill({ json: users });
 	});
 
-	await page.goto("/userLand/admin");
+	await page.goto("/admin");
 	await page.getByRole("tab", { name: translationIds.admin.users }).click();
 
 	// a spinner is shown until the users have loaded
@@ -307,7 +307,7 @@ test("admin sees an error if the users cannot be loaded", async ({ page }) => {
 		}
 	});
 
-	await page.goto("/userLand/admin");
+	await page.goto("/admin");
 	await page.getByRole("tab", { name: translationIds.admin.users }).click();
 
 	const loadError = page.getByTestId("usersLoadError");

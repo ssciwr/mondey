@@ -5,7 +5,7 @@ import { login } from "./utils";
 // question that is only shown when the parent is answered with a given value,
 // then checks the conditional show/hide + clear-on-hide behaviour on the
 // create-child form.
-test("/userLand/admin - dependent child question is shown/hidden based on the parent answer and cleared when hidden", async ({
+test("/admin - dependent child question is shown/hidden based on the parent answer and cleared when hidden", async ({
 	page,
 	isMobile,
 }) => {
@@ -26,7 +26,7 @@ test("/userLand/admin - dependent child question is shown/hidden based on the pa
 	).toBeVisible();
 
 	if (isMobile) {
-		await page.getByTestId("mobile-userland-navbar").click();
+		await page.getByTestId("mobile-app-navbar").click();
 	}
 	await page.getByRole("link", { name: "Administration" }).click();
 	await page.locator('button:has-text("Fragen über Kind")').click();
@@ -88,7 +88,7 @@ test("/userLand/admin - dependent child question is shown/hidden based on the pa
 	await expect(page.getByText(dependentText)).toBeVisible();
 
 	// --- verify behaviour on the create-child form ---
-	await page.goto("/userLand/children");
+	await page.goto("/children");
 	await page.locator('h5:has-text("+ Neu")').click();
 
 	// the parent question is always shown, the dependent one is hidden initially

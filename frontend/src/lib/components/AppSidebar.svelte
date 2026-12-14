@@ -5,7 +5,6 @@ import {
 	AtomOutline,
 	CogSolid,
 	GridPlusSolid,
-	LanguageOutline,
 	ProfileCardSolid,
 	SunOutline,
 } from "flowbite-svelte-icons";
@@ -17,8 +16,7 @@ import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
-
-let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
+import { childrenPath, userDataPath } from "#lib/userData.ts";
 </script>
 
 <Sidebar disableBreakpoints position="static">
@@ -28,20 +26,20 @@ let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
                 user.data.email.substring(0, 20) + "..." :
                 user.data.email) :
               ""}  spanClass="ms-3 font-bold"/><Tooltip title={user.data?.email} placement="top">{user.data?.email}</Tooltip>
-            <SidebarItem label = {i18n.tr.userData.label} href="/userLand/dataInput">
+            <SidebarItem label = {i18n.tr.userData.label} href={userDataPath}>
                 {#snippet icon()}
                     <ProfileCardSolid size="lg" />
                 {/snippet}
             </SidebarItem>
 
-            <SidebarItem label = {i18n.tr.childData.overviewLabel} href="/userLand/children">
+            <SidebarItem label = {i18n.tr.childData.overviewLabel} href={childrenPath}>
                 {#snippet icon()}
                     <GridPlusSolid size="lg" />
                 {/snippet}
             </SidebarItem>
 
             {#if user.data?.is_superuser}
-                <SidebarItem label = {i18n.tr.admin.label} href="/userLand/admin">
+                <SidebarItem label = {i18n.tr.admin.label} href="/admin">
                     {#snippet icon()}
                         <CogSolid size="lg" />
                     {/snippet}
@@ -49,7 +47,7 @@ let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
             {/if}
 
             {#if user.data?.is_researcher}
-                <SidebarItem label = {i18n.tr.researcher.label} href="/userLand/research">
+                <SidebarItem label = {i18n.tr.researcher.label} href="/research">
                     {#snippet icon()}
                         <AtomOutline size="lg" />
                     {/snippet}
@@ -58,7 +56,7 @@ let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
 
         </SidebarGroup>
         <SidebarGroup border borderClass="space-y-2 pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
-            <SidebarItem label = {i18n.tr.userData.settingsLabel} href="/userLand/settings">
+            <SidebarItem label = {i18n.tr.userData.settingsLabel} href="/settings">
                 {#snippet icon()}
                     <AdjustmentsVerticalOutline size="lg" />
                 {/snippet}
@@ -84,7 +82,6 @@ let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
                     );
                     } else {
                         user.data = null;
-                        setHideDrawer(true)
                         goto(`/`);
                     }
                 }}>

@@ -47,14 +47,14 @@ const currentRound = {
 };
 
 let data: MilestonePageData;
-const overview = "/userLand/children/1/milestone/overview?mode=round&group=10";
+const overview = "/children/1/milestone/overview?mode=round&group=10";
 const continuousOverview = overview.replace("round", "continuous");
 
 beforeEach(() => {
 	vi.resetAllMocks();
 	mocks.getAdminSettings.mockResolvedValue({ data: {} });
 	url.href =
-		"http://localhost/userLand/children/1/milestone?mode=round&group=10&milestone=1";
+		"http://localhost/children/1/milestone?mode=round&group=10&milestone=1";
 	data = {
 		child,
 		mode: "round",
@@ -171,7 +171,7 @@ it("shows a carried-forward score with no timestamp and can skip it", async () =
 it.each([
 	{
 		filtered: false,
-		overview: "/userLand/children/1/milestone/group?mode=round",
+		overview: "/children/1/milestone/group?mode=round",
 	},
 	{ filtered: true, overview: `${overview}&incomplete=1` },
 ])(
@@ -232,7 +232,7 @@ it("advances past answered milestones and returns to the filtered list", async (
 	expect(screen.queryByRole("heading", { name: "Laufen" })).toBeNull();
 	await fireEvent.click(screen.getByRole("heading", { name: "Gehen" }));
 	expect(goto).toHaveBeenCalledWith(
-		"/userLand/children/1/milestone?mode=round&group=10&milestone=1&incomplete=1",
+		"/children/1/milestone?mode=round&group=10&milestone=1&incomplete=1",
 	);
 	vi.mocked(goto).mockClear();
 	cleanup();

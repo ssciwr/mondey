@@ -62,7 +62,7 @@ describe("session expiry response handler", () => {
 		vi.clearAllMocks();
 		mocks.onExpiration.mockReturnValue(mocks.removeExpirationHandler);
 		mocks.user.data = { id: 1 };
-		window.history.replaceState({}, "", "/userLand/admin?section=milestones");
+		window.history.replaceState({}, "", "/admin?section=milestones");
 	});
 
 	it("clears the user, warns once, and redirects back through login", () => {
@@ -91,7 +91,7 @@ describe("session expiry response handler", () => {
 		const acknowledge = mocks.showAlert.mock.calls[0][4] as () => void;
 		acknowledge();
 		expect(mocks.goto).toHaveBeenCalledWith(
-			"/login?intendedpath=%2FuserLand%2Fadmin%3Fsection%3Dmilestones",
+			"/login?intendedpath=%2Fadmin%3Fsection%3Dmilestones",
 		);
 
 		// A concurrent 401 is ignored after the first one cleared the user.
@@ -126,7 +126,7 @@ describe("session expiry response handler", () => {
 		expect(mocks.hideAlert).toHaveBeenCalledOnce();
 		expect(mocks.showAlert).not.toHaveBeenCalled();
 		expect(mocks.goto).toHaveBeenCalledWith(
-			"/login?intendedpath=%2FuserLand%2Fadmin%3Fsection%3Dmilestones",
+			"/login?intendedpath=%2Fadmin%3Fsection%3Dmilestones",
 		);
 	});
 

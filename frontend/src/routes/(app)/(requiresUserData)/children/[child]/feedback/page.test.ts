@@ -74,7 +74,7 @@ describe("the feedback page", () => {
 
 	beforeEach(() => {
 		vi.resetAllMocks();
-		url.href = "http://localhost/userLand/children/1/feedback";
+		url.href = "http://localhost/children/1/feedback";
 		alertStore.hideAlert();
 		vi.spyOn(window, "open").mockReturnValue(printWindow as unknown as Window);
 		mocks.getAdminSettings.mockResolvedValue({

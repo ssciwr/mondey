@@ -52,18 +52,18 @@ test("required profile answers must be filled before opening child registration"
 	});
 
 	await login(page, "user@mondey.de", "user");
-	await expect(page).toHaveURL(/\/userLand\/dataInput\?intendedpath=/);
+	await expect(page).toHaveURL(/\/dataInput\?intendedpath=/);
 	await expect(
 		page.getByRole("alert").filter({ hasText: /benötigten Felder/ }),
 	).toBeVisible();
 
-	await page.goto("/userLand/children/new");
-	await expect(page).toHaveURL(/\/userLand\/dataInput\?intendedpath=/);
+	await page.goto("/children/new");
+	await expect(page).toHaveURL(/\/dataInput\?intendedpath=/);
 	const field = page.getByRole("textbox");
 	await expect(field).toBeEditable();
 	await field.fill("Antwort");
 	await page.getByRole("button", { name: "Abschließen" }).click();
-	await expect(page).toHaveURL("/userLand/children/new");
+	await expect(page).toHaveURL("/children/new");
 	await expect(page.getByText("Name des Kindes?")).toBeVisible();
 });
 
