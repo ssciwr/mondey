@@ -412,6 +412,7 @@ export const translationIds = {
 		researchCode: "Forschungscode (optional)",
 		submitButtonLabel: "Absenden",
 		selectPlaceholder: "Bitte auswählen",
+		verifyHeading: "E-Mail-Adresse bestätigen",
 		successMessage: "Bitte überprüfen Sie Ihr E-Mail-Postfach.",
 		emailValidationMessage:
 			"Ihre E-Mail-Adresse wurde bestätigt und Sie können sich jetzt anmelden.",
