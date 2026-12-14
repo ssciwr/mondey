@@ -4,7 +4,7 @@ import { ArrowLeftOutline, ChevronRightOutline } from "flowbite-svelte-icons";
 let { data }: { data: { label?: string; href?: string }[] } = $props();
 </script>
 
-<nav class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800">
+<nav class="mb-3 text-sm">
     <ol class="flex items-center gap-2 lg:flex-wrap">
         {#each data as item, index}
             {@const current = index === data.length - 1}
