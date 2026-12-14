@@ -31,9 +31,9 @@ onMount(() => {
 });
 
 const alertModalColorClasses: Record<"red" | "yellow", string> = {
-	red: "bg-red-50 text-red-800 border-red-300 divide-red-300 dark:text-red-400 dark:border-red-800 dark:divide-red-800",
+	red: "bg-red-50 text-red-800 border-red-300 divide-red-300 dark:bg-red-950 dark:text-red-200 dark:border-red-800 dark:divide-red-800",
 	yellow:
-		"bg-yellow-50 text-yellow-800 border-yellow-300 divide-yellow-300 dark:text-yellow-300 dark:border-yellow-800 dark:divide-yellow-800",
+		"bg-yellow-50 text-yellow-800 border-yellow-300 divide-yellow-300 dark:bg-yellow-950 dark:text-yellow-200 dark:border-yellow-800 dark:divide-yellow-800",
 };
 
 let alertModalColor: "red" | "yellow" | undefined = $derived(

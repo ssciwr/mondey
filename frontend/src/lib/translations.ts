@@ -588,6 +588,8 @@ export const translationIds = {
 	forgotPw: {
 		heading: "Passwort vergessen?",
 		resetHeading: "Passwort zurücksetzen",
+		email: "E-Mail-Adresse",
+		confirmEmail: "E-Mail-Adresse wiederholen",
 		placeholder:
 			"Bitte geben sie eine E-mail Adresse an um ihr Passwort zu erneuern",
 		success: "Bitte überprüfen sie ihr E-Mail Postfach!",
