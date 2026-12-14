@@ -27,29 +27,37 @@ afterNavigate(() => {
 let { children } = $props();
 </script>
 
-<SiteHeader />
+<SiteHeader>
+    {#snippet nav()}
+        {#if user.data?.is_verified}
+            <button id="drawerButton" aria-label={i18n.tr.misc.menu} aria-expanded={drawerOpen}
+                    aria-controls="menuDrawer" data-testid="mobile-app-navbar"
+                    class="grid size-11 place-items-center rounded-lg text-gray-800 hover:bg-gray-100 md:hidden dark:text-white dark:hover:bg-gray-700"
+                    onclick={() => drawerOpen = !drawerOpen}>
+                <BarsOutline size="lg" />
+            </button>
+        {/if}
+    {/snippet}
+</SiteHeader>
 
 
     {#if user.data}
         {#if user.data.is_verified === true}
-            <div class = "flex flex-row items-start text-sm md:text-base" >
+            <div class = "flex items-start gap-6 p-4 text-sm md:p-6 md:text-base" >
 
                 <!-- desktop version: only sidebar-->
-                <div class = "max-md:hidden m-2 p-2 ">
+                <div class = "hidden md:block">
                     <AppSidebar />
                 </div>
 
                 <!-- mobile version: drawer instead of fixed sidebar-->
-                <button id="drawerButton" aria-label={i18n.tr.misc.menu} aria-expanded={drawerOpen} aria-controls="menuDrawer" data-testid="mobile-app-navbar"  class="z-1001 fixed right-6 top-6 bg-white text-gray-800 dark:bg-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 p-1 rounded-sm md:hidden"
-                        onclick={()=>{drawerOpen = !drawerOpen}}> <BarsOutline size="lg" /></button>
-
                 <Drawer placement="right" transitionParams={{duration: 200}} bind:open={drawerOpen} id="menuDrawer">
                     <!-- receives the initial focus, otherwise the first button in the drawer is focused and shows its tooltip -->
                     <span data-autofocus tabindex="-1" class="absolute outline-hidden"></span>
                     <AppSidebar />
                 </Drawer>
 
-                <div class = "m-2 min-w-0 flex-1 p-2">
+                <div class = "min-w-0 flex-1">
                     {#if user.isTestAccount}
                         <aside class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary-50 p-4 text-primary-900 dark:bg-gray-800 dark:text-primary-200">
                             <strong>{i18n.tr.login.demoAccountNotification}</strong>
