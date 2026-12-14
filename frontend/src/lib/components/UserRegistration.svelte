@@ -60,8 +60,10 @@ let passwordValid = $derived(
 let { researchCode = "" }: { researchCode?: string } = $props();
 </script>
 
-<AuthCard title={i18n.tr.registration.heading}>
-	{#if success === false}
+{#if success}
+	<UserVerify />
+{:else}
+	<AuthCard title={i18n.tr.registration.heading}>
 		<form
 			onsubmit={preventDefault(submitData)}
 			class="space-y-5"
@@ -136,7 +138,5 @@ let { researchCode = "" }: { researchCode?: string } = $props();
 				>{i18n.tr.registration.submitButtonLabel}</Button
 			>
 		</form>
-	{:else}
-		<UserVerify />
-	{/if}
-</AuthCard>
+	</AuthCard>
+{/if}

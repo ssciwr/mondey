@@ -1,6 +1,5 @@
 <svelte:options runes={true} />
 <script lang="ts">
-import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
 import { Button, Input, Label } from "flowbite-svelte";
 import { resetForgotPassword } from "#lib/client/index.ts";
@@ -66,8 +65,7 @@ async function submitData(): Promise<void> {
 			<Button class="w-full" type="submit">{i18n.tr.forgotPw.pending}</Button>
 		</form>
 	{:else}
-		<Button class="w-full" onclick={() => goto(resolve("/(public)"))}>
-			{i18n.tr.forgotPw.success}
-		</Button>
+		<p class="mb-5 text-center text-gray-700 dark:text-gray-200">{i18n.tr.forgotPw.success}</p>
+		<Button class="self-center max-sm:w-full" href={resolve("/(public)/login")}>{i18n.tr.forgotPw.goToLogin}</Button>
 	{/if}
 </AuthCard>

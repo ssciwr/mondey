@@ -1,21 +1,12 @@
 <script lang="ts">
 import { Button } from "flowbite-svelte";
 import { CheckCircleOutline } from "flowbite-svelte-icons";
+import AuthCard from "#lib/components/AuthCard.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 </script>
 
-<div
-	class="m-2 mx-auto flex w-full items-center justify-center p-2 text-gray-700 dark:text-gray-400"
->
-	<CheckCircleOutline size="xl" color="green" class="m-2" />
-	<div class="m-2 p-2">
-		{i18n.tr.registration.successMessage}
-	</div>
-</div>
-<Button
-	type="button"
-	class="dark:bg-primay-700 w-full bg-primary-700 text-center text-sm text-white hover:bg-primary-800 hover:text-white dark:hover:bg-primary-800"
-	href="/"
->
-	{i18n.tr.registration.goHome}
-</Button>
+<AuthCard title={i18n.tr.registration.heading}>
+    <CheckCircleOutline size="xl" class="mx-auto mb-3 text-primary-700 dark:text-primary-300" />
+    <p class="mb-5 text-center text-gray-700 dark:text-gray-200">{i18n.tr.registration.successMessage}</p>
+    <Button class="self-center max-sm:w-full" href="/login">{i18n.tr.forgotPw.goToLogin}</Button>
+</AuthCard>

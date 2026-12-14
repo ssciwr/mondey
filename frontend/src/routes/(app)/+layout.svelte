@@ -5,6 +5,7 @@ import { BarsOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import { currentPath, loginPath } from "#lib/auth/paths.ts";
 import AppSidebar from "#lib/components/AppSidebar.svelte";
+import AuthCard from "#lib/components/AuthCard.svelte";
 import SiteHeader from "#lib/components/Navigation/SiteHeader.svelte";
 import UserVerify from "#lib/components/UserVerify.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
@@ -74,18 +75,10 @@ let { children } = $props();
     {:else if checkingSession}
         <div class="flex justify-center p-8"><Spinner /></div>
     {:else}
-        <div
-                class="m-2 mx-auto flex w-full items-center justify-center p-2 text-gray-700 dark:text-gray-400"
-        >
-            <div class="m-2 p-2">
-                {i18n.tr.login.notLoggedIn}
-            </div>
-        </div>
-        <Button
-                type="button"
-                class="dark:bg-primay-700 w-full bg-primary-700 text-center text-sm text-white hover:bg-primary-800 hover:text-white dark:hover:bg-primary-800"
-                href="/"
-        >
-            {i18n.tr.registration.goHome}
-        </Button>
+        <AuthCard title={i18n.tr.login.sessionExpiredTitle}>
+            <p class="mb-5 text-center text-gray-700 dark:text-gray-200">{i18n.tr.login.notLoggedIn}</p>
+            <Button class="self-center max-sm:w-full" href={loginPath(currentPath())}>
+                {i18n.tr.forgotPw.goToLogin}
+            </Button>
+        </AuthCard>
     {/if}
