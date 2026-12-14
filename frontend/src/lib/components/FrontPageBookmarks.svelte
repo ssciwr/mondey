@@ -54,52 +54,50 @@ function selectTab(index: number) {
 </script>
 
 <div class="w-full space-y-2">
-        {#each bookmarks as { key, icon: Icon, emoji }, index}
-            <div class="w-full">
-                <button
-                        class={activeIndex === index
-                            ? "w-full text-left p-4 rounded-lg border dark:border-primary-700 border-primary-300 bg-primary-700 text-white dark:bg-primary-900 transition-all duration-200"
-                            : "w-full text-left p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-primary-50 dark:hover:bg-gray-700 transition-all duration-200"
-                        }
-                        aria-expanded={activeIndex === index}
-                        onclick={() => selectTab(index)}
-                >
-                    <div class="flex items-center gap-3">
-                        <div class="shrink-0 p-2 rounded-lg bg-gray-100 dark:bg-gray-700">
-                            {#if emoji}
-                                <span class="text-2xl emoji-solid-gray">{emoji}</span>
-                            {:else}
-                                <Icon size="md" color="#6b7280" />
-                            {/if}
-                        </div>
-                        <div class="flex-1">
-                            <h3 class="font-medium">
-                                {bookmarkText?.[`heading${key}`]}
-                            </h3>
-                        </div>
-                        <div class="shrink-0 transform transition-transform duration-200 {activeIndex === index ? 'rotate-180' : ''}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
+    {#each bookmarks as { key, icon: Icon, emoji }, index}
+        <div class="w-full">
+            <button
+                    class={activeIndex === index
+                        ? "w-full text-left p-4 rounded-lg border dark:border-primary-700 border-primary-300 bg-primary-700 text-white dark:bg-primary-900 transition-all duration-200"
+                        : "w-full text-left p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-primary-50 dark:hover:bg-gray-700 transition-all duration-200"
+                    }
+                    aria-expanded={activeIndex === index}
+                    onclick={() => selectTab(index)}
+            >
+                <div class="flex items-center gap-3">
+                    <div class="grid size-10 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                        {#if emoji}
+                            <span class="emoji-solid-gray">{emoji}</span>
+                        {:else}
+                            <Icon size="md" />
+                        {/if}
                     </div>
-                </button>
-                {#if activeIndex === index}
-                    <div class="mt-2 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 text-left">
-                        <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
-                            {bookmarkText?.[`summary${key}`]}
-                        </p>
+                    <div class="min-w-0 flex-1 wrap-anywhere">
+                        <h3 class="font-medium">
+                            {bookmarkText?.[`heading${key}`]}
+                        </h3>
                     </div>
-                {/if}
-            </div>
-        {/each}
+                    <div class="shrink-0 transform transition-transform duration-200 {activeIndex === index ? 'rotate-180' : ''}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </div>
+            </button>
+            {#if activeIndex === index}
+                <div class="mt-2 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 text-left">
+                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
+                        {bookmarkText?.[`summary${key}`]}
+                    </p>
+                </div>
+            {/if}
+        </div>
+    {/each}
 </div>
 
 <style>
     .emoji-solid-gray {
-        color: transparent;
-        text-shadow: 0 0 0 rgb(145,145,155);
-        opacity:0.8;
-        font-size:1em;
+        text-shadow: 0 0 0 currentColor;
+        -webkit-text-fill-color: transparent;
     }
 </style>
