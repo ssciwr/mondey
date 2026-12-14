@@ -50,6 +50,12 @@ let { children } = $props();
                 </Drawer>
 
                 <div class = "m-2 p-2 w-full px-2 md:px-2 md:w-auto grow">
+                    {#if user.isTestAccount}
+                        <aside class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary-50 p-4 text-primary-900 dark:bg-gray-800 dark:text-primary-200">
+                            <strong>{i18n.tr.login.demoAccountNotification}</strong>
+                            <Button href="/signup">{i18n.tr.frontpage.buttonLabel}</Button>
+                        </aside>
+                    {/if}
                     {@render children?.()}
                 </div>
             </div>
@@ -72,16 +78,3 @@ let { children } = $props();
             {i18n.tr.registration.goHome}
         </Button>
     {/if}
-
-{#if user.isTestAccount}
-    <div class="fixed bottom-0 left-0 right-0 m-4 rounded-xl bg-white dark:bg-gray-700 border-solid border-2 shadow-xl p-8 border-gray-400 dark:border-gray-600 dark:text-white">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-            <h2 class="text-lg mb-4 md:mb-0">
-                <strong>{i18n.tr.login.demoAccountNotification}</strong>
-            </h2>
-            <div class="flex justify-center md:justify-end">
-                <Button onclick={() => goto("/signup")} class="text-bold text-md  w-full bg-primary-700 text-white dark:bg-white dark:text-gray-700  hover:opacity-80  hover:text-white">{i18n.tr.frontpage.buttonLabel}</Button>
-            </div>
-        </div>
-    </div>
-{/if}
