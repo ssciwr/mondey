@@ -2,6 +2,7 @@
 
 <script lang="ts">
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import { Button, Card, Heading, Spinner, Tooltip } from "flowbite-svelte";
 import {
 	ChartLineUpOutline,
@@ -17,13 +18,13 @@ import { buttonClasses } from "#lib/buttonClasses.ts";
 import {
 	type ChildAnswerPublic,
 	type ChildCreate,
+	type ChildPublic,
 	type ChildUpdate,
 	type ErrorModel,
 	type GetChildQuestionsResponse,
 	createChild,
 	deleteChildImage,
 	getAdminSettings,
-	getChild,
 	getChildImage,
 	getChildQuestions,
 	getChildren,
@@ -41,9 +42,8 @@ import DataInput from "#lib/components/DataInput/DataInput.svelte";
 import Breadcrumbs from "#lib/components/Navigation/Breadcrumbs.svelte";
 import { displayChildImages } from "#lib/features.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { feedbackPath, milestonePath, updateView } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
 import {
 	clearHiddenAnswers,
@@ -60,23 +60,19 @@ let adminSettings = $state({ hide_all_feedback: false });
 // the deadline of the child's open observation round (Bestandsaufnahme), if it has one
 let openRoundDeadline = $state<Date | null>(null);
 
-// data for the child object
-let {
-	name = $bindable(null),
-	image = $bindable(null),
-	color = $bindable("#ffffff"),
-	birthyear = $bindable(null),
-	birthmonth = $bindable(null),
-}: {
-	name: string | null | undefined;
-	image: File | null;
-	color: string | null | undefined;
-	birthyear: number | null;
-	birthmonth: number | null;
-} = $props();
+// the child to show, or null to register a new child
+let { child }: { child: ChildPublic | null } = $props();
+let name = $state<string | null>(null);
+let image = $state<File | null>(null);
+let color = $state<string | null>("#ffffff");
+let birthyear = $state<number | null>(null);
+let birthmonth = $state<number | null>(null);
 
 // functionality
-let disableEdit: boolean = $state(false);
+const childId = $derived(child?.id ?? null);
+const disableEdit = $derived(
+	child !== null && page.url.searchParams.get("edit") !== "1",
+);
 let disableImageDelete: boolean = $state(false);
 let imageDeleted: boolean = $state(false);
 let showShareModal: boolean = $state(false);
@@ -111,29 +107,22 @@ onMount(async () => {
 });
 
 async function loadOpenRoundDeadline() {
-	if (currentChild.id === null) {
+	if (childId === null) {
 		return;
 	}
 	const { data } = await getChildren();
-	const child = data?.find((entry) => entry.id === currentChild.id);
-	if (child?.active_answer_session && child.session_remaining_seconds > 0) {
+	const summary = data?.find((entry) => entry.id === childId);
+	if (summary?.active_answer_session && summary.session_remaining_seconds > 0) {
 		openRoundDeadline = new Date(
-			Date.now() + child.session_remaining_seconds * 1000,
+			Date.now() + summary.session_remaining_seconds * 1000,
 		);
 	}
-}
-
-function answerMilestones(continuousObservation: boolean) {
-	contentStore.continuousObservation = continuousObservation;
-	goto("/userLand/milestone/group");
 }
 
 async function setup(): Promise<{
 	questionnaire: GetChildQuestionsResponse;
 	answers: { [k: string]: ChildAnswerPublic };
 }> {
-	await currentChild.load_data();
-
 	// get questions
 	const questions = await getChildQuestions();
 	if (questions.error || questions.data === undefined) {
@@ -150,36 +139,23 @@ async function setup(): Promise<{
 		questionnaire = questions.data;
 	}
 
-	if (currentChild.id !== null) {
-		const child = await getChild({ path: { child_id: currentChild.id } });
-
-		if (child.error) {
-			console.log("Error when getting child: ", child.error.detail);
-			alertStore.showAlert(
-				i18n.tr.childData.alertMessageTitle,
-				i18n.tr.childData.alertMessageError,
-				true,
-			);
-		} else {
-			name = child.data.name ?? null;
-			birthyear = child.data.birth_year;
-			birthmonth = child.data.birth_month;
-			image = null;
-			color = child.data.color ?? null;
-			if (child.data.has_image) {
-				const { data, error } = await getChildImage({
-					path: { child_id: currentChild.id },
-				});
-				if (!error && data) {
-					image = data as File;
-				}
-			}
+	if (child) {
+		name = child.name ?? null;
+		birthyear = child.birth_year;
+		birthmonth = child.birth_month;
+		image = null;
+		color = child.color ?? null;
+		if (child.has_image) {
+			const { data, error } = await getChildImage({
+				path: { child_id: child.id },
+			});
+			if (!error && data) image = data as File;
 		}
 
 		// get existing answers
 		let currentAnswers = await getCurrentChildAnswers({
 			path: {
-				child_id: currentChild.id,
+				child_id: child.id,
 			},
 		});
 
@@ -195,7 +171,6 @@ async function setup(): Promise<{
 			);
 		} else {
 			answers = currentAnswers.data;
-			disableEdit = true;
 		}
 	}
 
@@ -219,9 +194,11 @@ let birthmonthtext = $derived(
 		: "",
 );
 
-async function submitChildData(): Promise<boolean> {
+/** Saves the child and its answers, and returns its id, or null on failure. */
+async function submitChildData(): Promise<number | null> {
 	console.log("SubmitChild Data was called.");
-	if (currentChild.id === null) {
+	let id = childId;
+	if (id === null) {
 		// make new child if we don´t have one already
 		const new_child = await createChild({
 			body: {
@@ -239,17 +216,17 @@ async function submitChildData(): Promise<boolean> {
 				i18n.tr.childData.alertMessageCreate + new_child.error.detail,
 				true,
 			);
-			return false;
+			return null;
 		}
-		currentChild.id = new_child.data.id;
+		id = new_child.data.id;
 	} else {
-		console.log("updating existing child", currentChild.id);
+		console.log("updating existing child", id);
 
 		// update existing child
 		const response = await updateChild({
 			body: {
 				name: name,
-				id: currentChild.id,
+				id,
 				has_image: image !== null && imageDeleted === false,
 				color: color,
 			} as ChildUpdate,
@@ -261,7 +238,7 @@ async function submitChildData(): Promise<boolean> {
 				`${i18n.tr.childData.alertMessageUpdate} ${response.error.detail}`,
 				true,
 			);
-			return false;
+			return null;
 		}
 	}
 
@@ -269,7 +246,7 @@ async function submitChildData(): Promise<boolean> {
 	const response = await updateCurrentChildAnswers({
 		body: answers,
 		path: {
-			child_id: currentChild.id,
+			child_id: id,
 		},
 	});
 
@@ -283,30 +260,21 @@ async function submitChildData(): Promise<boolean> {
 			`${i18n.tr.childData.alertMessageError} ${response.error.detail}`,
 			true,
 		);
-		return false;
+		return null;
 	}
-	return true;
+	return id;
 }
 
-async function submitImageData(): Promise<void> {
+async function submitImageData(childId: number): Promise<void> {
 	if (false === displayChildImages) {
 		console.warn("Image upload is manually disabled");
-		return;
-	}
-	if (currentChild.id === null) {
-		console.log("no child id, no image to upload");
-		alertStore.showAlert(
-			i18n.tr.childData.alertMessageTitle,
-			i18n.tr.childData.alertMessageError,
-			true,
-		);
 		return;
 	}
 
 	if (imageDeleted === true) {
 		const response = await deleteChildImage({
 			path: {
-				child_id: currentChild.id,
+				child_id: childId,
 			},
 		});
 
@@ -325,7 +293,7 @@ async function submitImageData(): Promise<void> {
 				file: image,
 			},
 			path: {
-				child_id: currentChild.id,
+				child_id: childId,
 			},
 		});
 
@@ -347,12 +315,13 @@ async function submitImageData(): Promise<void> {
 async function submitData(): Promise<void> {
 	console.log("Submit data called.");
 	// submit child data
-	if (!(await submitChildData())) {
+	const id = await submitChildData();
+	if (id === null) {
 		return;
 	}
 
 	// handle image data
-	await submitImageData();
+	await submitImageData(id);
 
 	// disable all elements to make editing a conscious choice amd go back to childrenGallery
 	console.log("submission of child data successful.");
@@ -389,7 +358,7 @@ const yearOptions = Array.from(
                             tag="h3"
                             class="m-1 mb-1 p-1 text-left font-bold tracking-tight text-gray-700 dark:text-gray-400"
                     >{childLabel}
-                        {#if currentChild.id !== null && birthmonth !== null && birthyear !== null}
+                        {#if childId !== null && birthmonth !== null && birthyear !== null}
                             <small class="block text-muted">
                                 <span class="text-muted">{birthmonthtext} {birthyear}</span>
                             </small>
@@ -412,7 +381,7 @@ const yearOptions = Array.from(
                                     kwargs = {{type: "text"}}
                             />
 
-                            {#if currentChild.id === null}
+                            {#if childId === null}
                                 <DataInput
                                         component="select"
                                         bind:value={birthmonth}
@@ -487,26 +456,25 @@ const yearOptions = Array.from(
                         {#if disableEdit}
                         <span>
                                 <EditButton onclick={() => {
-                                    disableEdit = false;
+                                    void updateView({ edit: 1 });
                                 }} />
 
-                            {#if currentChild.id !== null}
-                                <ShareButton onclick={() => showShareModal = true} />
-                                <DeleteButton onclick={() => showDeleteModal = true} />
-                            {/if}
+                            <ShareButton onclick={() => showShareModal = true} />
+                            <DeleteButton onclick={() => showDeleteModal = true} />
                         </span>
                         {/if}
 
                         <hr class="mt-6 mb-7.5 border-gray-200" />
 
-                        {#if currentChild.id !== null && disableEdit === true}
+                        {#if child && disableEdit}
+                          {@const id = child.id}
                           <!-- one button per line, each as wide as the widest -->
                           <div class="flex w-fit max-w-full flex-col gap-y-4">
                             {#if !adminSettings.hide_all_feedback}
                                     <Button
                                             class={buttonClasses.primary}
                                             onclick={() => {
-                                                goto(`/userLand/children/feedback`)
+                                                goto(feedbackPath(id))
                                             }}>
                                         <ChartLineUpOutline size="md" />
                                         {i18n.tr.childData.feedbackButtonLabel}
@@ -514,14 +482,14 @@ const yearOptions = Array.from(
                             {/if}
                             <Button
                                     class={buttonClasses.primary}
-                                    onclick={() => answerMilestones(true)}
+                                    onclick={() => goto(milestonePath(id, "continuous"))}
                             >
                                 <EditOutline size="md" />
                                 {i18n.tr.childData.continuousObservationButtonLabel || translationIds.childData.continuousObservationButtonLabel}
                             </Button>
                             <Button
                                     class={buttonClasses.primary}
-                                    onclick={() => answerMilestones(false)}
+                                    onclick={() => goto(milestonePath(id, "round"))}
                             >
                                 <FlagOutline size="md" />
                                 {#if openRoundDeadline}
@@ -568,9 +536,9 @@ const yearOptions = Array.from(
                         {/if}
                     </form>
                 </Card>
-                {#if currentChild.id !== null}
-                    <ChildSharingModal childId={currentChild.id} bind:open={showShareModal} />
-                    <ChildDeleteModal childId={currentChild.id} bind:open={showDeleteModal} />
+                {#if childId !== null}
+                    <ChildSharingModal childId={childId} bind:open={showShareModal} />
+                    <ChildDeleteModal childId={childId} bind:open={showDeleteModal} />
                 {/if}
             </div>
     {:catch error}

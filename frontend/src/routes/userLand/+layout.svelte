@@ -1,9 +1,9 @@
 <script lang="ts">
 import { afterNavigate, goto } from "$app/navigation";
-import { page } from "$app/state";
 import { Button, Drawer } from "flowbite-svelte";
 import { BarsOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
+import { currentPath, loginPath } from "#lib/auth/paths.ts";
 import UserVerify from "#lib/components/UserVerify.svelte";
 import UserlandSidebar from "#lib/components/UserlandSidebar.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
@@ -16,7 +16,7 @@ let drawerOpen: boolean = $state(false);
 onMount(async () => {
 	await user.load();
 	if (!user.data) {
-		goto(`/login?intendedpath=${page.url.pathname}`);
+		goto(loginPath(currentPath()));
 	}
 });
 

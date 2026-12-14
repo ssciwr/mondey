@@ -9,8 +9,8 @@ import ChildCardDisplay from "#lib/components/DataDisplay/ChildCardDisplay.svelt
 import GalleryDisplay from "#lib/components/DataDisplay/GalleryDisplay.svelte";
 import { displayChildImages } from "#lib/features.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { newChildPath } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import type { ChildSummaryWithImage } from "#lib/util.ts";
 
 let searchTerm = $state("");
@@ -69,7 +69,7 @@ let promise = $state(setup());
                 <CardDisplay title={i18n.tr.childData.newChildHeading}
                              text={i18n.tr.childData.newChildHeadingLong}
                              cardClasses="text-white dark:text-white bg-primary dark:bg-primary hover:bg-additional-color-800 dark:hover:bg-additional-color-700"
-                             onclick={() => {currentChild.id = null; goto("/userLand/children/registration");}} />
+                             onclick={() => goto(newChildPath)} />
             </GalleryDisplay>
         </div>
     </div>

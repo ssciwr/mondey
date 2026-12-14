@@ -16,7 +16,6 @@ import { Sidebar, SidebarGroup, SidebarItem, Tooltip } from "flowbite-svelte";
 import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
 
 let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
@@ -85,8 +84,6 @@ let { setHideDrawer }: { setHideDrawer: (to: boolean) => void } = $props();
                     );
                     } else {
                         user.data = null;
-                        currentChild.id = null;
-                        currentChild.data = null;
                         setHideDrawer(true)
                         goto(`/`);
                     }

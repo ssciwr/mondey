@@ -1,6 +1,8 @@
 <svelte:options runes={true}/>
 
 <script lang="ts">
+import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import { TabItem, Tabs } from "flowbite-svelte";
 import {
 	BadgeCheckOutline,
@@ -29,6 +31,38 @@ import { milestoneGroups } from "#lib/stores/adminStore.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
 
+const tabs = [
+	"milestones",
+	"expected-ages",
+	"documents",
+	"users",
+	"events",
+	"user-questions",
+	"child-questions",
+	"data",
+	"translations",
+	"languages",
+	"feedback",
+] as const;
+type Tab = (typeof tabs)[number];
+const activeTab = $derived.by((): Tab => {
+	const tab = page.url.searchParams.get("tab");
+	return tabs.find((item) => item === tab) ?? "milestones";
+});
+
+// Each tab has its own URL, without the other tabs' filters.
+function tabProps(tab: Tab) {
+	return {
+		open: tab === activeTab,
+		onclick: () => {
+			if (tab === activeTab) return;
+			const path =
+				tab === "milestones" ? "/userLand/admin" : `/userLand/admin?tab=${tab}`;
+			void goto(path, { reset: false });
+		},
+	};
+}
+
 onMount(async () => {
 	try {
 		await user.load();
@@ -45,7 +79,7 @@ onMount(async () => {
 </script>
 
 <Tabs tabStyle="underline">
-    <TabItem open>
+    <TabItem {...tabProps("milestones")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <BadgeCheckOutline size="md"/>
@@ -54,7 +88,7 @@ onMount(async () => {
         {/snippet}
         <MilestoneGroups/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("expected-ages")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <ScaleBalancedOutline size="md"/>
@@ -63,7 +97,7 @@ onMount(async () => {
         {/snippet}
         <MilestoneExpectedAges/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("documents")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <FileOutline size="md" />
@@ -72,7 +106,7 @@ onMount(async () => {
         {/snippet}
         <AdminDocuments/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("users")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <UsersOutline size="md"/>
@@ -81,7 +115,7 @@ onMount(async () => {
         {/snippet}
         <Users/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("events")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <CalendarMonthSolid class="shrink-0 h-6 w-6"/>
@@ -90,7 +124,7 @@ onMount(async () => {
         {/snippet}
         <CalendarEvents/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("user-questions")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <ClipboardListOutline size="md"/>
@@ -99,7 +133,7 @@ onMount(async () => {
         {/snippet}
         <Questions kind={"user"}/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("child-questions")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <ClipboardListOutline size="md"/>
@@ -108,7 +142,7 @@ onMount(async () => {
         {/snippet}
         <Questions kind={"child"}/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("data")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <DatabaseOutline size="md"/>
@@ -117,7 +151,7 @@ onMount(async () => {
         {/snippet}
         <AnswerSessionData />
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("translations")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <LanguageOutline size="md"/>
@@ -126,7 +160,7 @@ onMount(async () => {
         {/snippet}
         <Translations/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("languages")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <LanguageOutline size="md"/>
@@ -135,7 +169,7 @@ onMount(async () => {
         {/snippet}
         <Languages/>
     </TabItem>
-    <TabItem>
+    <TabItem {...tabProps("feedback")}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
             <PersonChalkboardOutline size="md"/>

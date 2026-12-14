@@ -16,6 +16,7 @@ import {
 } from "#lib/client/types.gen.ts";
 import DataInput from "#lib/components/DataInput/DataInput.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { updateView } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { safeIntendedPath } from "#lib/userData.ts";
 import {
@@ -47,7 +48,7 @@ async function submitData() {
 		}
 
 		needsCompletion = false;
-		disableEdit = true;
+		await updateView({ edit: null }, true);
 		const intendedPath = page.url.searchParams.get("intendedpath");
 		if (intendedPath !== null) {
 			await goto(safeIntendedPath(intendedPath, page.url));
@@ -93,15 +94,16 @@ async function setup() {
 		]),
 	);
 	needsCompletion = !completion.data;
-	disableEdit = completion.data;
 }
 
 let questionnaire: GetUserQuestionsResponse = $state(
 	[] as GetUserQuestionsResponse,
 );
 let answers: { [k: string]: UserAnswerPublic } = $state({});
-let disableEdit: boolean = $state(false);
 let needsCompletion = $state(false);
+const disableEdit = $derived(
+	!needsCompletion && page.url.searchParams.get("edit") !== "1",
+);
 let saving = $state(false);
 let promise = $state(setup());
 
@@ -165,7 +167,7 @@ function safeParseJsonList(str: string | null | undefined): any[] {
                             type="button"
                             class="dark:bg-primary-700 w-full bg-primary-700 text-center text-sm text-white hover:bg-primary-800 hover:text-white dark:hover:bg-primary-800"
                             onclick={() => {
-								disableEdit = false;
+								void updateView({ edit: 1 });
 							}}
                     >
                         <div class="flex items-center justify-center">

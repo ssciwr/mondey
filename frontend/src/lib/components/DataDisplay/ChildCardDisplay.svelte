@@ -4,15 +4,13 @@ import { goto } from "$app/navigation";
 import CardDisplay from "#lib/components/DataDisplay/CardDisplay.svelte";
 import Progress from "#lib/components/DataDisplay/Progress.svelte";
 import TimeRemaining from "#lib/components/DataDisplay/TimeRemaining.svelte";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
+import { childPath } from "#lib/navigation.ts";
 import type { ChildSummaryWithImage } from "#lib/util.ts";
 
 let { child }: { child: ChildSummaryWithImage } = $props();
 
-async function onclick() {
-	currentChild.id = child.id;
-	await currentChild.load_data();
-	goto("/userLand/children/registration");
+function onclick() {
+	goto(childPath(child.id));
 }
 </script>
 

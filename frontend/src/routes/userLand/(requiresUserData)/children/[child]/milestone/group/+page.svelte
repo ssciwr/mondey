@@ -21,13 +21,21 @@ import { i18n } from "#lib/i18n.svelte.ts";
 import {
 	type MilestoneAnswersToEdit,
 	loadMilestoneAnswersToEdit,
-	loadMilestoneGroupsToAnswer,
 } from "#lib/milestoneAnswers.ts";
+import {
+	childPath,
+	feedbackPath,
+	milestonePath,
+	milestoneView,
+	setIncompleteOnly,
+} from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { currentChild } from "#lib/stores/childrenStore.svelte.ts";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
 import { formatLocalizedDate } from "#lib/util.ts";
+import type { PageProps } from "./$types";
+
+let { data }: PageProps = $props();
+const { groupsPath, incompleteOnly } = $derived(milestoneView(data));
 
 function computeProgress(
 	milestones: MilestonePublic[] | undefined,
@@ -63,14 +71,6 @@ type SetupResult = {
 };
 
 async function setup(): Promise<SetupResult | null> {
-	await currentChild.load_data();
-
-	if (currentChild.id === null || currentChild.id === undefined) {
-		console.log("Error when retrieving child data");
-		await goto("/userLand/children");
-		return null;
-	}
-
 	// Check admin settings for showing progress indicators
 	let showProgress = true;
 	try {
@@ -87,20 +87,10 @@ async function setup(): Promise<SetupResult | null> {
 		);
 	}
 
-	const milestoneGroups = await loadMilestoneGroupsToAnswer(currentChild.id);
-
-	if (milestoneGroups.error) {
-		console.log("Error when retrieving milestone group data");
-		alertStore.showAlert(
-			i18n.tr.milestone.alertMessageError,
-			i18n.tr.milestone.alertMessageRetrieving + milestoneGroups.error.detail,
-			true,
-			false,
-		);
-		return null;
-	}
-
-	const answerSession = await loadMilestoneAnswersToEdit(currentChild.id);
+	const answerSession = await loadMilestoneAnswersToEdit(
+		data.child.id,
+		data.mode,
+	);
 
 	if (answerSession.error) {
 		console.log("Error when retrieving answer data");
@@ -113,17 +103,14 @@ async function setup(): Promise<SetupResult | null> {
 		return null;
 	}
 
-	const milestoneGroupData = milestoneGroups.data.map((item) => {
+	const milestoneGroupData = data.groups.map((item) => {
 		return {
 			title: item?.text?.[i18n.locale]?.title ?? "",
 			text: item?.text?.[i18n.locale]?.desc ?? "",
 			progress: computeProgress(item.milestones, answerSession.data),
 			disabled: item.milestones.length === 0,
 			onclick: () => {
-				contentStore.milestoneGroup = item.id;
-				contentStore.milestoneGroupData = item;
-				contentStore.showIncompleteMilestonesOnly = false;
-				goto("/userLand/milestone/overview");
+				goto(milestonePath(data.child.id, data.mode, { group: item.id }));
 			},
 		};
 	});
@@ -145,7 +132,7 @@ async function completeRound(sessionId: number) {
 			path: { milestone_answer_session_id: sessionId },
 		});
 		if (error) throw error;
-		await goto("/userLand/children/feedback");
+		await goto(feedbackPath(data.child.id));
 	} catch {
 		alertStore.showAlert(
 			i18n.tr.milestone.alertMessageError,
@@ -159,7 +146,7 @@ async function completeRound(sessionId: number) {
 	}
 }
 
-const breadcrumbdata: any[] = [
+const breadcrumbdata = $derived([
 	{
 		label: i18n.tr.childData.overviewLabel,
 		onclick: () => {
@@ -168,23 +155,22 @@ const breadcrumbdata: any[] = [
 		symbol: GridPlusSolid,
 	},
 	{
-		label: currentChild.name,
+		label: data.child.name,
 		symbol: UserSettingsOutline,
 		onclick: () => {
-			goto("/userLand/children/registration");
+			goto(childPath(data.child.id));
 		},
 	},
 	{
 		label: i18n.tr.milestone.groupOverviewLabel,
 		symbol: RectangleListOutline,
 		onclick: () => {
-			goto("/userLand/milestone/group");
+			goto(groupsPath);
 		},
 	},
-];
+]);
 
 let promise = $state(setup());
-let showIncompleteOnly = $state(false);
 </script>
 
 {#await promise}
@@ -224,9 +210,9 @@ let showIncompleteOnly = $state(false);
                     </div>
                 {/if}
             {/if}
-            <GalleryDisplay bind:showIncompleteOnly={showIncompleteOnly}>
+            <GalleryDisplay bind:showIncompleteOnly={() => incompleteOnly, setIncompleteOnly}>
                 {#each milestoneGroups as milestoneGroup}
-                    {#if !(showIncompleteOnly && (milestoneGroup.disabled || milestoneGroup.progress === 1.0))}
+                    {#if !(incompleteOnly && (milestoneGroup.disabled || milestoneGroup.progress === 1.0))}
                         <CardDisplay title={milestoneGroup.title}
                                      text={milestoneGroup.text}
                                      onclick={milestoneGroup.onclick}
@@ -243,5 +229,5 @@ let showIncompleteOnly = $state(false);
         </div>
     {/if}
 {:catch error}
-    {alertStore.showAlert(i18n.tr.milestone.alertMessageError, error.message, true, true, () => goto("/userLand/milestone/overview"))}
+    {alertStore.showAlert(i18n.tr.milestone.alertMessageError, error.message, true, true, () => goto(childPath(data.child.id)))}
 {/await}

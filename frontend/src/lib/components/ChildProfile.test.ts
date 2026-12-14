@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
 	deleteChild: vi.fn(),
 	deleteChildImage: vi.fn(),
 	getAdminSettings: vi.fn(),
-	getChild: vi.fn(),
 	getChildImage: vi.fn(),
 	getChildQuestions: vi.fn(),
 	getChildSharing: vi.fn(),
@@ -32,18 +31,22 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("#lib/client/index.ts", () => mocks);
-vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
-vi.mock("#lib/stores/childrenStore.svelte.ts", () => ({
-	currentChild: { id: 42, load_data: vi.fn() },
-}));
 vi.mock("#lib/stores/userStore.svelte.ts", () => ({ user: {} }));
 
-import { goto } from "$app/navigation";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import { url, goto } from "#lib/mockNavigation.ts";
 import { translationIds as tr } from "#lib/translations.ts";
-import ChildRegistrationPage from "./+page.svelte";
+import ChildProfile from "./ChildProfile.svelte";
+
+const child = {
+	id: 42,
+	name: "Test child",
+	birth_month: 5,
+	birth_year: 2024,
+	has_image: false,
+};
 
 afterEach(() => {
+	url.href = "http://localhost/";
 	cleanup();
 	vi.resetAllMocks();
 });
@@ -54,22 +57,13 @@ function mockChild() {
 	mocks.getChildSharing.mockResolvedValue({
 		data: { is_owner: true, observers: [], invitations: [] },
 	});
-	mocks.getChild.mockResolvedValue({
-		data: {
-			id: 42,
-			name: "Test child",
-			birth_month: 5,
-			birth_year: 2024,
-			has_image: false,
-		},
-	});
 	mocks.getChildQuestions.mockResolvedValue({ data: [] });
 	mocks.getCurrentChildAnswers.mockResolvedValue({ data: {} });
 }
 
 it("answers milestones in a round or in continuous observation", async () => {
 	mockChild();
-	render(ChildRegistrationPage);
+	render(ChildProfile, { child });
 	const continuousButton = await screen.findByRole("button", {
 		name: tr.childData.continuousObservationButtonLabel,
 	});
@@ -82,11 +76,13 @@ it("answers milestones in a round or in continuous observation", async () => {
 			Node.DOCUMENT_POSITION_FOLLOWING,
 	).toBeTruthy();
 	await fireEvent.click(continuousButton);
-	expect(contentStore.continuousObservation).toBe(true);
-	expect(goto).toHaveBeenLastCalledWith("/userLand/milestone/group");
+	expect(goto).toHaveBeenLastCalledWith(
+		"/userLand/children/42/milestone/group?mode=continuous",
+	);
 	await fireEvent.click(stocktakeButton);
-	expect(contentStore.continuousObservation).toBe(false);
-	expect(goto).toHaveBeenLastCalledWith("/userLand/milestone/group");
+	expect(goto).toHaveBeenLastCalledWith(
+		"/userLand/children/42/milestone/group?mode=round",
+	);
 });
 
 it("shows the deadline of the open round", async () => {
@@ -102,7 +98,7 @@ it("shows the deadline of the open round", async () => {
 			},
 		],
 	});
-	render(ChildRegistrationPage);
+	render(ChildProfile, { child });
 	await screen.findByRole("button", {
 		name: "Bestandsaufnahme fortsetzen (bis 04.12.2026)",
 	});
@@ -117,15 +113,6 @@ it("opens the editor with saved answers and blank fields for unanswered question
 			is_owner: true,
 			observers: [],
 			invitations: [],
-		},
-	});
-	mocks.getChild.mockResolvedValue({
-		data: {
-			id: 42,
-			name: "Test child",
-			birth_month: 5,
-			birth_year: 2024,
-			has_image: false,
 		},
 	});
 	mocks.getChildQuestions.mockResolvedValue({
@@ -145,7 +132,7 @@ it("opens the editor with saved answers and blank fields for unanswered question
 	mocks.getCurrentChildAnswers.mockResolvedValue({
 		data: { 1: { question_id: 1, answer: "Bauklötze", additional_answer: "" } },
 	});
-	const { container } = render(ChildRegistrationPage);
+	const { container } = render(ChildProfile, { child });
 	const editButton = await waitFor(() => {
 		const button = container.querySelector(
 			`button[aria-roledescription="${tr.admin.edit}"]`,

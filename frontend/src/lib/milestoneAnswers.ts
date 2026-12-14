@@ -6,12 +6,10 @@ import {
 	type MilestoneAnswerPublic,
 	addContinuousMilestoneAnswer,
 	getContinuousMilestoneAnswers,
-	getContinuousMilestoneGroups,
 	getCurrentMilestoneAnswerSession,
-	getMilestoneGroups,
 	updateMilestoneAnswer,
 } from "#lib/client/index.ts";
-import { contentStore } from "#lib/stores/contentStore.svelte.ts";
+import type { ObservationMode } from "#lib/navigation.ts";
 
 export type MilestoneAnswersToEdit = {
 	// by milestone id: the milestones to answer, -1 if not answered yet
@@ -28,20 +26,13 @@ function errorDetail(error: unknown): { detail?: unknown } {
 	return { detail: (error as { detail?: unknown } | undefined)?.detail };
 }
 
-/** The milestone groups, each with only the milestones to answer. */
-export function loadMilestoneGroupsToAnswer(childId: number) {
-	const options = { path: { child_id: childId } };
-	return contentStore.continuousObservation
-		? getContinuousMilestoneGroups(options)
-		: getMilestoneGroups(options);
-}
-
 /** The answers to edit, which starts a round if none is open (except in continuous observation). */
 export async function loadMilestoneAnswersToEdit(
 	childId: number,
+	mode: ObservationMode,
 ): Promise<Result<MilestoneAnswersToEdit>> {
 	const options = { path: { child_id: childId } };
-	if (contentStore.continuousObservation) {
+	if (mode === "continuous") {
 		const { data, error } = await getContinuousMilestoneAnswers(options);
 		if (error || !data) {
 			return { error: errorDetail(error) };

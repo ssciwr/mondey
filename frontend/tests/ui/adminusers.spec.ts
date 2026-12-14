@@ -210,6 +210,12 @@ test("admin can search, filter and page through users", async ({ page }) => {
 	);
 	await page.getByRole("button", { name: "2", exact: true }).click();
 	await expect(bodyRows).toHaveCount(12);
+	await page.reload();
+	await expect(bodyRows).toHaveCount(12);
+	await page.goBack();
+	await expect(bodyRows).toHaveCount(50);
+	await page.goForward();
+	await expect(bodyRows).toHaveCount(12);
 
 	// changing a filter goes back to the first page
 	await filter(translationIds.admin.userTestAccounts).click();
