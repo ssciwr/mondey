@@ -102,6 +102,7 @@ test("invalid child links never open a blank registration form", async ({
 
 test("sign-in returns to the requested admin tab and filters", async ({
 	page,
+	isMobile,
 }) => {
 	const destination = "/admin?tab=users&role=admin";
 	await page.goto(destination);
@@ -111,9 +112,15 @@ test("sign-in returns to the requested admin tab and filters", async ({
 	await page.getByRole("button", { name: "Absenden" }).click();
 	await expect(page).toHaveURL(destination);
 	await expect(page.getByTestId("userRoleSelect")).toHaveValue("admin");
-	await page
-		.getByRole("tab", { name: tr.admin.milestones, exact: true })
-		.click();
+	if (isMobile) {
+		await page
+			.getByRole("combobox", { name: tr.admin.label })
+			.selectOption("milestones");
+	} else {
+		await page
+			.getByRole("tab", { name: tr.admin.milestones, exact: true })
+			.click();
+	}
 	await page.getByText("Textlesen", { exact: true }).click();
 	const expanded = page.getByText("Formen erkennen", { exact: true });
 	await expect(expanded).toBeVisible();
