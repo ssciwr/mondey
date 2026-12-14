@@ -4,23 +4,24 @@
 import { Footer, FooterLink, FooterLinkGroup } from "flowbite-svelte";
 import logo_dark from "#lib/assets/mondey_dark.svg";
 import { i18n } from "#lib/i18n.svelte.ts";
-//import { FacebookSolid, InstagramSolid } from "flowbite-svelte-icons";
-// These can be uncommented to add back in the social media links if later desired (which an email somewhat implied)
 
-/*
-// And be placing this below in the HTML.
- <FooterIcon href="/">
-          <FacebookSolid class="w-5 h-5 text-white dark:text-zinc-500 hover:text-gray-900 dark:hover:text-white" />
-        </FooterIcon>
-        <FooterIcon href="/">
-          <InstagramSolid class="w-5 h-5 text-white dark:text-zinc-500 hover:text-gray-900 dark:hover:text-white" />
-        </FooterIcon>
- */
+let { compact = false }: { compact?: boolean } = $props();
+const links = $derived([
+	{ label: i18n.tr.footer.research, href: "/" },
+	{ label: i18n.tr.footer.imprint, href: "/" },
+	{ label: i18n.tr.footer.privacy, href: "/datenschutz" },
+]);
 </script>
 
-
-
-  <Footer footerType="socialmedia" class="bg-zinc-700">
+<Footer footerType="socialmedia" class={compact ? "bg-zinc-700 px-4 py-4 md:px-6" : "bg-zinc-700"}>
+  {#if compact}
+    <div class="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-100">
+      {#each links as link}
+        <a href={link.href} class="hover:underline">{link.label}</a>
+      {/each}
+      <a href="/static/kontakt" class="hover:underline">{i18n.tr.footer.contact}</a>
+    </div>
+  {:else}
     <div class="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
       <a href="/" class="sm:col-span-2 lg:col-span-1">
         <img class="h-14 max-w-full lg:h-16" src={logo_dark} alt="MONDEY logo"/>
@@ -28,9 +29,9 @@ import { i18n } from "#lib/i18n.svelte.ts";
       <div>
         <h2 class="mb-3 text-sm font-semibold text-white uppercase">{i18n.tr.footer.information}</h2>
         <FooterLinkGroup>
-          <FooterLink class="mb-2 text-sm text-zinc-300" href="/">{i18n.tr.footer.research}</FooterLink>
-          <FooterLink class="mb-2 text-sm text-zinc-300" href="/">{i18n.tr.footer.imprint}</FooterLink>
-          <FooterLink class="mb-2 text-sm text-zinc-300" href="/datenschutz">{i18n.tr.footer.privacy}</FooterLink>
+          {#each links as link}
+            <FooterLink class="mb-2 text-sm text-zinc-300" href={link.href}>{link.label}</FooterLink>
+          {/each}
         </FooterLinkGroup>
       </div>
       <div>
@@ -51,8 +52,8 @@ import { i18n } from "#lib/i18n.svelte.ts";
       </div>
     </div>
     <hr class="my-5 border-gray-500 sm:mx-auto dark:border-gray-700 lg:my-8" />
-    <div class="sm:flex sm:items-center sm:justify-between">
-      <div class="flex flex-col gap-3 sm:flex-row sm:gap-6">
+  {/if}
+      <div class="flex flex-wrap gap-x-6 gap-y-1">
         <span class="block text-xs text-zinc-300 sm:text-center dark:text-gray-400">
           © 2025 <a href="/" class="hover:underline">{i18n.tr.footer.bottom}</a>
         </span>
@@ -60,5 +61,4 @@ import { i18n } from "#lib/i18n.svelte.ts";
           <a href="https://github.com/ssciwr/mondey" class="hover:underline">{i18n.tr.footer.website}</a> {i18n.tr.footer.developedByThe} <a href="https://ssc.uni-heidelberg.de" class="hover:underline">Scientific Software Center, Heidelberg University</a>
         </span>
       </div>
-    </div>
-  </Footer>
+</Footer>

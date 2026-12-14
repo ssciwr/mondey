@@ -1,5 +1,6 @@
 <svelte:options runes={true} />
 <script lang="ts">
+import { page } from "$app/state";
 import { installSessionExpiryHandler } from "#lib/auth/sessionExpiry.ts";
 import { installUserDataIncompleteHandler } from "#lib/auth/userDataIncomplete.ts";
 import { buttonClasses } from "#lib/buttonClasses.ts";
@@ -76,5 +77,5 @@ let alertModalColor: "red" | "yellow" | undefined = $derived(
 	<SessionReauthenticationModal />
 
 
-	<Footer/>
+	<Footer compact={page.route.id?.startsWith("/(app)/")} />
 </ThemeProvider>
