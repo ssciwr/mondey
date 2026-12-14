@@ -64,7 +64,7 @@ const registerTestUser = async () => {
       />
     {/if}
 
-    <Card horizontal class="max-w-4xl shadow-none border-none flex items-start md:gap-6">
+    <Card horizontal class="w-full max-w-none p-0 sm:p-0 bg-transparent dark:bg-transparent shadow-none border-none flex items-start md:gap-6">
       <img src={babyFlower} alt="{i18n.tr.frontpageAbout.alt}" class="rounded-lg md:w-1/3 max-md:aspect-16/8 max-md:object-cover">
       <div class="flex items-start flex-col">
       <h5 class="mb-8 mt-5 text-2xl font-bold tracking-tight text-gray-700 dark:text-white">{i18n.tr.frontpageAbout.heading}</h5>
