@@ -454,7 +454,7 @@ const yearOptions = Array.from(
                                     disabled={disableEdit}
                                     id="child_color"
                                     kwargs = {{type: "color"}}
-                                    componentClass="w-1/4! h-12 rounded-sm"
+                                    componentClass="w-1/4! h-12 rounded-lg"
                             />
 
                             {#if displayChildImages}

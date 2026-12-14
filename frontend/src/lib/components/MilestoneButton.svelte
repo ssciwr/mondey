@@ -27,7 +27,7 @@ const bgColor = $derived(`bg-milestone-answer-${index}`);
 			type="button"
 			onclick={onClick}
 			aria-pressed={selected}
-			class={`${bgColor} text-black hover:brightness-110 ${selected ? 'ring-4 ring-blue-500' : ''} m-1 rounded-lg border border-gray-200 px-5 py-3 text-center font-medium wrap-anywhere`}
+			class={`${bgColor} text-black hover:brightness-110 ${selected ? 'ring-4 ring-blue-500' : ''} m-1 rounded-lg border border-gray-200 dark:border-gray-700 px-5 py-3 text-center font-medium wrap-anywhere`}
 	>
 		{#if selected}<span aria-hidden="true">✓ </span>{/if}{@render children?.()}
 	</button>

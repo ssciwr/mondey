@@ -327,7 +327,7 @@ let headers = $derived.by(() => {
             </div>
         {/if}
     </div>
-    <hr class="border-gray-200" />
+    <hr class="border-gray-200 dark:border-gray-700" />
 
     <div class="flex flex-col items-stretch m-2">
         <h4>{research_text.dataPlotsHeading}</h4>
