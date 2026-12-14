@@ -59,7 +59,7 @@ let alertModalColor: "red" | "yellow" | undefined = $derived(
 	<Modal
 		data-testid="alert-modal"
 		bind:open={alertStore.isAlertShown}
-		class={alertModalColor ? alertModalColorClasses[alertModalColor] : undefined}
+		class={`w-[calc(100%-2rem)] ${alertModalColor ? alertModalColorClasses[alertModalColor] : ""}`}
 		classes={alertModalColor ? { header: `text-gray-900 dark:text-white ${alertModalColorClasses[alertModalColor]}` } : undefined}
 		title={alertStore.title}
 		autoclose>

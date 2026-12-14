@@ -170,3 +170,26 @@ test("child deletion requires opening the actions menu and confirming", async ({
 		page.getByText(tr.childData.deleteChildAreYouSure),
 	).toBeVisible();
 });
+
+test("closing the expiry warning leaves a sign-in link back to the child", async ({
+	page,
+}) => {
+	await login(page, "admin@mondey.de", "admin");
+	await page.route("**/users/children-answers/*", (route) =>
+		route.fulfill({ status: 401, json: { detail: "Unauthorized" } }),
+	);
+	await page.getByRole("heading", { name: "Emma Johnson" }).click();
+	const alert = page.getByTestId("alert-modal");
+	await expect(alert).toContainText(tr.login.sessionExpiredMessage);
+	const signIn = page.getByRole("link", { name: tr.forgotPw.goToLogin });
+	await expect(
+		page.getByText(tr.login.notLoggedIn, { exact: true }),
+	).toHaveCount(0);
+	const intendedpath = new URL(page.url()).pathname;
+	await page.keyboard.press("Escape");
+	await expect(signIn).toBeVisible();
+	await signIn.click();
+	await expect(page).toHaveURL(
+		`/login?${new URLSearchParams({ intendedpath })}`,
+	);
+});

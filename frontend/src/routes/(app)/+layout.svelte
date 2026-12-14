@@ -9,6 +9,7 @@ import AuthCard from "#lib/components/AuthCard.svelte";
 import SiteHeader from "#lib/components/Navigation/SiteHeader.svelte";
 import UserVerify from "#lib/components/UserVerify.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
+import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
 
 let drawerOpen: boolean = $state(false);
@@ -74,7 +75,7 @@ let { children } = $props();
         {/if}
     {:else if checkingSession}
         <div class="flex justify-center p-8"><Spinner /></div>
-    {:else}
+    {:else if !alertStore.isAlertShown}
         <AuthCard title={i18n.tr.login.sessionExpiredTitle}>
             <p class="mb-5 text-center text-gray-700 dark:text-gray-200">{i18n.tr.login.notLoggedIn}</p>
             <Button class="self-center max-sm:w-full" href={loginPath(currentPath())}>

@@ -35,7 +35,7 @@ function expireSession(redirectImmediately: boolean) {
 		true,
 		false,
 		redirectToLogin,
-		null,
+		i18n.tr.forgotPw.goToLogin,
 		{ priority: 1 },
 	);
 }
