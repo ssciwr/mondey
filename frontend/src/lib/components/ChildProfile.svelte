@@ -374,7 +374,7 @@ const yearOptions = Array.from(
                         {/if}
                     </div>
                     {#if disableEdit}
-                        <div class="flex items-center">
+                        <div class="flex items-center gap-1">
                             <EditButton onclick={() => void updateView({ edit: 1 })} />
                             <ShareButton onclick={() => showShareModal = true} />
                             <Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`}
