@@ -32,14 +32,14 @@ const text_color =
 			type="button"
 			onclick={onClick}
 			aria-pressed={selected}
-			class={`${bg_color} ${text_color} ${selected ? 'opacity-100 outline-hidden ring-4 ring-blue-400' : 'opacity-75 hover:opacity-100'} m-1 rounded-lg border border-gray-200 px-5 py-3 text-center font-medium md:my- `}
+			class={`${bg_color} ${text_color} ${selected ? 'opacity-100 outline-hidden ring-4 ring-blue-400' : 'opacity-75 hover:opacity-100'} m-1 rounded-lg border border-gray-200 px-5 py-3 text-center font-medium wrap-anywhere`}
 	>
 		{#if selected}<span aria-hidden="true">✓ </span>{/if}{@render children?.()}
 	</button>
 
 	{#if tooltip}
 		<!-- Desktop: Use Tooltip component -->
-		<Tooltip class={`${bg_color} ${text_color} dark:${bg_color} hidden md:block`}>
+		<Tooltip class={`${bg_color} ${text_color} dark:${bg_color} hidden lg:block`}>
 			{tooltip}
 		</Tooltip>
 	{/if}
