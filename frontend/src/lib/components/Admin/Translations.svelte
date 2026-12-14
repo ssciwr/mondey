@@ -25,34 +25,30 @@ async function getTranslations() {
 				`${import.meta.env.VITE_MONDEY_API_URL}/static/i18n/${locale}.json`,
 				{ cache: "no-cache" },
 			);
-			let data: TranslationSections = {};
+			let serverData: TranslationSections = {};
 			if (!res.ok) {
 				console.log(
 					`Failed to fetch locale ${locale} with status ${res.status}`,
 				);
 			} else {
-				data = await res.json();
+				serverData = await res.json();
 			}
-			// ensure all section keys are present, if not create them
-			for (const section_key in translationIds) {
-				if (!(section_key in data)) {
-					data[section_key] = {};
-				}
-			}
+			// only keep the sections and keys defined in translationIds,
+			// so that keys removed from the code are dropped from the json on save
+			const data: TranslationSections = {};
 			for (const [section_key, section] of Object.entries(translationIds)) {
+				data[section_key] = {};
 				for (const [item_key, item] of Object.entries(section)) {
-					if (
-						!(item_key in data[section_key]) ||
-						data[section_key][item_key] === ""
-					) {
-						if (locale === "de") {
-							// use built-in frontend text for any missing / empty entries in de locale json from server
-							data[section_key][item_key] = item;
-						} else {
-							// otherwise add to list of missing translations
-							data[section_key][item_key] = "";
-							missing_translations_set.add(`${section_key}.${item_key}`);
-						}
+					const value = serverData[section_key]?.[item_key];
+					if (typeof value === "string" && value !== "") {
+						data[section_key][item_key] = value;
+					} else if (locale === "de") {
+						// use built-in frontend text for any missing / empty entries in de locale json from server
+						data[section_key][item_key] = item;
+					} else {
+						// otherwise add to list of missing translations
+						data[section_key][item_key] = "";
+						missing_translations_set.add(`${section_key}.${item_key}`);
 					}
 				}
 			}
