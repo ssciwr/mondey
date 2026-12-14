@@ -1,6 +1,6 @@
 <script lang="ts">
 import { afterNavigate, goto } from "$app/navigation";
-import { Button, Drawer } from "flowbite-svelte";
+import { Button, Drawer, Spinner } from "flowbite-svelte";
 import { BarsOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import { currentPath, loginPath } from "#lib/auth/paths.ts";
@@ -12,12 +12,13 @@ import { user } from "#lib/stores/userStore.svelte.ts";
 
 let drawerOpen: boolean = $state(false);
 
-// get user state
+let checkingSession = $state(true);
 onMount(async () => {
 	await user.load();
 	if (!user.data) {
-		goto(loginPath(currentPath()));
+		await goto(loginPath(currentPath()));
 	}
+	checkingSession = false;
 });
 
 afterNavigate(() => {
@@ -70,6 +71,8 @@ let { children } = $props();
         {:else}
             <UserVerify />
         {/if}
+    {:else if checkingSession}
+        <div class="flex justify-center p-8"><Spinner /></div>
     {:else}
         <div
                 class="m-2 mx-auto flex w-full items-center justify-center p-2 text-gray-700 dark:text-gray-400"
