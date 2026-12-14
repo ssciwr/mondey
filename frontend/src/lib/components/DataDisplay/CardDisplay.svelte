@@ -59,7 +59,7 @@ const childClasses = $derived(
                 {/if}
             </div>
 
-            <div class="mt-auto pt-4 flex flex-col">
+            <div class="mt-auto pt-4 flex flex-col empty:hidden">
                 {#if !disabled}
                     {@render children?.()}
                 {/if}
