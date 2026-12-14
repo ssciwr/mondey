@@ -73,7 +73,7 @@ async function submitData(): Promise<void> {
 			<CheckCircleOutline size="xl" color="green"/>
 			{i18n.tr.forgotPw.successReset}
 		</p>
-		<Button href="/login">{i18n.tr.forgotPw.goToLogin}</Button>
+		<Button class="self-center max-sm:w-full" href="/login">{i18n.tr.forgotPw.goToLogin}</Button>
 	{:else}
 		<form onsubmit={preventDefault(submitData)} class="space-y-5">
 			<div class="space-y-2">

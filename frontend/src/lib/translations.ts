@@ -412,7 +412,7 @@ export const translationIds = {
 		researchCode: "Forschungscode (optional)",
 		submitButtonLabel: "Absenden",
 		selectPlaceholder: "Bitte auswählen",
-		successMessage: "Bitte überprüfen sie ihr E-Mail Postfach",
+		successMessage: "Bitte überprüfen Sie Ihr E-Mail-Postfach.",
 		emailValidationMessage:
 			"Ihre E-Mail-Adresse wurde bestätigt und Sie können sich jetzt anmelden.",
 		emailValidationError:
@@ -457,7 +457,7 @@ export const translationIds = {
 		resendActivationError:
 			"Der Aktivierungslink konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.",
 		badActiveUser: "Der Benutzer konnte nicht gefunden werden",
-		notLoggedIn: "Bitte melden sie sich erneut an",
+		notLoggedIn: "Bitte melden Sie sich erneut an.",
 		unauthorized: "Zugang verweigert",
 		notRegistered: "Noch nicht registriert?",
 		usernameLabel: "Benutzerkennung",
@@ -598,9 +598,9 @@ export const translationIds = {
 		confirmEmail: "E-Mail-Adresse wiederholen",
 		placeholder:
 			"Bitte geben sie eine E-mail Adresse an um ihr Passwort zu erneuern",
-		success: "Bitte überprüfen sie ihr E-Mail Postfach!",
+		success: "Bitte überprüfen Sie Ihr E-Mail-Postfach.",
 		successReset: "Ihr Passwort wurde erfolgreich zurückgesetzt",
-		goToLogin: "Zurück zum Login",
+		goToLogin: "Zur Anmeldung",
 		pending: "Absenden",
 		alertTitle: "Fehler",
 		formatError: "Die angegebene email Adresse hat ein falsches Format",

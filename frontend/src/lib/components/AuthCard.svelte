@@ -13,9 +13,9 @@ let {
 } = $props();
 </script>
 
-<div class="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
+<div class="mx-auto w-full max-w-[468px] px-4 py-6 sm:px-6">
 	<Card class="w-full max-w-none">
-		<Heading tag="h3" class="mb-6 text-center font-bold tracking-tight text-gray-900 dark:text-white">
+		<Heading tag="h1" class="mb-6 text-2xl md:text-3xl text-center font-bold tracking-tight text-gray-900 dark:text-white">
 			{title}
 		</Heading>
 		{@render children()}
