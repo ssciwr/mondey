@@ -633,7 +633,7 @@ export const translationIds = {
 		summary: "Hier sind Sie genau richtig!",
 		buttonLabel: "Anmeldung",
 		toolTip: "Anmelden oder ein neues Konto erstellen",
-		toggleDarkmode: "Design wechseln",
+		toggleDarkmode: "Dunkelmodus",
 		disclaimerPopup: "Achtung! Die Webseite befindet sich noch im Aufbau.",
 		upcomingEvents: "Kommende Veranstaltungen",
 		noEventsFound: "Keine kommenden Veranstaltungen gefunden",
