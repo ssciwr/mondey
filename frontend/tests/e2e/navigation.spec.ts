@@ -154,3 +154,19 @@ test("old /userLand links go to the same page without the prefix", async ({
 	await page.goto("/userLand/children");
 	await expect(page).toHaveURL("/children");
 });
+
+test("child deletion requires opening the actions menu and confirming", async ({
+	page,
+}) => {
+	await login(page, "admin@mondey.de", "admin");
+	await page.getByRole("heading", { name: "Emma Johnson" }).click();
+	const actions = page.getByRole("button", { name: tr.admin.actions });
+	await expect(actions).toBeVisible();
+	const remove = page.getByText(tr.admin.delete, { exact: true });
+	await expect(remove).toBeHidden();
+	await actions.click();
+	await remove.click();
+	await expect(
+		page.getByText(tr.childData.deleteChildAreYouSure),
+	).toBeVisible();
+});

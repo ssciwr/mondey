@@ -3,13 +3,14 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { Button, Card, Spinner } from "flowbite-svelte";
+import { Button, Card, Dropdown, DropdownItem, Spinner } from "flowbite-svelte";
 import {
 	ChartLineUpOutline,
 	CheckCircleOutline,
-	ClipboardCheckOutline,
+	DotsHorizontalOutline,
 	EditOutline,
 	FlagOutline,
+	TrashBinOutline,
 } from "flowbite-svelte-icons";
 import { onMount, untrack } from "svelte";
 import { buttonClasses } from "#lib/buttonClasses.ts";
@@ -78,6 +79,7 @@ const disableEdit = $derived(
 let disableImageDelete: boolean = $state(false);
 let imageDeleted: boolean = $state(false);
 let showShareModal: boolean = $state(false);
+let actionsOpen = $state(false);
 let showDeleteModal: boolean = $state(false);
 let childLabel = $derived(name ? name : i18n.tr.childData.newChildHeadingLong);
 let breadcrumbdata = $derived([
@@ -365,7 +367,20 @@ const yearOptions = Array.from(
                         <div class="flex items-center">
                             <EditButton onclick={() => void updateView({ edit: 1 })} />
                             <ShareButton onclick={() => showShareModal = true} />
-                            <DeleteButton onclick={() => showDeleteModal = true} />
+                            <Button class={`${buttonClasses.secondary} ${buttonClasses.icon}`}
+                                    aria-label={i18n.tr.admin.actions} aria-expanded={actionsOpen}>
+                                <DotsHorizontalOutline class="size-5" />
+                            </Button>
+                            <Dropdown simple placement="bottom-end" bind:isOpen={actionsOpen}>
+                                <DropdownItem class="flex items-center gap-2 text-red-800 dark:text-red-300"
+                                    onclick={() => {
+                                        actionsOpen = false;
+                                        showDeleteModal = true;
+                                    }}>
+                                    <TrashBinOutline size="sm" />
+                                    {i18n.tr.admin.delete}
+                                </DropdownItem>
+                            </Dropdown>
                         </div>
                     {/if}
                 </div>
