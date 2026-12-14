@@ -14,16 +14,21 @@ test("/children - The gallery of children includes feedback with the relevant mi
 }) => {
 	await login(page, "admin@mondey.de", "admin");
 	await expect(
-		page.getByText("Wählen sie ein Kind zur Beobachtung aus"),
+		page.getByText("Wählen Sie ein Kind zur Beobachtung aus"),
 	).toBeVisible();
 
 	// Emma Johnson was born 3 months ago
 	const birthDate = DateTime.now().minus({ months: 3 });
+	const birthMonth = birthDate.setLocale("de").toFormat("LLLL yyyy");
+	const emma = page.getByRole("heading", { name: "Emma Johnson" });
 	await expect(
-		page.getByText(`${birthDate.month}/${birthDate.year}`),
+		page.getByText(birthMonth, { exact: true }).first(),
 	).toBeVisible();
-
-	await page.locator('h5:has-text("Emma Johnson")').click();
+	await emma.click();
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Emma Johnson" }),
+	).toBeVisible();
+	await expect(page.getByText(birthMonth, { exact: true })).toBeVisible();
 
 	await page.locator('button:has-text("Feedback zur Entwicklung")').click();
 
