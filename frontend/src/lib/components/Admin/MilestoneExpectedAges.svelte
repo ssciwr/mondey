@@ -171,7 +171,7 @@ async function saveNewExpectedAges() {
     <div class="mb-3 grid gap-4 lg:grid-cols-2">
         <div>
             <h4 class="mb-2 text-base font-medium text-gray-900 dark:text-white">{i18n.tr.admin.ageCurveParams}</h4>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-2 gap-3">
                 <Label class="space-y-1">
                     <span>{i18n.tr.admin.meanAnswerRelevantMin}</span>
                     <Input type="number" step="0.05" min="0.05" max="2.95" color={validation.relevantMin ? 'red' : undefined}
@@ -209,7 +209,7 @@ async function saveNewExpectedAges() {
             {/if}
         </div>
     </div>
-    <div class="grid grid-cols-2 justify-items-stretch">
+    <div class="grid sm:grid-cols-2 justify-items-stretch">
         <div class="grid grid-rows-2">
             <Button class={buttonClasses.primary} disabled={!validation.valid} onclick={getNewExpectedAges}>
                 <RefreshOutline class="me-2 h-5 w-5"/> {i18n.tr.admin.recalculateExpectedAge}</Button>

@@ -79,6 +79,10 @@ test("admin can make a user a researcher and assign a research code", async ({
 
 	const userRow = page.getByRole("row").filter({ hasText: ordinaryUser.email });
 	await expect(userRow).toBeVisible();
+	const content = page.locator(".main-content");
+	expect(await content.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+		true,
+	);
 	const tableHead = page.locator("thead");
 	for (const heading of [
 		translationIds.admin.userEmail,

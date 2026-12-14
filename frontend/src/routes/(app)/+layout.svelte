@@ -49,7 +49,7 @@ let { children } = $props();
                     <AppSidebar />
                 </Drawer>
 
-                <div class = "m-2 p-2 w-full px-2 md:px-2 md:w-auto grow">
+                <div class = "m-2 min-w-0 flex-1 p-2">
                     {#if user.isTestAccount}
                         <aside class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary-50 p-4 text-primary-900 dark:bg-gray-800 dark:text-primary-200">
                             <strong>{i18n.tr.login.demoAccountNotification}</strong>

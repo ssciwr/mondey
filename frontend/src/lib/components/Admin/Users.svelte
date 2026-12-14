@@ -211,7 +211,7 @@ onMount(async () => {
 			searchTerm = value;
 			setFilter({});
 		}}
-		class="min-w-80"
+		class="w-full"
 		placeholder={i18n.tr.admin.userSearchPlaceholder}
 	/>
 	<Checkbox checked={showNormalAccounts} onchange={() => setFilter({ normal: showNormalAccounts ? 0 : null })}>{i18n.tr.admin.userNormalAccounts}</Checkbox>
@@ -243,10 +243,10 @@ onMount(async () => {
 		<Button size="xs" onclick={refreshUsers}>{i18n.tr.admin.userRetry}</Button>
 	</Alert>
 {:else}
-	<div class="overflow-x-scroll overflow-y-scroll">
-		<Table class="w-max max-h-[600px]">
+	<div class="min-w-0">
+		<Table class="min-w-full [&_th]:px-2 [&_td]:px-2 [&_td_button]:min-w-0 [&_td_button]:max-w-40 [&_td_button]:whitespace-normal" classes={{ div: "max-h-[600px] overflow-auto" }}>
 			<TableHead>
-				<TableHeadCell>{i18n.tr.admin.userEmail}</TableHeadCell>
+				<TableHeadCell class="sm:sticky left-0 z-10 bg-gray-100 dark:bg-gray-700">{i18n.tr.admin.userEmail}</TableHeadCell>
 				<TableHeadCell>{i18n.tr.admin.userActive}</TableHeadCell>
 				<TableHeadCell>{i18n.tr.admin.userVerified}</TableHeadCell>
 				<TableHeadCell>{i18n.tr.admin.userResearcher}</TableHeadCell>
@@ -258,8 +258,8 @@ onMount(async () => {
 			<TableBody>
 				{#each pageUsers as user (user.id)}
 					<TableBodyRow>
-						<TableBodyCell>
-							{user.email}
+						<TableBodyCell class="sm:sticky left-0 z-10 bg-white dark:bg-gray-800">
+							<div class="w-40 wrap-anywhere whitespace-normal">{user.email}</div>
 						</TableBodyCell>
 						{@render flagCheckbox(user, "is_active")}
 						{@render flagCheckbox(user, "is_verified")}
