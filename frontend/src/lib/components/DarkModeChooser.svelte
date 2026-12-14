@@ -1,6 +1,6 @@
 <script lang="ts">
 import { DarkMode } from "flowbite-svelte";
-import { MoonSolid, SunSolid } from "flowbite-svelte-icons";
+import { MoonOutline, SunOutline } from "flowbite-svelte-icons";
 import { i18n } from "#lib/i18n.svelte.ts";
 
 let { labeled = false }: { labeled?: boolean } = $props();
@@ -11,13 +11,13 @@ let { labeled = false }: { labeled?: boolean } = $props();
     class="rounded-lg p-2 text-gray-700 hover:bg-primary-50 dark:text-gray-200 dark:hover:bg-gray-700 {labeled ? 'w-full text-start' : ''}">
     {#snippet darkIcon()}
         <span class="flex items-center gap-3 text-base">
-            <MoonSolid />
+            <MoonOutline size="lg" />
             {#if labeled}{i18n.tr.frontpage.toggleDarkmode}{/if}
         </span>
     {/snippet}
     {#snippet lightIcon()}
         <span class="flex items-center gap-3 text-base">
-            <SunSolid />
+            <SunOutline size="lg" />
             {#if labeled}{i18n.tr.frontpage.toggleDarkmode}{/if}
         </span>
     {/snippet}

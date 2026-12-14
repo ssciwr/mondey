@@ -11,7 +11,9 @@ import {
 } from "flowbite-svelte";
 import {
 	BarsOutline,
-	ProfileCardSolid,
+	DownloadOutline,
+	EnvelopeOutline,
+	NewspaperOutline,
 	UserOutline,
 } from "flowbite-svelte-icons";
 import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
@@ -34,9 +36,21 @@ function toggleDrawer() {
 
 const loginHref = resolve("/(public)/login");
 const links = $derived([
-	{ label: i18n.tr.misc.latest, href: resolve("/(public)/aktuelles") },
-	{ label: i18n.tr.misc.downloads, href: resolve("/(public)/downloads") },
-	{ label: i18n.tr.misc.contact, href: resolve("/(public)/static/kontakt") },
+	{
+		icon: NewspaperOutline,
+		label: i18n.tr.misc.latest,
+		href: resolve("/(public)/aktuelles"),
+	},
+	{
+		icon: DownloadOutline,
+		label: i18n.tr.misc.downloads,
+		href: resolve("/(public)/downloads"),
+	},
+	{
+		icon: EnvelopeOutline,
+		label: i18n.tr.misc.contact,
+		href: resolve("/(public)/static/kontakt"),
+	},
 ]);
 // signed-out visitors log in, signed-in users go to their children
 const account = $derived(
@@ -80,18 +94,18 @@ const mobileIconButtonClass =
 	<Drawer placement="right" bind:open={drawerOpen} id="sidebar">
 		<!-- receives the initial focus, otherwise the first button in the drawer is focused and shows its tooltip -->
 		<span data-autofocus tabindex="-1" class="absolute outline-hidden"></span>
-		<Sidebar disableBreakpoints position="static">
+		<Sidebar disableBreakpoints position="static" class="rounded-lg" classes={{ div: "rounded-lg", nonactive: "rounded-lg" }}>
 				<SidebarGroup class="space-y-2 mt-10">
 					{#each links as link (link.href)}
 						<SidebarItem label={link.label} href={link.href}>
 							{#snippet icon()}
-								<BarsOutline size="lg" />
+								<link.icon size="lg" />
 							{/snippet}
 						</SidebarItem>
 					{/each}
 					<SidebarItem label={account.label} href={account.href}>
 						{#snippet icon()}
-							<ProfileCardSolid size="lg" />
+							<UserOutline size="lg" />
 						{/snippet}
 					</SidebarItem>
 				</SidebarGroup>
