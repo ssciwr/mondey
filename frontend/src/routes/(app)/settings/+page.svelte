@@ -154,7 +154,7 @@ async function submitNewPassword() {
 <div class="m-2 p-2 flex flex-col gap-2 text-gray-700 dark:text-gray-400">
     <Heading
             tag="h4"
-            class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
+            class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
             id="changePasswordHeading">{i18n.tr.settings.changePassword}</Heading
     >
     <form
@@ -238,7 +238,7 @@ async function submitNewPassword() {
 
     <Heading
             tag="h4"
-            class="mx-1 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-gray-400"
+            class="mx-1 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
             id="deleteAccountHeading">{i18n.tr.settings.deleteAccount}</Heading
     >
     <p class="mx-2 text-center">{i18n.tr.settings.deleteAccountDescription}</p>
