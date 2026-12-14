@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { translationIds } from "#lib/translations.ts";
-import { researchStages } from "../../src/routes/userLand/research/utilTypes";
+import { researchStages } from "../../src/routes/(app)/research/utilTypes";
 import { test } from "./test";
 
 // Return a random integer from the inclusive range [min, max]
@@ -136,7 +136,7 @@ class Multiselect {
 test("Research page: valid data", async ({ page }) => {
 	await mock_research_data_route(page, 20, 5);
 	await mock_research_names_route(page, 5);
-	await page.goto("/userLand/research", { waitUntil: "networkidle" });
+	await page.goto("/research", { waitUntil: "networkidle" });
 
 	await expect(
 		page.getByTestId("selectMilestone").locator("option"),
@@ -238,7 +238,7 @@ test("Research page: no data", async ({ page }) => {
 	await mock_research_data_route(page, 0, 0);
 	await mock_research_names_route(page, 0);
 	const dataResponse = page.waitForResponse("**/research/data/**");
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await dataResponse;
 	await expect(page.getByText(translationIds.researcher.noData)).toBeVisible();
 	await expect(page.getByTestId("researchLoadProgress")).toHaveCount(0);
@@ -258,7 +258,7 @@ test("Research page: grouping by an unanswered question shows no data", async ({
 		child_question_2: null,
 	}));
 	await mock_research_names_route(page, 5);
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await expect_research_data_loaded(page);
 	await new Multiselect(page, translationIds.researcher.milestones).select(
 		"MS1 :: Group 1 :: Milestone 1",
@@ -279,7 +279,7 @@ test("Research page: a failed download keeps the loaded data usable", async ({
 	await mock_research_data_route(page, 20, 5);
 	// A question without a name makes the worker fail to build the CSV header.
 	await mock_research_names_route(page, 5, { "1": "Number of Siblings" });
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	const downloadAll = page.getByTestId("downloadAllResearchData");
 	await downloadAll.click();
 	await expect(page.getByTestId("researchProcessingError")).toBeVisible();
@@ -311,7 +311,7 @@ test("Research page: observer tables download without another request", async ({
 		},
 	});
 	await mock_research_names_route(page, 5);
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await expect_research_data_loaded(page);
 	let requests = 0;
 	page.on("request", () => {
@@ -358,7 +358,7 @@ test("Research page: progress stays visible until browser preparation finishes",
 		await route.fallback();
 	});
 	const namesRequest = page.waitForRequest("**/research/names/**");
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await namesRequest;
 	const loading = page.getByTestId("researchLoadProgress");
 	const modal = page.getByRole("dialog", {
@@ -394,7 +394,7 @@ test("Research page: loading can be cancelled and restarted", async ({
 	};
 	await page.route("**/research/names/**", stall);
 	const namesRequest = page.waitForRequest("**/research/names/**");
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await namesRequest;
 	const modal = page.getByRole("dialog", {
 		name: translationIds.researcher.loadingResearchData,
@@ -429,7 +429,7 @@ test("Research page: a failed load can be retried", async ({ page }) => {
 		{ times: 1 },
 	);
 	const failedResponse = page.waitForResponse("**/research/data/**");
-	await page.goto("/userLand/research");
+	await page.goto("/research");
 	await failedResponse;
 	await expect(page.getByTestId("researchLoadError")).toBeVisible();
 	await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -448,7 +448,7 @@ test("Research page: Download all CSV contains expected data", async ({
 }) => {
 	await mock_research_data_route(page, 20, 5);
 	await mock_research_names_route(page, 5);
-	await page.goto("/userLand/research", { waitUntil: "networkidle" });
+	await page.goto("/research", { waitUntil: "networkidle" });
 	const downloadFilename = await clickDownloadCSVButtonAndGetFilename(
 		page,
 		true,

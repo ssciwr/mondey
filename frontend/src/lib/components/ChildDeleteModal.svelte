@@ -13,6 +13,7 @@ import {
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
+import { childrenPath } from "#lib/userData.ts";
 
 let { childId, open = $bindable(false) }: { childId: number; open: boolean } =
 	$props();
@@ -92,7 +93,7 @@ async function removeChild() {
 		return;
 	}
 	open = false;
-	void goto("/userLand/children");
+	void goto(childrenPath);
 }
 </script>
 

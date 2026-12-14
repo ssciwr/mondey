@@ -74,7 +74,7 @@ describe("child delete modal", () => {
 				query: { dry_run: false, inheritor_id: 2 },
 			}),
 		);
-		expect(mocks.goto).toHaveBeenCalledWith("/userLand/children");
+		expect(mocks.goto).toHaveBeenCalledWith("/children");
 	});
 
 	it("lets an observer remove the child without choosing anyone", async () => {

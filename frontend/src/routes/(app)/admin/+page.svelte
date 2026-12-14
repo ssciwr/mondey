@@ -56,8 +56,8 @@ function tabProps(tab: Tab) {
 		open: tab === activeTab,
 		onclick: () => {
 			if (tab === activeTab) return;
-			const path =
-				tab === "milestones" ? "/userLand/admin" : `/userLand/admin?tab=${tab}`;
+			const { pathname } = page.url;
+			const path = tab === "milestones" ? pathname : `${pathname}?tab=${tab}`;
 			void goto(path, { reset: false });
 		},
 	};

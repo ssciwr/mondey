@@ -77,11 +77,11 @@ it("answers milestones in a round or in continuous observation", async () => {
 	).toBeTruthy();
 	await fireEvent.click(continuousButton);
 	expect(goto).toHaveBeenLastCalledWith(
-		"/userLand/children/42/milestone/group?mode=continuous",
+		"/children/42/milestone/group?mode=continuous",
 	);
 	await fireEvent.click(stocktakeButton);
 	expect(goto).toHaveBeenLastCalledWith(
-		"/userLand/children/42/milestone/group?mode=round",
+		"/children/42/milestone/group?mode=round",
 	);
 });
 
@@ -170,7 +170,7 @@ it("retrying a failed save updates the child it already created", async () => {
 	expect(goto).not.toHaveBeenCalled();
 
 	await fireEvent.submit(form);
-	await waitFor(() => expect(goto).toHaveBeenCalledWith("/userLand/children"));
+	await waitFor(() => expect(goto).toHaveBeenCalledWith("/children"));
 	expect(mocks.createChild).toHaveBeenCalledTimes(1);
 	expect(mocks.updateChild).toHaveBeenCalledWith({
 		body: expect.objectContaining({ id: 57 }),
@@ -183,7 +183,7 @@ it("retrying a failed save updates the child it already created", async () => {
 
 it("leaving the editor without saving discards the changes", async () => {
 	mockChild();
-	url.href = "http://localhost/userLand/children/42";
+	url.href = "http://localhost/children/42";
 	const { container } = render(ChildProfile, { child });
 	const editButton = await waitFor(() => {
 		const button = container.querySelector(

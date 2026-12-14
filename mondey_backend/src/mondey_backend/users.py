@@ -69,7 +69,7 @@ def send_reset_password_link(email: str, token: str) -> None:
 
 
 def send_child_invitation_email(email: str, sender_email: str) -> None:
-    link = f"https://{app_settings.MONDEY_HOST}/userLand/children"
+    link = f"https://{app_settings.MONDEY_HOST}/children"
     msg = EmailMessage()
     msg["From"] = f"no-reply@{app_settings.MONDEY_HOST}"
     msg["To"] = email

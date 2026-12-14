@@ -48,6 +48,7 @@ import {
 	updateView,
 } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
+import { childrenPath } from "#lib/userData.ts";
 import {
 	answerSessionIdsNewestFirst,
 	formatLocalizedDate,
@@ -189,7 +190,7 @@ const breadcrumbdata = $derived([
 	{
 		label: i18n.tr.childData.overviewLabel,
 		onclick: () => {
-			goto("/userLand/children");
+			goto(childrenPath);
 		},
 		symbol: GridPlusSolid,
 	},

@@ -39,7 +39,7 @@ function installAndGetHandler(): ErrorHandler {
 describe("user data incomplete error handler", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		window.history.replaceState({}, "", "/userLand/milestone?id=4");
+		window.history.replaceState({}, "", "/milestone?id=4");
 	});
 
 	it("redirects to the data form and back to the current page", async () => {
@@ -50,7 +50,7 @@ describe("user data incomplete error handler", () => {
 
 		expect(handler(error)).toBe(error);
 		expect(mocks.goto).toHaveBeenCalledWith(
-			"/userLand/dataInput?intendedpath=%2FuserLand%2Fmilestone%3Fid%3D4",
+			"/dataInput?intendedpath=%2Fmilestone%3Fid%3D4",
 		);
 		expect(mocks.showAlert).toHaveBeenCalledWith(
 			"Incomplete",
@@ -84,7 +84,7 @@ describe("user data incomplete error handler", () => {
 	});
 
 	it("does nothing on the data form itself", () => {
-		window.history.replaceState({}, "", "/userLand/dataInput");
+		window.history.replaceState({}, "", "/dataInput");
 		const handler = installAndGetHandler();
 
 		handler({ detail: "USER_DATA_INCOMPLETE" });

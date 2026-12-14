@@ -33,6 +33,7 @@ import {
 } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { translationIds } from "#lib/translations.ts";
+import { childrenPath } from "#lib/userData.ts";
 import { formatLocalizedDate } from "#lib/util.ts";
 import type { PageProps } from "./$types";
 
@@ -196,7 +197,7 @@ const breadcrumbdata = $derived([
 	{
 		label: i18n.tr.childData.overviewLabel,
 		onclick: () => {
-			goto("/userLand/children");
+			goto(childrenPath);
 		},
 		symbol: GridPlusSolid,
 	},

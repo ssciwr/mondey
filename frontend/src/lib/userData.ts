@@ -1,5 +1,5 @@
-export const userDataPath = "/userLand/dataInput";
-export const childrenPath = "/userLand/children";
+export const userDataPath = "/dataInput";
+export const childrenPath = "/children";
 
 /** The intended path if it stays on this site, otherwise the children page. */
 export function safeIntendedPath(

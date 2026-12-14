@@ -4,10 +4,10 @@ import { Button, Drawer } from "flowbite-svelte";
 import { BarsOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import { currentPath, loginPath } from "#lib/auth/paths.ts";
+import AppSidebar from "#lib/components/AppSidebar.svelte";
+import SiteHeader from "#lib/components/Navigation/SiteHeader.svelte";
 import UserVerify from "#lib/components/UserVerify.svelte";
-import UserlandSidebar from "#lib/components/UserlandSidebar.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
-import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
 
 let drawerOpen: boolean = $state(false);
@@ -27,6 +27,8 @@ afterNavigate(() => {
 let { children } = $props();
 </script>
 
+<SiteHeader />
+
 
     {#if user.data}
         {#if user.data.is_verified === true}
@@ -34,17 +36,17 @@ let { children } = $props();
 
                 <!-- desktop version: only sidebar-->
                 <div class = "max-md:hidden m-2 p-2 ">
-                    <UserlandSidebar setHideDrawer={(to) => { drawerOpen = !to }} />
+                    <AppSidebar />
                 </div>
 
                 <!-- mobile version: drawer instead of fixed sidebar-->
-                <button id="drawerButton" data-testid="mobile-userland-navbar"  class="z-1001 fixed right-6 top-6 bg-white text-gray-800 dark:bg-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 p-1 rounded-sm md:hidden"
+                <button id="drawerButton" data-testid="mobile-app-navbar"  class="z-1001 fixed right-6 top-6 bg-white text-gray-800 dark:bg-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 p-1 rounded-sm md:hidden"
                         onclick={()=>{drawerOpen = !drawerOpen}}> <BarsOutline size="lg" /></button>
 
                 <Drawer placement="right" transitionParams={{duration: 200}} bind:open={drawerOpen} id="menuDrawer">
                     <!-- receives the initial focus, otherwise the first button in the drawer is focused and shows its tooltip -->
                     <span data-autofocus tabindex="-1" class="absolute outline-hidden"></span>
-                    <UserlandSidebar setHideDrawer={(to) => { drawerOpen = !to }} />
+                    <AppSidebar />
                 </Drawer>
 
                 <div class = "m-2 p-2 w-full px-2 md:px-2 md:w-auto grow">
