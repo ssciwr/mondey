@@ -40,6 +40,15 @@ test("reload and history keep the child and continuous observation view", async 
 	await expect(group).toBeVisible();
 	await page.reload();
 	await group.click();
+	// Both views have the same filter. Wait for the group to open before using it.
+	await expect(
+		page.getByRole("heading", {
+			name: tr.milestone.milestonesThatNeedToBeEditedHint,
+		}),
+	).toBeVisible();
+	await expect(page.locator('nav [aria-current="page"]')).toHaveText(
+		"Textlesen",
+	);
 
 	await page
 		.getByText(tr.milestone.showIncompleteOnly, { exact: true })

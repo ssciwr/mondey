@@ -10,8 +10,6 @@ import {
 	ClipboardCheckOutline,
 	EditOutline,
 	FlagOutline,
-	GridPlusSolid,
-	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount, untrack } from "svelte";
 import { buttonClasses } from "#lib/buttonClasses.ts";
@@ -82,17 +80,8 @@ let showShareModal: boolean = $state(false);
 let showDeleteModal: boolean = $state(false);
 let childLabel = $derived(name ? name : i18n.tr.childData.newChildHeadingLong);
 let breadcrumbdata = $derived([
-	{
-		label: i18n.tr.childData.overviewLabel,
-		onclick: () => {
-			goto(childrenPath);
-		},
-		symbol: GridPlusSolid,
-	},
-	{
-		label: childLabel,
-		symbol: UserSettingsOutline,
-	},
+	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
+	{ label: childLabel },
 ]);
 
 let promise = $state(setup());

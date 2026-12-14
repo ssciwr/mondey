@@ -15,7 +15,6 @@ import {
 import {
 	BarsOutline,
 	ProfileCardSolid,
-	SunOutline,
 	UserOutline,
 } from "flowbite-svelte-icons";
 import { buttonClasses } from "#lib/buttonClasses.ts";
@@ -77,7 +76,7 @@ const mobileIconButtonClass = `${buttonClasses.primary} ${buttonClasses.icon} ro
 <div class="md:hidden">
 	<!-- Mobile Log in -->
 	<div class="z-1000 fixed top-[0.8rem] left-4">
-		<Button class={mobileIconButtonClass} href={loginHref}>
+		<Button class={mobileIconButtonClass} href={account.href} aria-label={account.label}>
 			<UserOutline />
 		</Button>
 	</div>
@@ -115,14 +114,7 @@ const mobileIconButtonClass = `${buttonClasses.primary} ${buttonClasses.icon} ro
 				</SidebarGroup>
 				<SidebarGroup border borderClass="space-y-2 pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
 					<!-- Settings -->
-					<SidebarItem>
-						{#snippet icon()}
-							<SunOutline />
-						{/snippet}
-						{#snippet subtext()}
-							<DarkModeChooser />
-						{/snippet}
-					</SidebarItem>
+					<li><DarkModeChooser labeled /></li>
 					<LocaleSidebarDropdown />
 				</SidebarGroup>
 		</Sidebar>

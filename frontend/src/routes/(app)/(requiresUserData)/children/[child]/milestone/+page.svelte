@@ -7,14 +7,9 @@ import { Accordion, AccordionItem, Button, Modal } from "flowbite-svelte";
 import {
 	ArrowLeftOutline,
 	ArrowRightOutline,
-	EditOutline,
 	ExclamationCircleSolid,
-	GridOutline,
-	GridPlusSolid,
 	InfoCircleSolid,
 	QuestionCircleSolid,
-	RectangleListOutline,
-	UserSettingsOutline,
 } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import MilestoneButton from "#lib/components/MilestoneButton.svelte";
@@ -194,38 +189,11 @@ let currentImageIndex = $derived.by(() => {
 });
 const promise = setup();
 const breadcrumbdata = $derived([
-	{
-		label: i18n.tr.childData.overviewLabel,
-		onclick: () => {
-			goto(childrenPath);
-		},
-		symbol: GridPlusSolid,
-	},
-	{
-		label: data.child.name,
-		onclick: () => {
-			goto(childPath(data.child.id));
-		},
-		symbol: UserSettingsOutline,
-	},
-	{
-		label: i18n.tr.milestone.groupOverviewLabel,
-		onclick: () => {
-			goto(groupsPath);
-		},
-		symbol: RectangleListOutline,
-	},
-	{
-		label: group?.text[i18n.locale]?.title,
-		onclick: () => {
-			goto(overviewPath);
-		},
-		symbol: GridOutline,
-	},
-	{
-		label: `${currentMilestoneIndex + 1}/${group?.milestones.length}`,
-		symbol: EditOutline,
-	},
+	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
+	{ label: data.child.name, href: childPath(data.child.id) },
+	{ label: i18n.tr.milestone.groupOverviewLabel, href: groupsPath },
+	{ label: group?.text[i18n.locale]?.title, href: overviewPath },
+	{ label: `${currentMilestoneIndex + 1}/${group?.milestones.length}` },
 ]);
 </script>
 
@@ -235,7 +203,7 @@ const breadcrumbdata = $derived([
     <div class="mx-auto flex flex-col md:rounded-t-lg">
         {#if i18n.locale && group && currentMilestone && currentMilestone.text && currentMilestone.images}
 
-            <Breadcrumbs data={breadcrumbdata} stayExpanded={true} />
+            <Breadcrumbs data={breadcrumbdata} />
 
             <div class="flex w-full flex-col lg:flex-row pt-3">
                 {#if currentMilestone.images.length > 0}

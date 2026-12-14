@@ -40,7 +40,7 @@ let { children } = $props();
                 </div>
 
                 <!-- mobile version: drawer instead of fixed sidebar-->
-                <button id="drawerButton" data-testid="mobile-app-navbar"  class="z-1001 fixed right-6 top-6 bg-white text-gray-800 dark:bg-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 p-1 rounded-sm md:hidden"
+                <button id="drawerButton" aria-label={i18n.tr.misc.menu} aria-expanded={drawerOpen} aria-controls="menuDrawer" data-testid="mobile-app-navbar"  class="z-1001 fixed right-6 top-6 bg-white text-gray-800 dark:bg-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 p-1 rounded-sm md:hidden"
                         onclick={()=>{drawerOpen = !drawerOpen}}> <BarsOutline size="lg" /></button>
 
                 <Drawer placement="right" transitionParams={{duration: 200}} bind:open={drawerOpen} id="menuDrawer">
