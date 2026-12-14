@@ -22,15 +22,14 @@ import { i18n } from "#lib/i18n.svelte.ts";
     </div>
 </Banner>
 
-<FrontPageCard/>
+<div class="mx-auto mt-6 mb-6 max-w-4xl px-4 sm:px-6">
+    <FrontPageCard/>
+    <FrontPageAbout/>
 
-<FrontPageAbout/>
+    <section class="mt-7 space-y-6">
+        <h2 class="text-center text-2xl font-bold text-balance text-gray-700 dark:text-white">{i18n.tr.frontpageBookmarks.title}</h2>
+        <FrontPageBookmarks />
+    </section>
 
-<div class="flex mt-7 flex-col text-center justify-center items-center space-y-6">
-    <h1 class="text-2xl dark:text-white justify-center text-center px-4 text-balance max-w-prose font-bold text-gray-700">{i18n.tr.frontpageBookmarks.title}</h1>
-    <FrontPageBookmarks />
-</div>
-
-<div class="px-4 mb-6">
     <FrontPageAccordion/>
 </div>

@@ -53,8 +53,7 @@ function selectTab(index: number) {
 }
 </script>
 
-<div class="w-full px-4 mx-auto">
-    <div class="max-w-2xl mx-auto space-y-2">
+<div class="w-full space-y-2">
         {#each bookmarks as { key, icon: Icon, emoji }, index}
             <div class="w-full">
                 <button
@@ -62,6 +61,7 @@ function selectTab(index: number) {
                             ? "w-full text-left p-4 rounded-lg border dark:border-primary-700 border-primary-300 bg-primary-700 text-white dark:bg-primary-900 transition-all duration-200"
                             : "w-full text-left p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-primary-50 dark:hover:bg-gray-700 transition-all duration-200"
                         }
+                        aria-expanded={activeIndex === index}
                         onclick={() => selectTab(index)}
                 >
                     <div class="flex items-center gap-3">
@@ -93,7 +93,6 @@ function selectTab(index: number) {
                 {/if}
             </div>
         {/each}
-    </div>
 </div>
 
 <style>
