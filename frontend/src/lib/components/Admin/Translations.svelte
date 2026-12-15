@@ -1,7 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-import { Accordion, AccordionItem, Label } from "flowbite-svelte";
+import { Accordion, AccordionItem, Button, Search } from "flowbite-svelte";
 import { onMount } from "svelte";
 import { updateI18N } from "#lib/client/sdk.gen.ts";
 import EditTranslationModal from "#lib/components/Admin/EditTranslationModal.svelte";
@@ -17,6 +17,35 @@ let missing_translations: Array<string> = $state([] as Array<string>);
 let open_edit_translation_modal = $state(false);
 let saveFailed = $state(false);
 let loaded = $state(false);
+
+const entries = Object.entries(translationIds).flatMap(([section, items]) =>
+	Object.keys(items).map((key) => ({
+		section,
+		key,
+		path: `${section}.${key}`,
+	})),
+);
+const batchSize = 25;
+let resultLimit = $state(batchSize);
+let search = $state("");
+let matches = $state.raw<typeof entries>([]);
+
+// Refilter on a search change or reload. Editing a match must not remove
+// the field under the cursor as soon as its text changes.
+function searchTranslations(value: string) {
+	search = value;
+	resultLimit = batchSize;
+	const query = value.trim().toLowerCase();
+	matches = query
+		? entries.filter(
+				({ section, key, path }) =>
+					path.toLowerCase().includes(query) ||
+					i18n.locales.some((lang) =>
+						translations[lang][section][key].toLowerCase().includes(query),
+					),
+			)
+		: [];
+}
 
 async function getTranslations() {
 	await i18n.load();
@@ -62,6 +91,7 @@ async function getTranslations() {
 	}
 	missing_translations = Array.from(missing_translations_set);
 	open_edit_translation_modal = missing_translations.length > 0;
+	searchTranslations(search);
 	loaded = true;
 }
 
@@ -84,35 +114,60 @@ async function saveChanges() {
 onMount(() => getTranslations());
 </script>
 
+{#snippet translation(section: string, key: string, label: string)}
+	<fieldset class="mb-4 min-w-0 rounded-md border border-gray-300 p-3 dark:border-gray-600">
+		<legend class="px-1 text-sm font-medium wrap-anywhere text-gray-900 dark:text-white">{label}</legend>
+		{#each i18n.locales as lang}
+			<div class="mb-1 last:mb-0">
+				<InputAutoTranslate
+					bind:value={translations[lang][section][key]}
+					multiline={section === "frontpageAccordion" && ["summary1", "summary2"].includes(key)}
+					locale={lang} de_text={translations.de[section][key]} />
+			</div>
+		{/each}
+	</fieldset>
+{/snippet}
+
 <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.translations}</h3>
 {#if loaded}
-<Accordion flush>
-	{#each Object.entries(translationIds) as [section_key, section]}
-		<AccordionItem>
-			{#snippet header()}
-			<span class="flex gap-2 text-base">
-				{section_key}
-			</span>
-			{/snippet}
-			{#each Object.keys(section) as item_key}
-				<div class="m-2 mb-4 rounded-md border border-gray-300 p-2 dark:border-gray-600">
-					<Label class="mb-2 wrap-anywhere">{item_key}</Label>
-					{#each i18n.locales as lang}
-						<div class="mb-1">
-							<InputAutoTranslate bind:value={translations[lang][section_key][item_key]}
-												multiline={section_key === "frontpageAccordion" && ["summary1", "summary2"].indexOf(item_key) !== -1}
-												locale={lang} de_text={translations["de"][section_key][item_key]}/>
-						</div>
+	<div class="mb-4 flex items-center gap-4">
+		<Search class="w-full max-w-xl" required={false}
+			aria-label={i18n.tr.admin.translationSearch}
+			placeholder={i18n.tr.admin.translationSearch}
+			bind:value={() => search, searchTranslations} />
+		<span role="status" class="text-sm text-gray-700 dark:text-gray-300">
+			{#if search.trim()}
+				{matches.length ? `${matches.length} ${i18n.tr.admin.translationMatches}` : i18n.tr.admin.translationNoMatches}
+			{/if}
+		</span>
+	</div>
+	{#if search.trim()}
+		{#each matches.slice(0, resultLimit) as {section, key, path} (path)}
+			{@render translation(section, key, path)}
+		{/each}
+		{#if matches.length > resultLimit}
+			<Button color="alternative" class="mb-4" onclick={() => resultLimit += batchSize}>
+				{i18n.tr.admin.translationMore}
+			</Button>
+		{/if}
+	{:else}
+		<Accordion flush>
+			{#each Object.entries(translationIds) as [section, items]}
+				<AccordionItem>
+					{#snippet header()}
+						<span class="text-base">{section}</span>
+					{/snippet}
+					{#each Object.keys(items) as key}
+						{@render translation(section, key, key)}
 					{/each}
-				</div>
+				</AccordionItem>
 			{/each}
-		</AccordionItem>
-	{/each}
-</Accordion>
-<div class="translation-save sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 bg-white py-2 dark:border-gray-700 dark:bg-gray-800">
-	{#if saveFailed}<span role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</span>{/if}
-	<SaveButton onclick={() => saveChanges().catch(() => {saveFailed = true;})} />
-</div>
+		</Accordion>
+	{/if}
+	<div class="translation-save sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 bg-white py-2 dark:border-gray-700 dark:bg-gray-800">
+		{#if saveFailed}<span role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</span>{/if}
+		<SaveButton onclick={() => saveChanges().catch(() => {saveFailed = true;})} />
+	</div>
 {/if}
 
 <EditTranslationModal bind:open={open_edit_translation_modal} bind:translations={translations} missing_translations={missing_translations} onsave={saveChanges}/>
