@@ -185,8 +185,7 @@ const breadcrumbdata = $derived([
 	{ label: i18n.tr.childData.overviewLabel, href: childrenPath },
 	{ label: child.name, href: childPath(child.id) },
 	{
-		label:
-			i18n.tr.milestone.feedbackLabel || i18n.tr.childData.feedbackButtonLabel,
+		label: i18n.tr.milestone.feedbackLabel,
 		href: feedbackPath(child.id),
 	},
 ]);

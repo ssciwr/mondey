@@ -6,6 +6,7 @@ import logo_dark from "#lib/assets/mondey_dark.svg";
 import { i18n } from "#lib/i18n.svelte.ts";
 
 let { compact = false }: { compact?: boolean } = $props();
+const contact = $derived(i18n.tr.contact);
 const links = $derived([
 	{ label: i18n.tr.footer.research, href: "/" },
 	{ label: i18n.tr.footer.imprint, href: "/" },
@@ -19,7 +20,7 @@ const links = $derived([
       {#each links as link}
         <a href={link.href} class="hover:underline">{link.label}</a>
       {/each}
-      <a href="/static/kontakt" class="hover:underline">{i18n.tr.footer.contact}</a>
+      <a href="/contact" class="hover:underline">{i18n.tr.footer.contact}</a>
     </div>
   {:else}
     <div class="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
@@ -37,16 +38,14 @@ const links = $derived([
       <div>
         <h2 class="mb-3 text-sm font-semibold uppercase text-white">{i18n.tr.footer.contact}</h2>
         <ul class="space-y-2 text-sm text-zinc-300">
-          <li><a href="tel:+496221547369" class="hover:text-white">+49 6221 547369</a></li>
+          <li><a href="tel:{contact.phone.replace(/[^+\d]/g, '')}" class="hover:text-white">{contact.phone}</a></li>
           <li>
-            <a href="https://maps.google.com/?q=PsychologischesInstitutderUniversitaetHeidelberg" class="hover:text-white" target="_blank" rel="noopener noreferrer">
-              Hauptstraße 47-51, 69117 Heidelberg
+            <a href="https://maps.google.com/?q={encodeURIComponent(`${contact.institute}, ${contact.address}`)}" class="hover:text-white" target="_blank" rel="noopener noreferrer">
+              {contact.address}
             </a>
           </li>
           <li>
-            <a href="mailto:mondey@psychologie.uni-heidelberg.de" class="wrap-anywhere hover:text-white">
-              mondey@<wbr />psychologie.uni-heidelberg.de
-            </a>
+            <a href="mailto:{contact.email}" class="wrap-anywhere hover:text-white">{contact.email}</a>
           </li>
         </ul>
       </div>

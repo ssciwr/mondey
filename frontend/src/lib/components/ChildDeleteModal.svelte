@@ -12,19 +12,12 @@ import {
 } from "#lib/client/index.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { childrenPath } from "#lib/userData.ts";
 
 let { childId, open = $bindable(false) }: { childId: number; open: boolean } =
 	$props();
-const tr = $derived({
-	...translationIds.childSharing,
-	...i18n.tr.childSharing,
-});
-const childText = $derived({
-	...translationIds.childData,
-	...i18n.tr.childData,
-});
+const tr = $derived(i18n.tr.childSharing);
+const childText = $derived(i18n.tr.childData);
 let sharing = $state<ChildSharingPublic>();
 let deleting = $state(false);
 // the user types this word to confirm the deletion

@@ -25,7 +25,6 @@ import {
 	setIncompleteOnly,
 } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { childrenPath } from "#lib/userData.ts";
 import { formatLocalizedDate } from "#lib/util.ts";
 import type { PageProps } from "./$types";
@@ -132,8 +131,7 @@ async function completeRound(sessionId: number) {
 	} catch {
 		alertStore.showAlert(
 			i18n.tr.milestone.alertMessageError,
-			i18n.tr.milestone.completeRoundError ||
-				translationIds.milestone.completeRoundError,
+			i18n.tr.milestone.completeRoundError,
 			true,
 			false,
 		);
@@ -166,13 +164,13 @@ let promise = $state(setup());
             </h1>
             {#if round === null}
                 <p class="mt-2 text-gray-700 dark:text-gray-300">
-                    {i18n.tr.milestone.continuousObservationHint || translationIds.milestone.continuousObservationHint}
+                    {i18n.tr.milestone.continuousObservationHint}
                 </p>
             {/if}
             {#if showProgress}
                 <p class="mt-2 text-gray-700 dark:text-gray-300">
                     {round === null
-                        ? i18n.tr.milestone.continuousObservationProgressHint || translationIds.milestone.continuousObservationProgressHint
+                        ? i18n.tr.milestone.continuousObservationProgressHint
                         : i18n.tr.milestone.milestoneGroupProgressHint}
                 </p>
             {/if}
@@ -183,7 +181,7 @@ let promise = $state(setup());
                 {#if round.can_complete}
                     <div class="my-4 flex justify-start">
                         <Button type="button" class={buttonClasses.primary} disabled={completing} onclick={() => completeRound(round.id)}>
-                            {i18n.tr.milestone.completeRound || translationIds.milestone.completeRound}
+                            {i18n.tr.milestone.completeRound}
                         </Button>
                     </div>
                 {/if}

@@ -7,13 +7,9 @@ import {
 	respondToChildInvitation,
 } from "#lib/client/index.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 
 let { onChildrenChanged }: { onChildrenChanged: () => void } = $props();
-const tr = $derived({
-	...translationIds.childSharing,
-	...i18n.tr.childSharing,
-});
+const tr = $derived(i18n.tr.childSharing);
 let inbox = $state<ChildSharingInbox>();
 let busy = $state(false);
 let error = $state(false);

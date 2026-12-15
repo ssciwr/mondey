@@ -27,7 +27,6 @@ import {
 	updateView,
 } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { childrenPath } from "#lib/userData.ts";
 import { formatLocalizedDate } from "#lib/util.ts";
 import type { PageProps } from "./$types";
@@ -173,9 +172,7 @@ const currentAnswer = $derived(
 const lastAnswerText = $derived.by(() => {
 	if (!currentAnswer?.answered_at) return;
 
-	const text =
-		i18n.tr.milestone.lastAnswerWithDate ||
-		translationIds.milestone.lastAnswerWithDate;
+	const text = i18n.tr.milestone.lastAnswerWithDate;
 	const formattedDate = formatLocalizedDate(
 		new Date(currentAnswer.answered_at),
 		i18n.locale,
@@ -211,7 +208,7 @@ const breadcrumbdata = $derived([
                         <button
                                 type="button"
                                 class="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
-                                aria-label={i18n.tr.milestone.openImagePreview ?? translationIds.milestone.openImagePreview}
+                                aria-label={i18n.tr.milestone.openImagePreview}
                                 aria-haspopup="dialog"
                                 onclick={() => { modalImagePreviewOpen = true; }}
                         >
@@ -225,7 +222,7 @@ const breadcrumbdata = $derived([
                         </button>
                         <Modal bind:open={modalImagePreviewOpen} size="xl" autoclose>
                             <button type="button" class="block w-full p-2"
-                                    aria-label={i18n.tr.milestone.closeImagePreview ?? translationIds.milestone.closeImagePreview}
+                                    aria-label={i18n.tr.milestone.closeImagePreview}
                                     onclick={()=>{modalImagePreviewOpen=false}}>
                                 {#if currentMilestone?.images && currentMilestone.images.length > 0}
                                     <img

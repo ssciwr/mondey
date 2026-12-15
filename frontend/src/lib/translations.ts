@@ -454,6 +454,20 @@ export const translationIds = {
 		pageTitle: "Datenschutzerklärung",
 		text: "Der Text der Datenschutzerklärung wurde noch nicht hinterlegt.",
 	},
+	contact: {
+		pageTitle: "Kontaktieren Sie uns!",
+		intro:
+			"Wir freuen uns über Ihre Rückmeldungen und sind dankbar für Anregungen zur Verbesserung unserer Webseite.",
+		projectLeadLabel: "Projektleiterin",
+		projectLead: "Prof. Dr. Sabina Pauen",
+		addressLabel: "Anschrift",
+		institute: "Psychologisches Institut Universität Heidelberg",
+		address: "Hauptstraße 47-51, 69117 Heidelberg",
+		emailLabel: "Unsere E-Mail",
+		email: "mondey@psychologie.uni-heidelberg.de",
+		phoneLabel: "Unsere Telefonnummer",
+		phone: "+49 6221 547369",
+	},
 	login: {
 		heading: "Einloggen",
 		sessionExpiredTitle: "Sitzung abgelaufen",

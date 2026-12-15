@@ -44,7 +44,6 @@ import { displayChildImages } from "#lib/features.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { feedbackPath, milestonePath, updateView } from "#lib/navigation.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { childrenPath } from "#lib/userData.ts";
 import {
 	clearHiddenAnswers,
@@ -396,7 +395,7 @@ const yearOptions = Array.from(
                 </div>
                 {#if child && disableEdit}
                     {@const id = child.id}
-                    {@const labels = { ...translationIds.childData, ...i18n.tr.childData }}
+                    {@const labels = i18n.tr.childData}
                     {@const stocktake = openRoundDeadline
                         ? labels.continueStocktakeButtonLabel.replace("{deadline}", formatLocalizedDate(openRoundDeadline, i18n.locale))
                         : labels.stocktakeButtonLabel}

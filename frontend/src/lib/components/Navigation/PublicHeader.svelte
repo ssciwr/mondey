@@ -22,7 +22,6 @@ import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte"
 import SiteHeader from "#lib/components/Navigation/SiteHeader.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 
 let drawerOpen = $state(false);
 
@@ -49,7 +48,7 @@ const links = $derived([
 	{
 		icon: EnvelopeOutline,
 		label: i18n.tr.misc.contact,
-		href: resolve("/(public)/static/kontakt"),
+		href: resolve("/(public)/contact"),
 	},
 ]);
 // signed-out visitors log in, signed-in users go to their children
@@ -81,7 +80,7 @@ const mobileIconButtonClass =
                 <UserOutline />
             </a>
             <button class={mobileIconButtonClass} onclick={toggleDrawer}
-                aria-label={i18n.tr.misc.menu ?? translationIds.misc.menu}
+                aria-label={i18n.tr.misc.menu}
                 aria-expanded={drawerOpen} aria-controls="sidebar">
                 <BarsOutline />
             </button>
