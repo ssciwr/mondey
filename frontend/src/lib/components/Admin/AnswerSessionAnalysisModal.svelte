@@ -72,10 +72,10 @@ onMount(async () => {
         <Spinner/>
     {:else}
         <Alert color="gray">
-            <div class="flex flex-row justify-around">
+            <div class="flex flex-col gap-3 sm:flex-row sm:justify-around">
                 <div>
                     {i18n.tr.admin.rmsDifferenceFromAverageScore}: <span
-                        class={`text-lg font-bold ${analysis.rms>=1 ? 'text-red-700' : 'text-green-700'}`}>{ Number(analysis.rms).toFixed(2) }</span>
+                        class={`text-lg font-bold ${analysis.rms>=1 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}>{ Number(analysis.rms).toFixed(2) }</span>
                 </div>
                 <div>
                     {i18n.tr.admin.childAgeMonths}: <span class="text-lg font-bold">{analysis?.child_age}</span>
@@ -100,11 +100,11 @@ onMount(async () => {
         <PlotSessionAnalysis data={analysis.answers}/>
     {/if}
     {#snippet footer()}
-        <Button color="green" data-testid="markNotSuspicious" onclick={async () => {await set_suspicious(false)}}>
-            <ThumbsUpOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.notSuspicious}
+        <Button color="alternative" class="text-green-800 dark:text-green-300" data-testid="markNotSuspicious" onclick={async () => {await set_suspicious(false)}}>
+            <ThumbsUpOutline class="me-2 h-5 w-5 shrink-0"/>{i18n.tr.admin.notSuspicious}
         </Button>
-        <Button color="red" data-testid="markSuspicious" onclick={async () => {await set_suspicious(true)}}>
-            <ThumbsDownOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.suspicious}
+        <Button color="alternative" class="text-red-800 dark:text-red-300" data-testid="markSuspicious" onclick={async () => {await set_suspicious(true)}}>
+            <ThumbsDownOutline class="me-2 h-5 w-5 shrink-0"/>{i18n.tr.admin.suspicious}
         </Button>
         <CancelButton onclick={() => {open = false;}}/>
     {/snippet}
