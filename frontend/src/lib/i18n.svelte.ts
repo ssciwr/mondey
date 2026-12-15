@@ -51,7 +51,17 @@ function createI18n() {
 							);
 							translations[locale] = translationIds;
 						} else {
-							translations[locale] = await res.json();
+							const saved: Translation = await res.json();
+							// Older language files may predate new admin controls.
+							saved.admin = {
+								...translationIds.admin,
+								...Object.fromEntries(
+									Object.entries(saved.admin ?? {}).filter(
+										([, value]) => value,
+									),
+								),
+							};
+							translations[locale] = saved;
 						}
 					} catch {
 						console.log(`Failed to fetch locale ${locale}`);

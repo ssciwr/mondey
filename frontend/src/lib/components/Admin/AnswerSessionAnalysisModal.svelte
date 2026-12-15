@@ -72,7 +72,7 @@ onMount(async () => {
         <Spinner/>
     {:else}
         <Alert color="gray">
-            <div class="flex flex-col gap-3 sm:flex-row sm:justify-around">
+            <div class="flex flex-col gap-3 text-gray-800 dark:text-gray-100 sm:flex-row sm:justify-around">
                 <div>
                     {i18n.tr.admin.rmsDifferenceFromAverageScore}: <span
                         class={`text-lg font-bold ${analysis.rms>=1 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}>{ Number(analysis.rms).toFixed(2) }</span>
