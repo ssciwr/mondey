@@ -454,6 +454,26 @@ export const translationIds = {
 		pageTitle: "Datenschutzerklärung",
 		text: "Der Text der Datenschutzerklärung wurde noch nicht hinterlegt.",
 	},
+	imprint: {
+		pageTitle: "Impressum",
+		text: `Angaben gemäß § 5 DDG
+
+Herausgeber
+Universität Heidelberg
+Grabengasse 1
+69117 Heidelberg
+
+Die Universität Heidelberg ist eine Körperschaft des öffentlichen Rechts. Sie wird durch die Rektorin Prof. Dr. Frauke Melchior gesetzlich vertreten.
+
+Umsatzsteuer-Identifikationsnummer: DE 811225433
+
+Inhaltlich verantwortlich gemäß § 18 Abs. 2 MStV
+Prof. Dr. Sabina Pauen
+Psychologisches Institut, Universität Heidelberg
+Hauptstraße 47-51, 69117 Heidelberg
+E-Mail: mondey@psychologie.uni-heidelberg.de
+Telefon: +49 6221 547369`,
+	},
 	contact: {
 		pageTitle: "Kontaktieren Sie uns!",
 		intro:
@@ -722,7 +742,6 @@ export const translationIds = {
 		contact: "Kontakt",
 		information: "Informationen",
 		research: "Forschung",
-		imprint: "Presse und Medien",
 		privacy: "Datenschutzerklärung",
 		bottom: "Psychologisches Institut Heidelberg",
 		website: "Webseite",
