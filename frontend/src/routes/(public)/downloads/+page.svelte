@@ -32,7 +32,7 @@ onMount(() => {
 
 <div class="container mx-auto px-4 py-8">
     <div class="text-center mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-4">{downloadsText.pageTitle}</h1>
+        <h1 class="page-heading mb-4">{downloadsText.pageTitle}</h1>
         <p class="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
             {downloadsText.pageDescription}
         </p>

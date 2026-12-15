@@ -55,7 +55,7 @@ let promise = $state(setup());
         </h1>
         <Button href={newChildPath} class="gap-1.5 px-3">
             <PlusOutline size="sm" />
-            {i18n.tr.childData.newChildHeading.replace(/^\s*\+\s*/, "")}
+            {i18n.tr.childData.newChildHeading}
         </Button>
     </div>
     <p class="text-base text-gray-700 dark:text-gray-300">

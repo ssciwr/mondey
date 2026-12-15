@@ -91,6 +91,11 @@
 		@apply text-2xl font-bold tracking-tight text-gray-800 md:text-3xl dark:text-white;
 	}
 
+	/* the headings of the front page sections */
+	.section-heading {
+		@apply text-xl font-semibold tracking-tight text-balance text-gray-700 md:text-2xl dark:text-white;
+	}
+
 	/* For countering tailwind wiping list item defaults etc */
 	.restore-default-list-elements-behavior ul {
 		list-style-type: disc;
