@@ -232,6 +232,16 @@ function isSuspicious(state: string | undefined): boolean {
 	return state === "suspicious" || state === "admin_suspicious";
 }
 
+function sessionStatus(state: string | undefined) {
+	const labels = i18n.tr.admin;
+	if (!state || state === "unknown") return labels.sessionUnchecked;
+	const status = isSuspicious(state) ? labels.suspicious : labels.notSuspicious;
+	const source = state.startsWith("admin_")
+		? labels.sessionManual
+		: labels.sessionAutomatic;
+	return `${status} (${source})`;
+}
+
 onMount(async () => {
 	await Promise.all([
 		refreshMilestoneAnswerSessions(),
@@ -381,33 +391,36 @@ onMount(async () => {
 {#if stats_out_of_date}
     <Alert color="red">{i18n.tr.admin.statisticsNeedUpdating}</Alert>
 {/if}
-<div class="grid grid-cols-2 justify-items-stretch my-2">
+<div class="grid sm:justify-items-start my-3">
     <Button onclick={() => {show_update_stats_modal = true;}} data-testid="fullStatsUpdate">
         <RefreshOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.recalculateAllStatistics}
     </Button>
 </div>
-{i18n.tr.admin.suspiciousSessionNote}
+<p class="text-sm text-gray-700 dark:text-gray-300">{i18n.tr.admin.suspiciousSessionNote}</p>
+<div class="my-4 flex flex-wrap gap-3">
 <Checkbox checked={show_suspicious_only} onchange={() => updateView({ suspicious: show_suspicious_only ? 0 : null }, true)}>
     {i18n.tr.admin.showSuspiciousOnly}
 </Checkbox>
 <Checkbox checked={show_completed_only} onchange={() => updateView({ completed: show_completed_only ? 0 : null }, true)}>
     {i18n.tr.admin.showCompletedOnly}
 </Checkbox>
-<div class="overflow-x-scroll overflow-y-scroll">
-    <Table class="w-max max-h-[600px]">
-        <TableHead>
-            <TableHeadCell>Id</TableHeadCell>
+</div>
+<div class="overflow-auto">
+    <Table class="w-full [&_th]:px-3 [&_td]:px-3">
+        <TableHead class="text-gray-800 dark:text-gray-100">
+            <TableHeadCell class="sticky left-0 z-10 max-sm:px-2 bg-gray-100 dark:bg-gray-700">ID</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.date}</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.completed}</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.includedInStatistics}</TableHeadCell>
-            <TableHeadCell>{i18n.tr.admin.suspicious}</TableHeadCell>
+            <TableHeadCell>{i18n.tr.admin.sessionStatus}</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.actions}</TableHeadCell>
         </TableHead>
         <TableBody>
             {#each answer_sessions as answer_session (answer_session.id)}
                 {#if (!show_suspicious_only || isSuspicious(answer_session.suspicious_state)) && (!show_completed_only || answer_session.completed)}
-                    <TableBodyRow color={isSuspicious(answer_session.suspicious_state) ? 'red' : 'default'}>
-                        <TableBodyCell>
+                    {@const flagged = isSuspicious(answer_session.suspicious_state)}
+                    <TableBodyRow class="text-gray-800 dark:text-gray-100">
+                        <TableBodyCell class="sticky left-0 z-10 max-sm:px-2 bg-white dark:bg-gray-800">
                             {answer_session.id}
                         </TableBodyCell>
                         <TableBodyCell>
@@ -419,8 +432,11 @@ onMount(async () => {
                         <TableBodyCell>
                             {boolToStr(answer_session.included_in_statistics)}
                         </TableBodyCell>
-                        <TableBodyCell>
-                            {answer_session.suspicious_state}
+                        <TableBodyCell class="min-w-36 whitespace-normal">
+                            <span class={flagged ? "inline-flex items-center gap-1.5 rounded-md bg-rose-100 px-2 py-1 font-medium text-rose-900 dark:bg-rose-950 dark:text-rose-200" : ""}>
+                                {#if flagged}<ExclamationCircleOutline class="shrink-0" size="sm" />{/if}
+                                {sessionStatus(answer_session.suspicious_state)}
+                            </span>
                         </TableBodyCell>
                         <TableBodyCell>
                             <Button onclick={() => {if(answer_session.id) {current_answer_session_id=answer_session.id;
