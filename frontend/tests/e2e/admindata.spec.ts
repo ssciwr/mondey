@@ -14,9 +14,28 @@ test("admin Data tab", async ({ page }) => {
 
 	// go to Daten tab
 	await page.getByRole("tab", { name: "Daten" }).click();
+	const csv = page.locator("summary").filter({ hasText: tr.admin.importData });
+	const chooseData = page.getByRole("button", {
+		name: tr.admin.chooseDataFile,
+	});
+	await expect(page.getByTestId("analyze-1004")).toBeVisible();
+	await expect(csv).toBeVisible();
+	await expect(chooseData).toBeHidden();
+	await csv.click();
 	for (const name of [tr.admin.chooseDataFile, tr.admin.chooseLabelsFile]) {
 		await expect(page.getByRole("button", { name })).toBeVisible();
 	}
+	await page.getByTestId("data-csv-file-input").setInputFiles({
+		name: "example.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from("id"),
+	});
+	await csv.click();
+	const file = page.getByRole("button", { name: "example.csv" });
+	await expect(file).toBeHidden();
+	await csv.click();
+	await expect(file).toBeVisible();
+	await csv.click();
 	const onlySuspiciousCheckbox = page.getByText("nur verdächtige anzeigen");
 	await expect(onlySuspiciousCheckbox).toBeVisible();
 	// initially only 1004 is visible as it is the only one marked as suspicious
