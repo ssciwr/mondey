@@ -228,6 +228,7 @@ onMount(() => {
 </Modal>
 
 <DangerousDeleteModal
+	itemName={selectedDocument?.title || selectedDocument?.filename}
 	bind:open={showDeleteModal}
 	deleteDryRunnableRequest={(dry_run) => {
 		if (dry_run) {

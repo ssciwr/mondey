@@ -16,11 +16,13 @@ type DeleteRequestResult = {
 
 let {
 	open = $bindable(false),
+	itemName,
 	deleteDryRunnableRequest,
 	afterDelete,
 	intendedConfirmCode,
 }: {
 	open: boolean;
+	itemName?: string;
 	deleteDryRunnableRequest: (
 		dryRun: boolean,
 	) => Promise<DeleteRequestResult> | undefined;
@@ -89,6 +91,9 @@ $effect(() => {
         <ExclamationCircleOutline class="mx-auto mb-4 h-12 w-12 text-gray-400 dark:text-gray-200"/>
         <h3 class="mb-5 text-lg font-normal text-gray-500 dark:text-gray-400">
             {i18n.tr.admin.deleteAreYouSure}
+            {#if itemName}
+                <strong class="mt-1 block wrap-anywhere text-gray-900 dark:text-gray-100">{itemName}</strong>
+            {/if}
         </h3>
 
         {#if Object.keys(deletionWillAffectTotals).length === 0}
@@ -97,7 +102,7 @@ $effect(() => {
             </div>
         {:else}
             {i18n.tr.admin.deletionWillAffect}
-            <div class="text-black bg-[rgb(255,220,220)] border-2 border-[darkred] rounded-[10px] p-2.5">
+            <div class="mt-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-rose-950 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100">
                 <ul>
                     {#each Object.entries(deletionWillAffectTotals) as [translationKey, total]}
                         <li>{total} {adminText?.[translationKey] ?? i18n.tr.admin.affectedAnswers}</li>
@@ -108,10 +113,10 @@ $effect(() => {
             <div class="mt-10 mb-5">
                 <p>{i18n.tr.admin.deletionConfirm}:</p>
                 <div class="mb-5 p-3 rounded-xl bg-[rgb(127_127_127/0.3)]">
-                    <b>{intendedConfirmCode}</b></div>
+                    <b class="wrap-anywhere">{intendedConfirmCode}</b></div>
 
                 <Label
-                        for={"password"}
+                        for="confirm-delete"
                         class="font-semibold text-gray-700 dark:text-gray-400"
                 >{i18n.tr.admin.enterDeletionConfirmation}</Label>
 

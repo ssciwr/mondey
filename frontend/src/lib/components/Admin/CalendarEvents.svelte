@@ -345,6 +345,7 @@ onMount(() => {
 </Modal>
 
 <DeleteModal
+	itemName={currentCalendarEvent?.title || currentCalendarEvent?.event_date}
 	bind:open={showDeleteModal}
 	onclick={confirmDeleteCalendarEvent}
 />

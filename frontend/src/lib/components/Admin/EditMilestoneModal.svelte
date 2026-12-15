@@ -120,7 +120,7 @@ async function deleteMilestoneImageAndUpdate() {
 let saveFailed = $state(false);
 </script>
 
-<Modal title={i18n.tr.admin.edit} bind:open size="xl">
+<Modal title={`${i18n.tr.admin.milestone} – ${milestone?.id ? i18n.tr.admin.edit : i18n.tr.admin.add}`} bind:open size="xl">
     {#if milestone}
         <div>
             <Label class="mb-2">{i18n.tr.admin.name}</Label>
