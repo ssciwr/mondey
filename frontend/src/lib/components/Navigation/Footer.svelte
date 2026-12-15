@@ -9,7 +9,7 @@ let { compact = false }: { compact?: boolean } = $props();
 const contact = $derived(i18n.tr.contact);
 const links = $derived([
 	{ label: i18n.tr.footer.research, href: "/" },
-	{ label: i18n.tr.footer.imprint, href: "/" },
+	{ label: i18n.tr.imprint.pageTitle, href: "/impressum" },
 	{ label: i18n.tr.footer.privacy, href: "/datenschutz" },
 ]);
 </script>
