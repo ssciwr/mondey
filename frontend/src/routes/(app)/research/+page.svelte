@@ -21,7 +21,6 @@ import { onMount } from "svelte";
 import CancelButton from "#lib/components/Admin/CancelButton.svelte";
 import PlotLines from "#lib/components/DataDisplay/PlotLines.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { type PlotData } from "#lib/util.ts";
 import {
 	type ObserverTableName,
@@ -50,11 +49,7 @@ let initialized = $derived(load_state === "ready");
 let processing_error = $state(false);
 let loading_stage = $state<ResearchStage>("checkingAccess");
 let loading_completed = $derived(researchStages.indexOf(loading_stage));
-// Existing server translations may not yet contain the new progress strings.
-let research_text = $derived({
-	...translationIds.researcher,
-	...i18n.tr.researcher,
-});
+let research_text = $derived(i18n.tr.researcher);
 
 // State for spinner component
 let is_loading = false;

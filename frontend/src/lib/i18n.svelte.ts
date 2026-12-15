@@ -6,6 +6,26 @@ export type Translation = typeof translationIds;
 
 export type TranslationSections = Record<string, Record<string, string>>;
 
+// Saved language files may predate sections or keys added to translationIds:
+// fill anything missing or empty with the built-in default, once per load,
+// so pages can use i18n.tr without their own fallbacks.
+export function withDefaults(saved: TranslationSections): Translation {
+	return Object.fromEntries(
+		Object.entries(translationIds).map(([section_key, section]) => [
+			section_key,
+			Object.fromEntries(
+				Object.entries(section).map(([item_key, item]) => {
+					const value = saved?.[section_key]?.[item_key];
+					return [
+						item_key,
+						typeof value === "string" && value !== "" ? value : item,
+					];
+				}),
+			),
+		]),
+	) as Translation;
+}
+
 function createI18n() {
 	const translations: Record<string, Translation> = $state({
 		de: translationIds,
@@ -51,17 +71,7 @@ function createI18n() {
 							);
 							translations[locale] = translationIds;
 						} else {
-							const saved: Translation = await res.json();
-							// Older language files may predate new admin controls.
-							saved.admin = {
-								...translationIds.admin,
-								...Object.fromEntries(
-									Object.entries(saved.admin ?? {}).filter(
-										([, value]) => value,
-									),
-								),
-							};
-							translations[locale] = saved;
+							translations[locale] = withDefaults(await res.json());
 						}
 					} catch {
 						console.log(`Failed to fetch locale ${locale}`);

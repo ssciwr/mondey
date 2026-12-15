@@ -6,7 +6,6 @@ import { resetForgotPassword } from "#lib/client/index.ts";
 import AuthCard from "#lib/components/AuthCard.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { preventDefault } from "#lib/util.ts";
 
 let userEmail = $state("");
@@ -55,11 +54,11 @@ async function submitData(): Promise<void> {
 	{#if !showSuccess}
 		<form class="space-y-5" onsubmit={preventDefault(submitData)}>
 			<div class="space-y-2">
-				<Label for="email">{i18n.tr.forgotPw.email || translationIds.forgotPw.email}</Label>
+				<Label for="email">{i18n.tr.forgotPw.email}</Label>
 				<Input id="email" type="email" autocomplete="email" required bind:value={userEmail} />
 			</div>
 			<div class="space-y-2">
-				<Label for="confirmEmail">{i18n.tr.forgotPw.confirmEmail || translationIds.forgotPw.confirmEmail}</Label>
+				<Label for="confirmEmail">{i18n.tr.forgotPw.confirmEmail}</Label>
 				<Input id="confirmEmail" type="email" autocomplete="off" required bind:value={confirmEmail} />
 			</div>
 			<Button class="w-full" type="submit">{i18n.tr.forgotPw.pending}</Button>

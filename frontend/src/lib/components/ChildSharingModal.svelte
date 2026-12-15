@@ -8,14 +8,10 @@ import {
 	revokeChildObserver,
 } from "#lib/client/index.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 
 let { childId, open = $bindable(false) }: { childId: number; open: boolean } =
 	$props();
-const tr = $derived({
-	...translationIds.childSharing,
-	...i18n.tr.childSharing,
-});
+const tr = $derived(i18n.tr.childSharing);
 let sharing = $state<ChildSharingPublic>();
 let email = $state("");
 let kind = $state<"shared" | "independent">("shared");

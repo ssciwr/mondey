@@ -39,7 +39,6 @@ import AnswerSessionAnalysisModal from "#lib/components/Admin/AnswerSessionAnaly
 import RecalculateStatsModal from "#lib/components/Admin/RecalculateStatsModal.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 import { updateView } from "#lib/navigation.ts";
-import { translationIds } from "#lib/translations.ts";
 
 let answer_sessions = $state([] as Array<MilestoneAnswerSession>);
 let current_answer_session_id = $state(null as null | number);
@@ -341,7 +340,7 @@ onMount(refreshMilestoneAnswerSessions);
                     <!-- Data File Upload -->
                     <div>
                         <label id="data-csv-label" for="data-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                            {i18n.tr.admin.dataCsvFile || translationIds.admin.dataCsvFile}
+                            {i18n.tr.admin.dataCsvFile}
                         </label>
                         <div class="flex items-center space-x-2">
                             <Button
@@ -351,7 +350,7 @@ onMount(refreshMilestoneAnswerSessions);
                                     aria-describedby="data-csv-label"
                             >
                                 <FileImportSolid />
-                                {dataFile ? dataFile.name : i18n.tr.admin.chooseDataFile || translationIds.admin.chooseDataFile}
+                                {dataFile ? dataFile.name : i18n.tr.admin.chooseDataFile}
                             </Button>
                             <input
                                     type="file"
@@ -372,7 +371,7 @@ onMount(refreshMilestoneAnswerSessions);
                     <!-- Labels File Upload -->
                     <div>
                         <label id="labels-csv-label" for="labels-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                            {i18n.tr.admin.labelsCsvFile || translationIds.admin.labelsCsvFile}
+                            {i18n.tr.admin.labelsCsvFile}
                         </label>
                         <div class="flex items-center space-x-2">
                             <Button
@@ -382,7 +381,7 @@ onMount(refreshMilestoneAnswerSessions);
                                     aria-describedby="labels-csv-label"
                             >
                                 <FileImportSolid />
-                                {labelsFile ? labelsFile.name : i18n.tr.admin.chooseLabelsFile || translationIds.admin.chooseLabelsFile}
+                                {labelsFile ? labelsFile.name : i18n.tr.admin.chooseLabelsFile}
                             </Button>
                             <input
                                     type="file"

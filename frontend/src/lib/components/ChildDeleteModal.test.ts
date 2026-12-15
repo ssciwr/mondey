@@ -20,9 +20,10 @@ vi.mock("#lib/client/index.ts", () => ({
 	getChildSharing: mocks.getChildSharing,
 }));
 vi.mock("$app/navigation", () => ({ goto: mocks.goto }));
-vi.mock("#lib/i18n.svelte.ts", () => ({
-	i18n: { tr: { childData: {}, childSharing: {} } },
-}));
+vi.mock("#lib/i18n.svelte.ts", async () => {
+	const { translationIds } = await import("#lib/translations.ts");
+	return { i18n: { tr: translationIds } };
+});
 
 import ChildDeleteModal from "#lib/components/ChildDeleteModal.svelte";
 import { translationIds } from "#lib/translations.ts";

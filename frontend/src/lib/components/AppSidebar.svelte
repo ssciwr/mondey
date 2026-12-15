@@ -16,7 +16,6 @@ import DarkModeChooser from "#lib/components/DarkModeChooser.svelte";
 import LocaleSidebarDropdown from "#lib/components/LocaleSidebarDropdown.svelte";
 import { alertStore } from "#lib/stores/alertStore.svelte.ts";
 import { user } from "#lib/stores/userStore.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 import { childrenPath, userDataPath } from "#lib/userData.ts";
 </script>
 
@@ -29,7 +28,7 @@ import { childrenPath, userDataPath } from "#lib/userData.ts";
     activeUrl={page.url.pathname.startsWith(childrenPath) ? childrenPath : page.url.pathname}>
         <SidebarGroup class="space-y-2 max-md:mt-8">
             {#if user.isTestAccount}
-                <SidebarItem label={i18n.tr.login.demoAccount || translationIds.login.demoAccount} spanClass="ms-3 font-bold"/>
+                <SidebarItem label={i18n.tr.login.demoAccount} spanClass="ms-3 font-bold"/>
             {:else}
                 <SidebarItem label={user.data?.email} spanClass="ms-3 font-bold truncate"/>
                 <Tooltip placement="top">{user.data?.email}</Tooltip>

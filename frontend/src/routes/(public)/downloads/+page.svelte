@@ -7,10 +7,9 @@ import { onMount } from "svelte";
 import { getPublicDocuments } from "#lib/client/sdk.gen.ts";
 import type { DocumentPublic } from "#lib/client/types.gen.ts";
 import { i18n } from "#lib/i18n.svelte.ts";
-import { translationIds } from "#lib/translations.ts";
 
 let documents = $state([] as DocumentPublic[]);
-const downloadsText = $derived(i18n.tr.downloads ?? translationIds.downloads);
+const downloadsText = $derived(i18n.tr.downloads);
 
 async function loadDocuments() {
 	const { data, error } = await getPublicDocuments();
