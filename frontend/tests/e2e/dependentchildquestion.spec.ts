@@ -36,13 +36,13 @@ test("/admin - dependent child question is shown/hidden based on the parent answ
 		await page.getByTestId("text-question-input-de").fill(text);
 		await page.getByTestId("visibility-checkbox").setChecked(true);
 		await page.selectOption('[data-testid="questionTypeSelect"]', {
-			label: "Multiple Choice",
+			label: "Auswahl",
 		});
 		// Fill every language so options_json is populated for the locale used on
 		// the child form.
 		const options = optionValues.join(";");
-		await page.getByPlaceholder("Option values").fill(options);
-		const displayedOptions = page.getByPlaceholder("Displayed options");
+		await page.getByPlaceholder("Optionswerte").fill(options);
+		const displayedOptions = page.getByPlaceholder("Angezeigte Optionen");
 		const numLanguages = await displayedOptions.count();
 		for (let i = 0; i < numLanguages; i++) {
 			await displayedOptions.nth(i).fill(options);

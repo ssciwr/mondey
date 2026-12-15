@@ -45,17 +45,10 @@ let { kind }: { kind: "user" | "child" } = $props();
 let currentOrderItems = $state([] as Array<{ id: number; text: string }>);
 let showOrderItemsModal = $state(false);
 
-let order: typeof orderUserQuestionsAdmin | typeof orderChildQuestionsAdmin =
-	$state(orderUserQuestionsAdmin);
-let questions: typeof userQuestions | typeof childQuestions =
-	$state(userQuestions);
-
-if (kind === "child") {
-	order = orderChildQuestionsAdmin;
-	questions = childQuestions;
-} else if (kind !== "user") {
-	console.log("Error, kind must be 'user' or 'child', currently is", kind);
-}
+const order = $derived(
+	kind === "child" ? orderChildQuestionsAdmin : orderUserQuestionsAdmin,
+);
+const questions = $derived(kind === "child" ? childQuestions : userQuestions);
 
 function addQuestion() {
 	currentQuestion = {
@@ -97,29 +90,32 @@ onMount(async () => {
 </script>
 
 {#if i18n.locale}
-<h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
+<div class="mb-3 flex flex-wrap items-center gap-2">
+<h3 class="me-auto text-xl font-medium text-gray-900 dark:text-white">
 	{i18n.tr.admin[`${kind}Questions`]}
+</h3>
 	<ReorderButton
 			onclick={() => {
 						currentOrderItems = questions.data.map((question) => {return {id: question.id, text: question?.text?.[i18n.locale]?.question ?? ''};});
 						showOrderItemsModal = true;
 					}}
 	/>
-</h3>
+	<AddButton onclick={addQuestion} />
+</div>
 <Table>
 	<TableHead>
-		<TableHeadCell>Question</TableHeadCell>
-		<TableHeadCell>Input type</TableHeadCell>
+		<TableHeadCell>{i18n.tr.admin.question}</TableHeadCell>
+		<TableHeadCell>{i18n.tr.admin.questionInputType}</TableHeadCell>
 		<TableHeadCell>{i18n.tr.admin.actions}</TableHeadCell>
 	</TableHead>
 	<TableBody>
 		{#each questions.data as question (question.id)}
 			<TableBodyRow>
-				<TableBodyCell>
+				<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">
 					{question?.text?.[i18n.locale]?.question}
 				</TableBodyCell>
 				<TableBodyCell>
-					{question?.component}
+					{question.component === "select" ? i18n.tr.admin.questionChoice : i18n.tr.admin.questionText}
 				</TableBodyCell>
 				<TableBodyCell>
 					<EditButton
@@ -137,13 +133,6 @@ onMount(async () => {
 				</TableBodyCell>
 			</TableBodyRow>
 		{/each}
-		<TableBodyRow>
-			<TableBodyCell></TableBodyCell>
-			<TableBodyCell></TableBodyCell>
-			<TableBodyCell>
-				<AddButton onclick={addQuestion} />
-			</TableBodyCell>
-		</TableBodyRow>
 	</TableBody>
 </Table>
 
