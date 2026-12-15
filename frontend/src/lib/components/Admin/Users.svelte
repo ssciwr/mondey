@@ -196,9 +196,9 @@ onMount(async () => {
 });
 </script>
 
-{#snippet flagCheckbox(user: UserRead, key: UserFlag)}
+{#snippet flagCheckbox(user: UserRead, key: UserFlag, label: string)}
 	<TableBodyCell>
-		<Checkbox checked={flag(user, key)} onchange={() => toggle(user, key)} />
+		<Checkbox aria-label={`${label} – ${user.email}`} checked={flag(user, key)} onchange={() => toggle(user, key)} />
 	</TableBodyCell>
 {/snippet}
 
@@ -242,6 +242,14 @@ onMount(async () => {
 		{i18n.tr.admin.userLoadError}
 		<Button size="xs" onclick={refreshUsers}>{i18n.tr.admin.userRetry}</Button>
 	</Alert>
+{:else if !pageUsers.length}
+	<div class="flex flex-wrap items-center gap-3 py-4">
+		<p role="status">{i18n.tr.admin.userNoResults}</p>
+		<Button color="alternative" onclick={() => {
+			searchTerm = "";
+			setFilter({normal: null, test: null, imported: null, role: null});
+		}}>{i18n.tr.admin.resetFilters}</Button>
+	</div>
 {:else}
 	<div class="min-w-0">
 		<Table class="min-w-full [&_th]:px-2 [&_td]:px-2 [&_td_button]:min-w-0 [&_td_button]:max-w-40 [&_td_button]:whitespace-normal" classes={{ div: "max-h-[600px] overflow-auto" }}>
@@ -261,10 +269,10 @@ onMount(async () => {
 						<TableBodyCell class="sm:sticky left-0 z-10 bg-white dark:bg-gray-800">
 							<div class="w-40 wrap-anywhere whitespace-normal">{user.email}</div>
 						</TableBodyCell>
-						{@render flagCheckbox(user, "is_active")}
-						{@render flagCheckbox(user, "is_verified")}
-						{@render flagCheckbox(user, "is_researcher")}
-						{@render flagCheckbox(user, "full_data_access")}
+						{@render flagCheckbox(user, "is_active", i18n.tr.admin.userActive)}
+						{@render flagCheckbox(user, "is_verified", i18n.tr.admin.userVerified)}
+						{@render flagCheckbox(user, "is_researcher", i18n.tr.admin.userResearcher)}
+						{@render flagCheckbox(user, "full_data_access", i18n.tr.admin.userFullDataAccess)}
 						<TableBodyCell>
 							{#if user.research_group_id > 0}
 							<Alert border={flag(user, "is_researcher")} color="gray">
@@ -277,7 +285,7 @@ onMount(async () => {
 								>{i18n.tr.admin.addResearchCode}</Button>
 							{/if}
 						</TableBodyCell>
-						{@render flagCheckbox(user, "is_superuser")}
+						{@render flagCheckbox(user, "is_superuser", i18n.tr.admin.userAdmin)}
 						<TableBodyCell>
 							<SaveButton
 								disabled={!edits[user.id] || pendingUserActions[user.id]}
