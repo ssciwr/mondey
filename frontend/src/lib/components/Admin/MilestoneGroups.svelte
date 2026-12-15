@@ -235,7 +235,7 @@ function toggleGroup(id: number) {
 		milestoneGroup={currentMilestoneGroup}
 	></EditMilestoneGroupModal>
 {/key}
-<DangerousDeleteModal bind:open={showDeleteMilestoneGroupModal} intendedConfirmCode={i18n.tr.admin.milestones}
+<DangerousDeleteModal bind:open={showDeleteMilestoneGroupModal} itemName={currentMilestoneGroup?.text[i18n.locale]?.title || currentMilestoneGroup?.text.de?.title || `#${currentMilestoneGroup?.id}`} intendedConfirmCode={i18n.tr.admin.milestones}
   deleteDryRunnableRequest={(dry_run) => currentMilestoneGroup === null ? undefined : deleteMilestoneGroupAdmin({
 		path: {
 			milestone_group_id: currentMilestoneGroup.id
@@ -253,7 +253,7 @@ function toggleGroup(id: number) {
 {/key}
 <RecalculateStatsModal bind:open={showRecalculateStatsModal}
 	prompt={i18n.tr.admin.milestoneGroupChangedRecalculatePrompt} />
-<DangerousDeleteModal bind:open={showDeleteMilestoneModal} intendedConfirmCode={i18n.tr.admin.milestone} deleteDryRunnableRequest={(dry_run) =>
+<DangerousDeleteModal bind:open={showDeleteMilestoneModal} itemName={currentMilestone?.text[i18n.locale]?.title || currentMilestone?.text.de?.title || `#${currentMilestone?.id}`} intendedConfirmCode={i18n.tr.admin.milestone} deleteDryRunnableRequest={(dry_run) =>
  currentMilestone === null ? undefined : deleteMilestone({
 		path: {
 			milestone_id: currentMilestone.id,

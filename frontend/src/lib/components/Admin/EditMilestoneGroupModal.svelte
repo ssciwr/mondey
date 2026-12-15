@@ -76,7 +76,7 @@ export async function saveChanges() {
 let saveFailed = $state(false);
 </script>
 
-<Modal title={i18n.tr.admin.edit} bind:open size="xl">
+<Modal title={`${i18n.tr.admin.milestoneGroup} – ${milestoneGroup?.id ? i18n.tr.admin.edit : i18n.tr.admin.add}`} bind:open size="xl">
 	{#if milestoneGroup}
 		{#each textKeys as textKey}
 			{@const title = i18n.tr.admin[textKey]}

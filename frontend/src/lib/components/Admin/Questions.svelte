@@ -127,6 +127,7 @@ onMount(async () => {
 					<DeleteButton
 						onclick={() => {
 							currentQuestionId = question.id;
+							currentQuestion = question;
 							showDeleteModal = true;
 						}}
 					/>
@@ -143,7 +144,7 @@ onMount(async () => {
 		question={currentQuestion}
 	/>
 {/key}
-<DangerousDeleteModal bind:open={showDeleteModal}
+<DangerousDeleteModal itemName={currentQuestion?.text?.[i18n.locale]?.question || currentQuestion?.name || `#${currentQuestionId}`} bind:open={showDeleteModal}
 					  deleteDryRunnableRequest={doDeleteQuestion}
 					  afterDelete={questions.refresh}
 					  intendedConfirmCode={i18n.tr.admin.delete}

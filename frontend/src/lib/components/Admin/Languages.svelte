@@ -93,4 +93,4 @@ async function deleteLanguageAndUpdateLanguages() {
 	</TableBody>
 </Table>
 
-<DeleteModal bind:open={showDeleteModal} onclick={deleteLanguageAndUpdateLanguages}></DeleteModal>
+<DeleteModal itemName={ISO6391.getNativeName(currentLanguageId)} bind:open={showDeleteModal} onclick={deleteLanguageAndUpdateLanguages}></DeleteModal>
