@@ -166,6 +166,7 @@ export const translationIds = {
 			"Meilensteingruppen-Feedback ausblenden (Bereiche)",
 		hideAllFeedback:
 			"Alle Feedback ausblenden (Feedback-System vollständig deaktivieren)",
+		feedbackLoadError: "Die Einstellungen konnten nicht geladen werden.",
 		feedbackConfigurationNote: "Gespeichert",
 		milestone: "Meilenstein",
 		milestoneId: "Meilenstein-ID",
