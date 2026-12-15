@@ -110,7 +110,7 @@ function toggleGroup(id: number) {
 
 {#if i18n.locale}
 {#if milestoneGroups.data}
-	<Table>
+	<Table class="max-sm:[&_td]:px-1 max-sm:[&_th]:px-2">
 		<TableHead>
 			<TableHeadCell colspan={4}>{i18n.tr.admin.milestoneGroups}</TableHeadCell>
 		</TableHead>
@@ -130,10 +130,10 @@ function toggleGroup(id: number) {
 							{#if expanded}<ChevronUpOutline />{:else}<ChevronDownOutline />{/if}
 						</button>
 					</TableBodyCell>
-					<TableBodyCell class="px-2">
+					<TableBodyCell class="px-2 max-sm:hidden">
 						{@render thumbnail(milestoneGroupImageUrl(milestoneGroup.id))}
 					</TableBodyCell>
-					<TableBodyCell class="min-w-32 whitespace-normal wrap-anywhere px-2 text-gray-900 dark:text-gray-100">
+					<TableBodyCell class="sm:min-w-32 whitespace-normal wrap-anywhere px-2 text-gray-900 dark:text-gray-100">
 						{groupTitle}
 					</TableBodyCell>
 					<TableBodyCell>
@@ -155,22 +155,21 @@ function toggleGroup(id: number) {
 				</TableBodyRow>
 				{#if expanded}
 					<TableBodyRow class="bg-primary-50 dark:bg-primary-900">
-						<TableBodyCell></TableBodyCell>
-						<TableBodyCell colspan={3}>
+						<TableBodyCell colspan={4} class="sm:ps-16">
 							<Table>
 								<TableHead>
-									<TableHeadCell colspan={4}>{i18n.tr.admin.milestones}</TableHeadCell>
+									<TableHeadCell colspan={3}>{i18n.tr.admin.milestones}</TableHeadCell>
 								</TableHead>
 								<TableBody>
 									{#each milestoneGroup.milestones as milestone (milestone.id)}
 										{@const milestoneTitle = milestone?.text[i18n.locale]?.title}
 										<TableBodyRow>
-											<TableBodyCell>
+											<TableBodyCell class="max-sm:hidden">
 												{#if milestone?.images?.length}
 													{@render thumbnail(`${import.meta.env.VITE_MONDEY_API_URL}/static/m/${milestone.images[0].id}.webp`)}
 												{/if}
 											</TableBodyCell>
-											<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">{milestoneTitle}</TableBodyCell>
+											<TableBodyCell class="sm:min-w-40 whitespace-normal wrap-anywhere">{milestoneTitle}</TableBodyCell>
 											<TableBodyCell>
 												<EditButton
 													dataTestid={`edit-milestone-${milestone.id}`}
@@ -191,9 +190,7 @@ function toggleGroup(id: number) {
 										</TableBodyRow>
 									{/each}
 									<TableBodyRow>
-										<TableBodyCell></TableBodyCell>
-										<TableBodyCell></TableBodyCell>
-										<TableBodyCell>
+										<TableBodyCell colspan={3} class="text-end whitespace-normal">
 											<ReorderButton
 													onclick={(event: Event) => {
 														event.stopPropagation();
@@ -211,10 +208,7 @@ function toggleGroup(id: number) {
 				{/if}
 			{/each}
 			<TableBodyRow>
-				<TableBodyCell></TableBodyCell>
-				<TableBodyCell></TableBodyCell>
-				<TableBodyCell></TableBodyCell>
-				<TableBodyCell>
+				<TableBodyCell colspan={4} class="text-end whitespace-normal">
 					<ReorderButton
 							onclick={(event: Event) => {
 								event.stopPropagation();
