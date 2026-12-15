@@ -15,6 +15,8 @@ let translations: Record<string, TranslationSections> = $state({});
 
 let missing_translations: Array<string> = $state([] as Array<string>);
 let open_edit_translation_modal = $state(false);
+let saveFailed = $state(false);
+let loaded = $state(false);
 
 async function getTranslations() {
 	await i18n.load();
@@ -60,21 +62,21 @@ async function getTranslations() {
 	}
 	missing_translations = Array.from(missing_translations_set);
 	open_edit_translation_modal = missing_translations.length > 0;
+	loaded = true;
 }
 
 async function saveChanges() {
+	saveFailed = false;
 	for (const lang_id of Object.keys(translations)) {
-		const { data, error } = await updateI18N({
+		const { error } = await updateI18N({
 			body: translations[lang_id],
 			path: {
 				language_id: lang_id,
 			},
 		});
 		if (error) {
-			console.log(error);
-			return;
+			throw error;
 		}
-		console.log(data);
 	}
 	await getTranslations();
 }
@@ -83,6 +85,7 @@ onMount(() => getTranslations());
 </script>
 
 <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.translations}</h3>
+{#if loaded}
 <Accordion flush>
 	{#each Object.entries(translationIds) as [section_key, section]}
 		<AccordionItem>
@@ -92,8 +95,8 @@ onMount(() => getTranslations());
 			</span>
 			{/snippet}
 			{#each Object.keys(section) as item_key}
-				<div class="m-2 mb-4 rounded-md border p-2">
-					<Label class="mb-2">{item_key}</Label>
+				<div class="m-2 mb-4 rounded-md border border-gray-300 p-2 dark:border-gray-600">
+					<Label class="mb-2 wrap-anywhere">{item_key}</Label>
 					{#each i18n.locales as lang}
 						<div class="mb-1">
 							<InputAutoTranslate bind:value={translations[lang][section_key][item_key]}
@@ -103,11 +106,20 @@ onMount(() => getTranslations());
 					{/each}
 				</div>
 			{/each}
-			<div class="my-2 content-center">
-				<SaveButton onclick={saveChanges} />
-			</div>
 		</AccordionItem>
 	{/each}
 </Accordion>
+<div class="translation-save sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 bg-white py-2 dark:border-gray-700 dark:bg-gray-800">
+	{#if saveFailed}<span role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</span>{/if}
+	<SaveButton onclick={() => saveChanges().catch(() => {saveFailed = true;})} />
+</div>
+{/if}
 
 <EditTranslationModal bind:open={open_edit_translation_modal} bind:translations={translations} missing_translations={missing_translations} onsave={saveChanges}/>
+
+<style>
+	/* Let the save bar follow the viewport when the document scrolls. */
+	:global(.main-content):has(.translation-save) {
+		overflow: visible;
+	}
+</style>
