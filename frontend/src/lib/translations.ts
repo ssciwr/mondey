@@ -310,6 +310,7 @@ export const translationIds = {
 		meanAnswerRelevantMax: "Obergrenze (Ø Antwort)",
 		meanAnswerShort: "Ø",
 		minRelevantAgeMargin: "Mindestabstand zum Erwartungsalter (Monate)",
+		noAgeEstimate: "Keine Schätzung möglich",
 		noCurveFit: "Kein Fit",
 		answersCount: "Antworten",
 		invalidMeanAnswer:

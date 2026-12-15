@@ -168,7 +168,7 @@ async function saveNewExpectedAges() {
     <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
         {i18n.tr.admin.expectedAge}
     </h3>
-    <div class="mb-3 grid gap-4 lg:grid-cols-2">
+    <div class="mb-3 grid gap-4 xl:grid-cols-2">
         <div>
             <h4 class="mb-2 text-base font-medium text-gray-900 dark:text-white">{i18n.tr.admin.ageCurveParams}</h4>
             <div class="grid sm:grid-cols-2 gap-3">
@@ -194,10 +194,10 @@ async function saveNewExpectedAges() {
                 </Label>
             </div>
             {#each validation.errors as error}
-                <p class="mt-2 text-sm text-red-600 dark:text-red-500">{error}</p>
+                <p class="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>
             {/each}
             {#if calculateError}
-                <p class="mt-2 text-sm text-red-600 dark:text-red-500">{calculateError}</p>
+                <p class="mt-2 text-sm text-red-700 dark:text-red-300">{calculateError}</p>
             {/if}
         </div>
         <div>
@@ -213,14 +213,16 @@ async function saveNewExpectedAges() {
         <div class="grid grid-rows-2">
             <Button class={buttonClasses.primary} disabled={!validation.valid} onclick={getNewExpectedAges}>
                 <RefreshOutline class="me-2 h-5 w-5"/> {i18n.tr.admin.recalculateExpectedAge}</Button>
-            <div class="m-2">
-                <Progressbar labelInside progress={calculateProgress} size="h-4"/>
+            <div class="m-2 flex items-center gap-2 text-sm tabular-nums">
+                <Progressbar class="flex-1" progress={calculateProgress}/>
+                <span>{Math.round(calculateProgress)}%</span>
             </div>
         </div>
         <div class="grid grid-rows-2">
             <SaveButton disabled={calculateProgress < 100} onclick={saveNewExpectedAges}/>
-            <div class="m-2">
-                <Progressbar labelInside color="green" progress={saveProgress} size="h-4"/>
+            <div class="m-2 flex items-center gap-2 text-sm tabular-nums">
+                <Progressbar class="flex-1" color="green" progress={saveProgress}/>
+                <span>{Math.round(saveProgress)}%</span>
             </div>
         </div>
     </div>
@@ -237,23 +239,20 @@ async function saveNewExpectedAges() {
                 {#each milestoneGroup.milestones as milestone (milestone.id)}
                     {@const milestoneTitle = `${groupTitle} / ${milestone.text[i18n.locale].title}`}
                     {@const newAges = expectedAges?.[milestone.id]}
-                    {@const newExpectedAge = newAges?.expected_age ?? '-'}
-                    {@const newRelevantAgeMin = newAges?.relevant_age_min ?? '-'}
-                    {@const newRelevantAgeMax = newAges?.relevant_age_max ?? '-'}
+                    {@const estimate = !newAges ? "—" : newAges.curve_fit_ok
+                        ? `${newAges.expected_age} [${newAges.relevant_age_min}–${newAges.relevant_age_max}]`
+                        : `${i18n.tr.admin.noAgeEstimate} (${newAges.curve_n_answers} ${i18n.tr.admin.answersCount})`}
                     <TableBodyRow>
                         <TableBodyCell>{milestoneTitle}</TableBodyCell>
                         <TableBodyCell>{milestone.expected_age_months} [{milestone.relevant_age_min}-{milestone.relevant_age_max}]</TableBodyCell>
+                        <TableBodyCell>{estimate}</TableBodyCell>
                         <TableBodyCell>
-                            {#if newAges && !newAges.curve_fit_ok}
-                                <!-- no age curve could be fitted, so there is no automatic estimate and
-                                     the ages set on the milestone are left as they are -->
-                                <span class="text-gray-500 dark:text-gray-400">{i18n.tr.admin.noCurveFit} ({newAges.curve_n_answers} {i18n.tr.admin.answersCount})</span>
-                            {:else}
-                                {newExpectedAge} [{newRelevantAgeMin}-{newRelevantAgeMax}]
-                            {/if}
+                            <Button disabled={!newAges} onclick={() => {
+                                currentMilestone = milestone;
+                                currentTitle = `${milestoneTitle} – ${i18n.tr.admin.newExpectedAge}: ${estimate}`;
+                                showMilestoneExpectedAgeModal = true;
+                            }}>{i18n.tr.admin.data}</Button>
                         </TableBodyCell>
-                        <Button class="m-2" disabled={!newAges}
-                                onclick={() => {currentMilestone = milestone; currentTitle = `${milestoneTitle} ${i18n.tr.admin.newExpectedAge}: ${newExpectedAge}m [${newRelevantAgeMin}m-${newRelevantAgeMax}m]`; showMilestoneExpectedAgeModal = true;}}>{i18n.tr.admin.data}</Button>
                     </TableBodyRow>
                 {/each}
             {/each}
