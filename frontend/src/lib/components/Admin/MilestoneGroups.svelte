@@ -12,6 +12,7 @@ import {
 } from "flowbite-svelte";
 import ChevronDownOutline from "flowbite-svelte-icons/ChevronDownOutline.svelte";
 import ChevronUpOutline from "flowbite-svelte-icons/ChevronUpOutline.svelte";
+import ImageOutline from "flowbite-svelte-icons/ImageOutline.svelte";
 import {
 	deleteMilestone,
 	deleteMilestoneGroupAdmin,
@@ -92,7 +93,20 @@ function addMilestone(group_id: number) {
 	};
 	showEditMilestoneModal = true;
 }
+function toggleGroup(id: number) {
+	void updateView({ group: openGroupId === id ? null : id }, true);
+}
 </script>
+
+{#snippet thumbnail(src: string)}
+	<div class="relative grid size-12 place-items-center rounded-md bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300">
+		<ImageOutline aria-hidden="true" />
+		<img {src} alt="" width="48" height="48"
+			class="absolute inset-0 size-full rounded-md bg-gray-100 object-contain dark:bg-gray-700"
+			onerror={(event) => { event.currentTarget.setAttribute("hidden", ""); }}
+			onload={(event) => { event.currentTarget.removeAttribute("hidden"); }} />
+	</div>
+{/snippet}
 
 {#if i18n.locale}
 {#if milestoneGroups.data}
@@ -103,29 +117,23 @@ function addMilestone(group_id: number) {
 		<TableBody>
 			{#each milestoneGroups.data as milestoneGroup (milestoneGroup.id)}
 				{@const groupTitle = milestoneGroup.text[i18n.locale]?.title}
+				{@const expanded = openGroupId === milestoneGroup.id}
 				<TableBodyRow
-					onclick={() => {
-						void updateView({ group: openGroupId === milestoneGroup.id ? null : milestoneGroup.id }, true);
-					}}
-					class={`${openGroupId === null || openGroupId === milestoneGroup.id ? 'opacity-100' : 'opacity-25'} ${openGroupId === milestoneGroup.id ? 'bg-blue-100' : ''}`}
+					onclick={() => toggleGroup(milestoneGroup.id)}
+					class={expanded ? "cursor-pointer bg-primary-50 dark:bg-primary-900" : "cursor-pointer text-gray-800 dark:text-gray-100"}
 				>
-					<TableBodyCell>
-						{#if openGroupId === milestoneGroup.id}
-							<ChevronUpOutline />
-						{:else}
-							<ChevronDownOutline />
-						{/if}
+					<TableBodyCell class="px-2">
+						<button type="button" class="grid size-11 cursor-pointer place-items-center rounded-lg text-primary-800 hover:bg-primary-100 dark:text-primary-200 dark:hover:bg-gray-700"
+							aria-label={groupTitle || `${i18n.tr.admin.milestoneGroup} ${milestoneGroup.id}`}
+							aria-expanded={expanded}
+							onclick={(event) => {event.stopPropagation(); toggleGroup(milestoneGroup.id);}}>
+							{#if expanded}<ChevronUpOutline />{:else}<ChevronDownOutline />{/if}
+						</button>
 					</TableBodyCell>
-					<TableBodyCell>
-						<img
-							src={milestoneGroupImageUrl(milestoneGroup.id)}
-							width="64"
-							height="64"
-							alt={groupTitle}
-							class="p-2"
-						/>
+					<TableBodyCell class="px-2">
+						{@render thumbnail(milestoneGroupImageUrl(milestoneGroup.id))}
 					</TableBodyCell>
-					<TableBodyCell>
+					<TableBodyCell class="min-w-32 whitespace-normal wrap-anywhere px-2 text-gray-900 dark:text-gray-100">
 						{groupTitle}
 					</TableBodyCell>
 					<TableBodyCell>
@@ -145,8 +153,8 @@ function addMilestone(group_id: number) {
 						/>
 					</TableBodyCell>
 				</TableBodyRow>
-				{#if openGroupId === milestoneGroup.id}
-					<TableBodyRow class="bg-blue-100">
+				{#if expanded}
+					<TableBodyRow class="bg-primary-50 dark:bg-primary-900">
 						<TableBodyCell></TableBodyCell>
 						<TableBodyCell colspan={3}>
 							<Table>
@@ -159,16 +167,10 @@ function addMilestone(group_id: number) {
 										<TableBodyRow>
 											<TableBodyCell>
 												{#if milestone?.images?.length}
-													<img
-														src={`${import.meta.env.VITE_MONDEY_API_URL}/static/m/${milestone.images[0].id}.webp`}
-														width="64"
-														height="64"
-														alt={milestoneTitle}
-														class="p-2"
-													/>
+													{@render thumbnail(`${import.meta.env.VITE_MONDEY_API_URL}/static/m/${milestone.images[0].id}.webp`)}
 												{/if}
 											</TableBodyCell>
-											<TableBodyCell>{milestoneTitle}</TableBodyCell>
+											<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">{milestoneTitle}</TableBodyCell>
 											<TableBodyCell>
 												<EditButton
 													dataTestid={`edit-milestone-${milestone.id}`}
