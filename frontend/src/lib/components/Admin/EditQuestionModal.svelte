@@ -42,12 +42,12 @@ let {
 }: {
 	open: boolean;
 	question: UserQuestionAdmin | ChildQuestionAdmin | undefined;
-	kind: string;
+	kind: "user" | "child";
 } = $props();
 let preview_lang = $state("de");
 let preview_answer = $state("");
 let options = $derived.by(() => {
-	let opts = [{ value: "", name: "No free text option" }];
+	let opts = [{ value: "", name: i18n.tr.admin.questionNoFreeText }];
 	if (!question || !question.options) {
 		return opts;
 	}
@@ -65,10 +65,10 @@ const questionsStore = $derived(
 	kind === "user" ? userQuestions : childQuestions,
 );
 
-const inputTypes: Array<SelectOptionType<string>> = [
-	{ value: "textarea", name: "Text" },
-	{ value: "select", name: "Multiple Choice" },
-];
+const inputTypes: Array<SelectOptionType<string>> = $derived([
+	{ value: "textarea", name: i18n.tr.admin.questionText },
+	{ value: "select", name: i18n.tr.admin.questionChoice },
+]);
 
 // candidate parent questions: other multiple-choice questions of the same
 // kind (a question can only depend on the answer to a select question)
@@ -81,7 +81,10 @@ let parentQuestionOptions = $derived([
 	{ value: null, name: i18n.tr.admin.questionDependencyNone },
 	...parentQuestions.map((q) => ({
 		value: q.id,
-		name: q?.text?.[preview_lang]?.question || q.name || `Question ${q.id}`,
+		name:
+			q?.text?.[preview_lang]?.question ||
+			q.name ||
+			`${i18n.tr.admin.question} ${q.id}`,
 	})),
 ]);
 let selectedParent = $derived(
@@ -164,11 +167,11 @@ async function saveChanges() {
 let saveFailed = $state(false);
 </script>
 
-<Modal title="Edit user question" bind:open outsideclose={false}>
+<Modal size="xl" title={`${i18n.tr.admin[`${kind}Questions`]} – ${question?.id ? i18n.tr.admin.edit : i18n.tr.admin.add}`} bind:open outsideclose={false}>
 	{#if question && question.text}
 		<div>
-			<div class="flex flex-row items-center">
-				<div class="mr-5 grow">
+			<div class="grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div class="min-w-0">
 					<div class="mb-5">
 						<Label class="mb-2">{i18n.tr.admin.name}</Label>
 						<Input bind:value={question.name} placeholder={i18n.tr.admin.name}/>
@@ -189,7 +192,7 @@ let saveFailed = $state(false);
 						{/each}
 					</div>
 					<div class="mb-5">
-						<Label class="mb-2">Input type</Label>
+						<Label class="mb-2">{i18n.tr.admin.questionInputType}</Label>
 						<Select
 							data-testid="questionTypeSelect"
 							class="mt-2"
@@ -200,16 +203,14 @@ let saveFailed = $state(false);
 					</div>
 					{#if question.component === "select"}
 						<div class="mb-5">
-							<Label class="mb-2">Options</Label>
+							<Label class="mb-2">{i18n.tr.admin.selectOptions}</Label>
 							<div class="mb-1">
-								<ButtonGroup class="w-full">
-									<InputAddon>Option values (separate with ";" - like "Option A;Option B")</InputAddon>
-									<Textarea
-										bind:value={question.options}
-										oninput={updateOptionsJson}
-										placeholder="Option values"
-									/>
-								</ButtonGroup>
+								<p class="mb-1 text-sm">{i18n.tr.admin.questionOptionsHint}</p>
+								<Textarea
+									bind:value={question.options}
+									oninput={updateOptionsJson}
+									placeholder={i18n.tr.admin.questionValues}
+								/>
 							</div>
 							{#each Object.values(question.text) as text}
 								<div class="mb-1">
@@ -218,13 +219,13 @@ let saveFailed = $state(false);
 										<Textarea
 											bind:value={text.options}
 											oninput={updateOptionsJson}
-											placeholder="Displayed options"
+											placeholder={i18n.tr.admin.questionDisplayedOptions}
 										/>
 									</ButtonGroup>
 								</div>
 							{/each}
 							<div class="mb-1">
-							<Label class="mb-2">Free text Option</Label>
+							<Label class="mb-2">{i18n.tr.admin.questionFreeText}</Label>
 							<Select
 									class="mt-2"
 									items={options}
@@ -282,7 +283,7 @@ let saveFailed = $state(false);
 				<div>
 					<Card>
 						<div class="mb-5">
-							<Label class="mb-2">Preview</Label>
+							<Label class="mb-2">{i18n.tr.admin.questionPreview}</Label>
 							<div class="flex flex-row">
 								<ButtonGroup class="mb-2 mr-2">
 									{#each i18n.locales as lang_id}
@@ -296,10 +297,10 @@ let saveFailed = $state(false);
 									{/each}
 								</ButtonGroup>
 							</div>
-							<Card class="mb-4 bg-blue-300">
+							<Card class="mb-4 bg-gray-50 p-3 dark:bg-gray-900">
 								<InputPreview data={question} lang={preview_lang} bind:answer={preview_answer}/>
 							</Card>
-							<Label class="mb-2">Generated answer:</Label>
+							<Label class="mb-2">{i18n.tr.admin.questionAnswer}</Label>
 							<Badge large border color="gray">{preview_answer}</Badge
 							>
 						</div>
