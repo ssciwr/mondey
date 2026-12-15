@@ -145,8 +145,7 @@ onMount(() => {
 	{#if !documents.length}
 		<p class="py-4 text-gray-700 dark:text-gray-300">{i18n.tr.admin.noDocumentsFound}</p>
 	{:else}
-		<div>
-		<Table class="w-full min-w-full">
+		<Table>
 		<TableHead>
 			<TableHeadCell>{i18n.tr.admin.title}</TableHeadCell>
 			<TableHeadCell>{i18n.tr.admin.desc}</TableHeadCell>
@@ -157,14 +156,14 @@ onMount(() => {
 			{#each documents as document}
 				{@const description = document.description ?? ''}
 				<TableBodyRow>
-					<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere"><div class="mb-1">{document.title}</div><Button
+					<TableBodyCell class="min-w-52 whitespace-normal wrap-anywhere"><div class="mb-1">{document.title}</div><Button
 							size="xs"
-							color="blue"
+							color="primary"
 							href={`${import.meta.env.VITE_MONDEY_API_URL}/static/documents/${document.id}.pdf`}
 							download={`${document.filename}`}
 							target="_blank"
 							title={i18n.tr.admin.download}
-							class="max-w-full"
+							class="whitespace-nowrap"
 					>
 						<DownloadOutline class="w-4 h-4 mr-1" />
 						{i18n.tr.admin.download}
@@ -179,7 +178,6 @@ onMount(() => {
 			{/each}
 		</TableBody>
 		</Table>
-	</div>
 	{/if}
 </div>
 
@@ -203,7 +201,7 @@ onMount(() => {
 		</div>
 	</div>
 	{#snippet footer()}
-		<Button color="green" disabled={!uploadFile || !newDocument.title} onclick={uploadDocument}>
+		<Button disabled={!uploadFile || !newDocument.title} onclick={uploadDocument}>
 			{i18n.tr.admin.upload}
 		</Button>
 		<Button color="alternative" onclick={() => showAddModal = false}>{i18n.tr.admin.cancel}</Button>
@@ -222,7 +220,7 @@ onMount(() => {
 		</div>
 	</div>
 	{#snippet footer()}
-		<Button color="green" onclick={updateSelectedDocument}>{i18n.tr.admin.update}</Button>
+		<Button onclick={updateSelectedDocument}>{i18n.tr.admin.update}</Button>
 		<Button color="alternative" onclick={() => showEditModal = false}>{i18n.tr.admin.cancel}</Button>
 	{/snippet}
 </Modal>
