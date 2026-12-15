@@ -3,6 +3,7 @@
 <script lang="ts">
 import { Button, Input, Label, Modal, Select } from "flowbite-svelte";
 import {
+	createMilestone,
 	deleteMilestoneImage,
 	updateMilestone,
 	uploadMilestoneImage,
@@ -63,15 +64,18 @@ async function saveChanges(): Promise<boolean> {
 	if (!milestone || selectedGroupId === null) {
 		return false;
 	}
-	const groupChanged =
-		initialGroupId !== null && selectedGroupId !== initialGroupId;
-	const { error } = await updateMilestone({
-		body: { ...milestone, group_id: selectedGroupId },
-	});
-	if (error) {
-		console.log(error);
+	const groupChanged = milestone.id !== 0 && selectedGroupId !== initialGroupId;
+	const body = { ...milestone, group_id: selectedGroupId };
+	const { data } = milestone.id
+		? await updateMilestone({ body })
+		: await createMilestone({
+				path: { milestone_group_id: selectedGroupId },
+				body,
+			});
+	if (!data) {
 		return false;
 	}
+	Object.assign(milestone, data);
 
 	// The milestone update is already committed. Synchronize the store and report a move before
 	// attempting image uploads, whose failure must not hide the persisted group change.
@@ -113,6 +117,7 @@ async function deleteMilestoneImageAndUpdate() {
 		await milestoneGroups.refresh();
 	}
 }
+let saveFailed = $state(false);
 </script>
 
 <Modal title={i18n.tr.admin.edit} bind:open size="xl">
@@ -171,8 +176,10 @@ async function deleteMilestoneImageAndUpdate() {
         </div>
     {/if}
     {#snippet footer()}
+		{#if saveFailed}<p role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</p>{/if}
 		<SaveButton onclick={async () => {
-			if (await saveChanges()) {
+			saveFailed = !(await saveChanges());
+			if (!saveFailed) {
 				open = false;
 			}
 		}}/>

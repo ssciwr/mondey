@@ -12,9 +12,6 @@ import {
 
 import { onMount } from "svelte";
 import {
-	createChild,
-	createChildQuestion,
-	createUserQuestion,
 	deleteChildQuestion,
 	deleteUserQuestion,
 	orderChildQuestionsAdmin,
@@ -48,31 +45,34 @@ let { kind }: { kind: "user" | "child" } = $props();
 let currentOrderItems = $state([] as Array<{ id: number; text: string }>);
 let showOrderItemsModal = $state(false);
 
-let create: typeof createUserQuestion | typeof createChildQuestion =
-	$state(createUserQuestion);
 let order: typeof orderUserQuestionsAdmin | typeof orderChildQuestionsAdmin =
 	$state(orderUserQuestionsAdmin);
 let questions: typeof userQuestions | typeof childQuestions =
 	$state(userQuestions);
 
 if (kind === "child") {
-	create = createChildQuestion;
 	order = orderChildQuestionsAdmin;
 	questions = childQuestions;
 } else if (kind !== "user") {
 	console.log("Error, kind must be 'user' or 'child', currently is", kind);
 }
 
-async function addQuestion() {
-	const { data, error } = await create();
-	if (error) {
-		console.log(error);
-		currentQuestion = undefined;
-	} else {
-		await questions.refresh();
-		currentQuestion = data;
-		showEditQuestionModal = true;
-	}
+function addQuestion() {
+	currentQuestion = {
+		id: 0,
+		component: "select",
+		options: "",
+		additional_option: "",
+		required: false,
+		visibility: false,
+		text: Object.fromEntries(
+			i18n.locales.map((lang_id) => [
+				lang_id,
+				{ lang_id, question: "", options: "" },
+			]),
+		),
+	};
+	showEditQuestionModal = true;
 }
 
 function doDeleteQuestion(dry_run = true) {

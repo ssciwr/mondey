@@ -56,13 +56,25 @@ def create_router() -> APIRouter:
         return milestone_groups
 
     @router.post("/milestone-groups/", response_model=MilestoneGroupAdmin)
-    def create_milestone_group_admin(session: SessionDep):
+    def create_milestone_group_admin(
+        session: SessionDep, draft: MilestoneGroupAdmin | None = None
+    ):
         db_milestone_group = MilestoneGroup()
-        add(session, db_milestone_group)
-        for language in session.exec(select(Language)).all():
-            session.add(
-                MilestoneGroupText(group_id=db_milestone_group.id, lang_id=language.id)
+        if draft:
+            db_milestone_group.sqlmodel_update(
+                draft.model_dump(exclude={"id", "text", "milestones"})
             )
+        session.add(db_milestone_group)
+        session.flush()
+        for language in session.exec(select(Language)).all():
+            text = MilestoneGroupText(
+                group_id=db_milestone_group.id, lang_id=language.id
+            )
+            if draft and language.id in draft.text:
+                text.sqlmodel_update(
+                    draft.text[language.id].model_dump(exclude={"group_id", "lang_id"})
+                )
+            session.add(text)
         session.commit()
         session.refresh(db_milestone_group)
         return db_milestone_group
@@ -131,13 +143,27 @@ def create_router() -> APIRouter:
         return {"ok": True}
 
     @router.post("/milestones/{milestone_group_id}", response_model=MilestoneAdmin)
-    def create_milestone(session: SessionDep, milestone_group_id: int):
+    def create_milestone(
+        session: SessionDep,
+        milestone_group_id: int,
+        draft: MilestoneAdmin | None = None,
+    ):
         db_milestone = Milestone(group_id=milestone_group_id)
-        add(session, db_milestone)
-        for language in session.exec(select(Language)).all():
-            session.add(
-                MilestoneText(milestone_id=db_milestone.id, lang_id=language.id)
+        if draft:
+            db_milestone.sqlmodel_update(
+                draft.model_dump(exclude={"id", "text", "group_id", "images"})
             )
+        session.add(db_milestone)
+        session.flush()
+        for language in session.exec(select(Language)).all():
+            text = MilestoneText(milestone_id=db_milestone.id, lang_id=language.id)
+            if draft and language.id in draft.text:
+                text.sqlmodel_update(
+                    draft.text[language.id].model_dump(
+                        exclude={"milestone_id", "lang_id"}
+                    )
+                )
+            session.add(text)
         session.commit()
         session.refresh(db_milestone)
         return db_milestone

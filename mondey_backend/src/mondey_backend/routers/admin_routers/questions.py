@@ -34,13 +34,25 @@ def create_router() -> APIRouter:
         return user_questions
 
     @router.post("/user-questions/", response_model=UserQuestionAdmin)
-    def create_user_question(session: SessionDep):
+    def create_user_question(
+        session: SessionDep, draft: UserQuestionAdmin | None = None
+    ):
         user_question = UserQuestion()
-        add(session, user_question)
+        if draft:
+            user_question.sqlmodel_update(draft.model_dump(exclude={"id", "text"}))
+        session.add(user_question)
+        session.flush()
         for language in session.exec(select(Language)).all():
-            session.add(
-                UserQuestionText(user_question_id=user_question.id, lang_id=language.id)
+            text = UserQuestionText(
+                user_question_id=user_question.id, lang_id=language.id
             )
+            if draft and language.id in draft.text:
+                text.sqlmodel_update(
+                    draft.text[language.id].model_dump(
+                        exclude={"user_question_id", "lang_id"}
+                    )
+                )
+            session.add(text)
         session.commit()
         session.refresh(user_question)
         return user_question
@@ -101,16 +113,24 @@ def create_router() -> APIRouter:
 
     @router.post("/child-questions/", response_model=ChildQuestionAdmin)
     def create_child_question(
-        session: SessionDep,
+        session: SessionDep, draft: ChildQuestionAdmin | None = None
     ):
         child_question = ChildQuestion()
-        add(session, child_question)
+        if draft:
+            child_question.sqlmodel_update(draft.model_dump(exclude={"id", "text"}))
+        session.add(child_question)
+        session.flush()
         for language in session.exec(select(Language)).all():
-            session.add(
-                ChildQuestionText(
-                    child_question_id=child_question.id, lang_id=language.id
-                )
+            text = ChildQuestionText(
+                child_question_id=child_question.id, lang_id=language.id
             )
+            if draft and language.id in draft.text:
+                text.sqlmodel_update(
+                    draft.text[language.id].model_dump(
+                        exclude={"child_question_id", "lang_id"}
+                    )
+                )
+            session.add(text)
         session.commit()
         session.refresh(child_question)
         return child_question

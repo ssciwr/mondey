@@ -13,8 +13,6 @@ import {
 import ChevronDownOutline from "flowbite-svelte-icons/ChevronDownOutline.svelte";
 import ChevronUpOutline from "flowbite-svelte-icons/ChevronUpOutline.svelte";
 import {
-	createMilestone,
-	createMilestoneGroupAdmin,
 	deleteMilestone,
 	deleteMilestoneGroupAdmin,
 	orderMilestoneGroupsAdmin,
@@ -60,31 +58,38 @@ let currentOrderEndpoint = $state(orderMilestonesAdmin);
 let currentOrderItems = $state([] as Array<{ id: number; text: string }>);
 let showOrderItemsModal = $state(false);
 
-async function addMilestoneGroup() {
-	const { data, error } = await createMilestoneGroupAdmin();
-	if (error || data === undefined) {
-		console.log(error);
-		currentMilestoneGroup = null;
-		return;
-	}
-	console.log(data);
-	currentMilestoneGroup = data;
-	await milestoneGroups.refresh();
-	void updateView({ group: null }, true);
+function addMilestoneGroup() {
+	currentMilestoneGroup = {
+		id: 0,
+		order: 0,
+		milestones: [],
+		text: Object.fromEntries(
+			i18n.locales.map((lang_id) => [
+				lang_id,
+				{ lang_id, title: "", desc: "" },
+			]),
+		),
+	};
 	showEditMilestoneGroupModal = true;
 }
 
-async function addMilestone(milestoneGroupId: number) {
-	const { data, error } = await createMilestone({
-		path: { milestone_group_id: milestoneGroupId },
-	});
-	if (error) {
-		console.log(error);
-		currentMilestone = null;
-		return;
-	}
-	console.log(data);
-	currentMilestone = data;
+function addMilestone(group_id: number) {
+	currentMilestone = {
+		id: 0,
+		group_id,
+		order: 0,
+		images: [],
+		name: "",
+		expected_age_months: 12,
+		relevant_age_min: 6,
+		relevant_age_max: 18,
+		text: Object.fromEntries(
+			i18n.locales.map((lang_id) => [
+				lang_id,
+				{ lang_id, title: "", desc: "", obs: "", help: "", importance: "" },
+			]),
+		),
+	};
 	showEditMilestoneModal = true;
 }
 </script>
