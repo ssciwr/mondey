@@ -113,7 +113,7 @@ onMount(async () => {
 		<TableHeadCell>{i18n.tr.admin.actions}</TableHeadCell>
 	</TableHead>
 	<TableBody>
-		{#each questions.data as question, groupIndex (question.id)}
+		{#each questions.data as question (question.id)}
 			<TableBodyRow>
 				<TableBodyCell>
 					{question?.text?.[i18n.locale]?.question}
@@ -124,7 +124,7 @@ onMount(async () => {
 				<TableBodyCell>
 					<EditButton
 						onclick={() => {
-							currentQuestion = questions.data[groupIndex];
+							currentQuestion = $state.snapshot(question);
 							showEditQuestionModal = true;
 						}}
 					/>
