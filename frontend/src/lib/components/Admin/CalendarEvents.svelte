@@ -234,8 +234,8 @@ onMount(() => {
 	<AlertMessage message={error} isError={true} />
 {:else}
 	<div class="space-y-4">
-		<div class="flex justify-between items-center">
-			<h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.calendarEvents}</h3>
+		<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+			<h3 class="wrap-anywhere text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.calendarEvents}</h3>
 			<AddButton onclick={() => openEditModal()} />
 		</div>
 
@@ -245,6 +245,9 @@ onMount(() => {
 			</div>
 		{/if}
 
+		{#if !calendarEvents.length}
+		<p class="py-4 text-gray-700 dark:text-gray-300">{i18n.tr.admin.calendarEventsNotFound}</p>
+	{:else}
 		<Table>
 			<TableHead>
 				<TableHeadCell>{i18n.tr.admin.title}</TableHeadCell>
@@ -256,18 +259,12 @@ onMount(() => {
 			<TableBody>
 				{#each calendarEvents as calendarEvent (calendarEvent.id)}
 					<TableBodyRow>
-						<TableBodyCell>{calendarEvent.title || "—"}</TableBodyCell>
+						<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">{calendarEvent.title || "—"}</TableBodyCell>
 						<TableBodyCell>{formatDateGerman(calendarEvent.event_date)}</TableBodyCell>
-						<TableBodyCell>
-							{calendarEvent.description
-								? calendarEvent.description.length > 50
-									? calendarEvent.description.substring(0, 50) + "..."
-									: calendarEvent.description
-								: "—"}
-						</TableBodyCell>
+						<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">{calendarEvent.description || "—"}</TableBodyCell>
 						<TableBodyCell>
 							{#if calendarEvent.external_link}
-								<a href={calendarEvent.external_link} target="_blank" class="text-blue-600 hover:underline">
+								<a href={calendarEvent.external_link} target="_blank" class="text-blue-700 dark:text-blue-300 hover:underline">
 									{i18n.tr.frontpage.openLink}
 								</a>
 							{:else}
@@ -281,15 +278,10 @@ onMount(() => {
 							</span>
 						</TableBodyCell>
 					</TableBodyRow>
-				{:else}
-					<TableBodyRow>
-						<TableBodyCell colspan={5} class="text-center text-gray-500">
-							{i18n.tr.admin.calendarEventsNotFound}
-						</TableBodyCell>
-					</TableBodyRow>
 				{/each}
 			</TableBody>
 		</Table>
+	{/if}
 	</div>
 {/if}
 
@@ -311,6 +303,7 @@ onMount(() => {
 			<div>
 				<Label for="event_date" class="mb-2">{i18n.tr.admin.calendarEventDate} *</Label>
 				<Datepicker
+					placeholder={i18n.tr.admin.dateEntryFormat}
 					bind:value={editForm.event_date}
 					availableFrom={new Date()}
 					locale="de-DE"
@@ -340,7 +333,7 @@ onMount(() => {
 			</div>
 		</div>
 
-		<div class="flex justify-end space-x-2 mt-6">
+		<div class="flex flex-wrap justify-end gap-2 mt-6 max-sm:flex-col">
 			<Button color="alternative" onclick={() => (showEditModal = false)}>
 				{i18n.tr.admin.cancel}
 			</Button>

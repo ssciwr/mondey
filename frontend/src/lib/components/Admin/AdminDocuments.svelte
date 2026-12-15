@@ -137,12 +137,15 @@ onMount(() => {
 </script>
 
 <div class="space-y-4">
-	<div class="flex justify-between items-center">
-		<h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.documents}</h3>
+	<div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center">
+		<h3 class="wrap-anywhere text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.documents}</h3>
 		<AddButton onclick={() => showAddModal = true} />
 	</div>
 
-	<div class="overflow-x-scroll overflow-y-scroll min-w-full">
+	{#if !documents.length}
+		<p class="py-4 text-gray-700 dark:text-gray-300">{i18n.tr.admin.noDocumentsFound}</p>
+	{:else}
+		<div>
 		<Table class="w-full min-w-full">
 		<TableHead>
 			<TableHeadCell>{i18n.tr.admin.title}</TableHeadCell>
@@ -154,35 +157,30 @@ onMount(() => {
 			{#each documents as document}
 				{@const description = document.description ?? ''}
 				<TableBodyRow>
-					<TableBodyCell>{document.title} - <Button
+					<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere"><div class="mb-1">{document.title}</div><Button
 							size="xs"
 							color="blue"
 							href={`${import.meta.env.VITE_MONDEY_API_URL}/static/documents/${document.id}.pdf`}
 							download={`${document.filename}`}
 							target="_blank"
 							title={i18n.tr.admin.download}
-							class="ml-2"
+							class="max-w-full"
 					>
 						<DownloadOutline class="w-4 h-4 mr-1" />
 						{i18n.tr.admin.download}
 					</Button></TableBodyCell>
-					<TableBodyCell>{description.length > 15 ? description.substring(0, 15) + '...' : description}</TableBodyCell>
+					<TableBodyCell class="min-w-40 whitespace-normal wrap-anywhere">{description || "—"}</TableBodyCell>
 					<TableBodyCell>{new Date(document.created_at).toLocaleDateString()}</TableBodyCell>
 					<TableBodyCell>
 						<EditButton onclick={() => openEditModal(document)} />
 						<DeleteButton onclick={() => openDeleteModal(document)} />
 					</TableBodyCell>
 				</TableBodyRow>
-			{:else}
-				<TableBodyRow>
-					<TableBodyCell colspan={5} class="text-center text-gray-500">
-						{i18n.tr.admin.noDocumentsFound}
-					</TableBodyCell>
-				</TableBodyRow>
 			{/each}
 		</TableBody>
 		</Table>
 	</div>
+	{/if}
 </div>
 
 <Modal bind:open={showAddModal} title={i18n.tr.admin.uploadDocument} outsideclose={false}>
