@@ -66,7 +66,7 @@ const calendarEventsPromise = loadCalendarEvents();
 		{:else}
 			{#each Object.entries(eventsByYear).sort(([a], [b]) => Number(a) - Number(b)) as [year, yearEvents]}
 				<div class="space-y-4">
-					<h3 class="text-3xl font-bold text-gray-800 dark:text-gray-100 pb-4">{year}</h3>
+					<h2 class="section-heading pb-4">{year}</h2>
 
 					{#each yearEvents as calendarEvent (calendarEvent.id)}
 						<div class="flex gap-4 sm:gap-6 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-xs transition-shadow">

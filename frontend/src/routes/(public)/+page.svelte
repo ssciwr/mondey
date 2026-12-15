@@ -27,7 +27,7 @@ import { i18n } from "#lib/i18n.svelte.ts";
     <FrontPageAbout/>
 
     <section class="mt-7 space-y-6">
-        <h2 class="text-center text-2xl font-bold text-balance text-gray-700 dark:text-white">{i18n.tr.frontpageBookmarks.title}</h2>
+        <h2 class="section-heading text-center">{i18n.tr.frontpageBookmarks.title}</h2>
         <FrontPageBookmarks />
     </section>
 

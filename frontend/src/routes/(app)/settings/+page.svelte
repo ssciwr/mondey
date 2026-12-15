@@ -2,7 +2,7 @@
 
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { Button, Heading, Helper, Input, Label, Modal } from "flowbite-svelte";
+import { Button, Helper, Input, Label, Modal } from "flowbite-svelte";
 import {
 	authCookieLogin,
 	deleteCurrentUserAccount,
@@ -152,11 +152,9 @@ async function submitNewPassword() {
 
 
 <div class="m-2 p-2 flex flex-col gap-2 text-gray-700 dark:text-gray-400">
-    <Heading
-            tag="h4"
-            class="m-1 mb-3 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
-            id="changePasswordHeading">{i18n.tr.settings.changePassword}</Heading
-    >
+    <h2 class="section-heading m-1 mb-3 p-1 text-center" id="changePasswordHeading">
+        {i18n.tr.settings.changePassword}
+    </h2>
     <form
             class="mx-auto w-full flex-col space-y-6"
             onsubmit={preventDefault(submitNewPassword)}
@@ -236,11 +234,9 @@ async function submitNewPassword() {
 
     <hr class="border-gray-200 dark:border-gray-700"/>
 
-    <Heading
-            tag="h4"
-            class="mx-1 p-1 text-center font-bold tracking-tight text-gray-700 dark:text-white"
-            id="deleteAccountHeading">{i18n.tr.settings.deleteAccount}</Heading
-    >
+    <h2 class="section-heading mx-1 p-1 text-center" id="deleteAccountHeading">
+        {i18n.tr.settings.deleteAccount}
+    </h2>
     <p class="mx-2 text-center">{i18n.tr.settings.deleteAccountDescription}</p>
     <div class="mx-2 flex justify-center">
         <Button
