@@ -198,6 +198,7 @@ export const translationIds = {
 		userLoadError: "Die Benutzer konnten nicht geladen werden",
 		userNoResults: "Keine passenden Benutzer gefunden.",
 		resetFilters: "Filter zurücksetzen",
+		selectLanguage: "Sprache auswählen",
 		userRetry: "Erneut versuchen",
 		previousPage: "Zurück",
 		nextPage: "Weiter",
