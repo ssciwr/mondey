@@ -127,7 +127,7 @@ async function addMilestone(milestoneGroupId: number) {
 						<EditButton
 							onclick={(event: Event) => {
 								event.stopPropagation();
-								currentMilestoneGroup = milestoneGroup;
+								currentMilestoneGroup = $state.snapshot(milestoneGroup);
 								showEditMilestoneGroupModal = true;
 							}}
 						/>
@@ -169,7 +169,7 @@ async function addMilestone(milestoneGroupId: number) {
 													dataTestid={`edit-milestone-${milestone.id}`}
 													onclick={(event: Event) => {
 														event.stopPropagation();
-														currentMilestone = milestone;
+														currentMilestone = $state.snapshot(milestone);
 														showEditMilestoneModal = true;
 													}}
 												/>

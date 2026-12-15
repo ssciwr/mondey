@@ -36,8 +36,7 @@ let currentMilestoneImageId: number | null = $state(null as number | null);
 let showDeleteMilestoneImageModal: boolean = $state(false);
 let showMilestoneExpectedAgeModal: boolean = $state(false);
 
-// Keep the selected group local until save. `milestone` belongs to the shared store, so binding
-// the select directly to it would make a canceled edit persist in frontend state.
+// Keep the original group to detect moves when saving the draft.
 let initialGroupId: number | null = null;
 let selectedGroupId: number | null = $state(null);
 let wasOpen = false;
