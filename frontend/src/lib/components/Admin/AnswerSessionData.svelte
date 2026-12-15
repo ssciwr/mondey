@@ -8,7 +8,6 @@ import {
 	Card,
 	Checkbox,
 	Label,
-	Modal,
 	Select,
 	type SelectOptionType,
 	Spinner,
@@ -22,6 +21,7 @@ import {
 import {
 	ChartPieOutline,
 	CheckCircleOutline,
+	ChevronDownOutline,
 	ExclamationCircleOutline,
 	FileImportSolid,
 	RefreshOutline,
@@ -242,172 +242,32 @@ function sessionStatus(state: string | undefined) {
 	return `${status} (${source})`;
 }
 
-onMount(async () => {
-	await Promise.all([
-		refreshMilestoneAnswerSessions(),
-		refreshResearchGroups(),
-	]);
-});
+onMount(refreshMilestoneAnswerSessions);
 </script>
 
 <Card class="my-5 w-full" size="xl">
     <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
-        {i18n.tr.admin.importData}
+        {i18n.tr.admin.milestoneAnswerSessions}
     </h3>
-    <div class="space-y-4">
-        {#if successfulImport}
-            <Alert color="green">
-                <CheckCircleOutline class="inline" />&nbsp;
-                {#if importResult.childrenImported > 0}
-                    {importResult.childrenImported} {i18n.tr.admin.importSuccessfulChildren}
-                {:else}
-                    {i18n.tr.admin.importSuccessful}
-                {/if}
-            </Alert>
-        {:else}
-            <div class="space-y-4">
-                <p>{i18n.tr.admin.selectFileToImport}</p>
-
-                <!-- Data File Upload -->
-                <div>
-                    <label id="data-csv-label" for="data-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                        {i18n.tr.admin.dataCsvFile || translationIds.admin.dataCsvFile}
-                    </label>
-                    <div class="flex items-center space-x-2">
-                        <Button
-                                class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
-                                disabled={isUploading}
-                                onclick={() => dataFileInputRef?.click()}
-                                aria-describedby="data-csv-label"
-                        >
-                            <FileImportSolid />
-                            {dataFile ? dataFile.name : i18n.tr.admin.chooseDataFile || translationIds.admin.chooseDataFile}
-                        </Button>
-                        <input
-                                type="file"
-                                accept=".csv"
-                                bind:this={dataFileInputRef}
-                                id="data-csv-file-input"
-                                onchange={handleDataFileChange}
-                                disabled={isUploading}
-                                data-testid="data-csv-file-input"
-                                class="hidden"
-                        />
-                        {#if dataFile}
-                            <CheckCircleOutline class="text-green-500" />
-                        {/if}
-                    </div>
-                </div>
-
-                <!-- Labels File Upload -->
-                <div>
-                    <label id="labels-csv-label" for="labels-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                        {i18n.tr.admin.labelsCsvFile || translationIds.admin.labelsCsvFile}
-                    </label>
-                    <div class="flex items-center space-x-2">
-                        <Button
-                                class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
-                                disabled={isUploading}
-                                onclick={() => labelsFileInputRef?.click()}
-                                aria-describedby="labels-csv-label"
-                        >
-                            <FileImportSolid />
-                            {labelsFile ? labelsFile.name : i18n.tr.admin.chooseLabelsFile || translationIds.admin.chooseLabelsFile}
-                        </Button>
-                        <input
-                                type="file"
-                                accept=".csv"
-                                bind:this={labelsFileInputRef}
-                                id="labels-csv-file-input"
-                                onchange={handleLabelsFileChange}
-                                disabled={isUploading}
-                                data-testid="labels-csv-file-input"
-                                class="hidden"
-                        />
-                        {#if labelsFile}
-                            <CheckCircleOutline class="text-green-500" />
-                        {/if}
-                    </div>
-                </div>
-
-                <div>
-                    <Checkbox
-                        bind:checked={useResearchCode}
-                        disabled={researchCodeOptions.length === 0}
-                        onchange={() => { if (!useResearchCode) researchCode = ''; }}
-                    >
-                        {i18n.tr.registration.researchCode}
-                    </Checkbox>
-                    <Label class="mt-2 block">
-                        <Select
-                            items={researchCodeOptions}
-                            bind:value={researchCode}
-                            disabled={!useResearchCode}
-                            placeholder={i18n.tr.registration.selectPlaceholder}
-                            data-testid="import-research-code-select"
-                        />
-                    </Label>
-                </div>
-
-                <Button
-                    class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
-                    onclick={handleImport}
-                    disabled={!canImport}
-                    data-testid="import-data-button"
-                >
-                    <FileImportSolid class="me-2 h-5 w-5" />
-                    {i18n.tr.admin.importData}
-                </Button>
-
-                {#if (dataFile && !labelsFile) || (!dataFile && labelsFile)}
-                    <Alert color="yellow">
-                        <ExclamationCircleOutline class="inline" />&nbsp;{i18n.tr.admin.needToUploadBothFiles}
-                    </Alert>
-                {/if}
-            </div>
-        {/if}
-
-        {#if isUploading}
-            <div class="flex items-center space-x-2">
-                <Spinner size="6" class="text-blue-600"/>
-                <span>{i18n.tr.admin.uploading}</span>
-            </div>
-        {/if}
-
-        {#if showImportResult && importResult.error}
-            <div>
-                <Alert color="red" dismissable>
-                    {i18n.tr.admin.importFailed}
-                </Alert>
-            </div>
-        {/if}
+    {#if stats_out_of_date}
+        <Alert color="red">{i18n.tr.admin.statisticsNeedUpdating}</Alert>
+    {/if}
+    <div class="grid sm:justify-items-start my-3">
+        <Button onclick={() => {show_update_stats_modal = true;}} data-testid="fullStatsUpdate">
+            <RefreshOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.recalculateAllStatistics}
+        </Button>
     </div>
-</Card>
-
-<Card class="my-5 w-full" size="xl">
-<h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">
-    {i18n.tr.admin.data}
-</h3>
-{#if stats_out_of_date}
-    <Alert color="red">{i18n.tr.admin.statisticsNeedUpdating}</Alert>
-{/if}
-<div class="grid sm:justify-items-start my-3">
-    <Button onclick={() => {show_update_stats_modal = true;}} data-testid="fullStatsUpdate">
-        <RefreshOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.recalculateAllStatistics}
-    </Button>
-</div>
-<p class="text-sm text-gray-700 dark:text-gray-300">{i18n.tr.admin.suspiciousSessionNote}</p>
-<div class="my-4 flex flex-wrap gap-3">
-<Checkbox checked={show_suspicious_only} onchange={() => updateView({ suspicious: show_suspicious_only ? 0 : null }, true)}>
-    {i18n.tr.admin.showSuspiciousOnly}
-</Checkbox>
-<Checkbox checked={show_completed_only} onchange={() => updateView({ completed: show_completed_only ? 0 : null }, true)}>
-    {i18n.tr.admin.showCompletedOnly}
-</Checkbox>
-</div>
-<div class="overflow-auto">
-    <Table class="w-full [&_th]:px-3 [&_td]:px-3">
-        <TableHead class="text-gray-800 dark:text-gray-100">
+    <p class="text-sm text-gray-700 dark:text-gray-300">{i18n.tr.admin.suspiciousSessionNote}</p>
+    <div class="my-4 flex flex-wrap gap-3">
+        <Checkbox checked={show_suspicious_only} onchange={() => updateView({ suspicious: show_suspicious_only ? 0 : null }, true)}>
+            {i18n.tr.admin.showSuspiciousOnly}
+        </Checkbox>
+        <Checkbox checked={show_completed_only} onchange={() => updateView({ completed: show_completed_only ? 0 : null }, true)}>
+            {i18n.tr.admin.showCompletedOnly}
+        </Checkbox>
+    </div>
+    <Table classes={{ div: "max-h-[60vh] overflow-auto" }} class="w-full [&_th]:px-3 [&_td]:px-3">
+        <TableHead class="sticky top-0 z-20 text-gray-800 dark:text-gray-100">
             <TableHeadCell class="sticky left-0 z-10 max-sm:px-2 bg-gray-100 dark:bg-gray-700">ID</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.date}</TableHeadCell>
             <TableHeadCell>{i18n.tr.admin.completed}</TableHeadCell>
@@ -439,18 +299,161 @@ onMount(async () => {
                             </span>
                         </TableBodyCell>
                         <TableBodyCell>
-                            <Button onclick={() => {if(answer_session.id) {current_answer_session_id=answer_session.id;
-                        show_analysis_modal=true;}}} data-testid={`analyze-${answer_session.id}`}>
-                                <ChartPieOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.analyze}</Button>
+                            <Button onclick={() => {
+                                if (answer_session.id) {
+                                    current_answer_session_id = answer_session.id;
+                                    show_analysis_modal = true;
+                                }
+                            }} data-testid={`analyze-${answer_session.id}`}>
+                                <ChartPieOutline class="me-2 h-5 w-5"/>{i18n.tr.admin.analyze}
+                            </Button>
                         </TableBodyCell>
                     </TableBodyRow>
                 {/if}
             {/each}
         </TableBody>
     </Table>
-</div>
 </Card>
 
+<Card class="my-5 w-full p-0 sm:p-0" size="xl">
+    <details class="group" ontoggle={(event) => {
+        if (event.currentTarget.open && !researchCodeOptions.length) void refreshResearchGroups();
+    }}>
+        <summary class="flex cursor-pointer items-center gap-3 rounded-lg p-5 text-lg font-medium text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-gray-700">
+            <FileImportSolid class="size-5 text-primary-800 dark:text-primary-200" />
+            {i18n.tr.admin.importData} (CSV)
+            <ChevronDownOutline class="ms-auto size-5 group-open:rotate-180" />
+        </summary>
+        <div class="space-y-4 px-5 pb-5">
+            {#if successfulImport}
+                <Alert color="green">
+                    <CheckCircleOutline class="inline" />&nbsp;
+                    {#if importResult.childrenImported > 0}
+                        {importResult.childrenImported} {i18n.tr.admin.importSuccessfulChildren}
+                    {:else}
+                        {i18n.tr.admin.importSuccessful}
+                    {/if}
+                </Alert>
+            {:else}
+                <div class="space-y-4">
+                    <p>{i18n.tr.admin.selectFileToImport}</p>
+
+                    <!-- Data File Upload -->
+                    <div>
+                        <label id="data-csv-label" for="data-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                            {i18n.tr.admin.dataCsvFile || translationIds.admin.dataCsvFile}
+                        </label>
+                        <div class="flex items-center space-x-2">
+                            <Button
+                                    class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
+                                    disabled={isUploading}
+                                    onclick={() => dataFileInputRef?.click()}
+                                    aria-describedby="data-csv-label"
+                            >
+                                <FileImportSolid />
+                                {dataFile ? dataFile.name : i18n.tr.admin.chooseDataFile || translationIds.admin.chooseDataFile}
+                            </Button>
+                            <input
+                                    type="file"
+                                    accept=".csv"
+                                    bind:this={dataFileInputRef}
+                                    id="data-csv-file-input"
+                                    onchange={handleDataFileChange}
+                                    disabled={isUploading}
+                                    data-testid="data-csv-file-input"
+                                    class="hidden"
+                            />
+                            {#if dataFile}
+                                <CheckCircleOutline class="text-green-500" />
+                            {/if}
+                        </div>
+                    </div>
+
+                    <!-- Labels File Upload -->
+                    <div>
+                        <label id="labels-csv-label" for="labels-csv-file-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+                            {i18n.tr.admin.labelsCsvFile || translationIds.admin.labelsCsvFile}
+                        </label>
+                        <div class="flex items-center space-x-2">
+                            <Button
+                                    class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
+                                    disabled={isUploading}
+                                    onclick={() => labelsFileInputRef?.click()}
+                                    aria-describedby="labels-csv-label"
+                            >
+                                <FileImportSolid />
+                                {labelsFile ? labelsFile.name : i18n.tr.admin.chooseLabelsFile || translationIds.admin.chooseLabelsFile}
+                            </Button>
+                            <input
+                                    type="file"
+                                    accept=".csv"
+                                    bind:this={labelsFileInputRef}
+                                    id="labels-csv-file-input"
+                                    onchange={handleLabelsFileChange}
+                                    disabled={isUploading}
+                                    data-testid="labels-csv-file-input"
+                                    class="hidden"
+                            />
+                            {#if labelsFile}
+                                <CheckCircleOutline class="text-green-500" />
+                            {/if}
+                        </div>
+                    </div>
+
+                    <div>
+                        <Checkbox
+                            bind:checked={useResearchCode}
+                            disabled={researchCodeOptions.length === 0}
+                            onchange={() => { if (!useResearchCode) researchCode = ''; }}
+                        >
+                            {i18n.tr.registration.researchCode}
+                        </Checkbox>
+                        <Label class="mt-2 block">
+                            <Select
+                                items={researchCodeOptions}
+                                bind:value={researchCode}
+                                disabled={!useResearchCode}
+                                placeholder={i18n.tr.registration.selectPlaceholder}
+                                data-testid="import-research-code-select"
+                            />
+                        </Label>
+                    </div>
+
+                    <Button
+                        class={`${buttonClasses.primary} max-sm:min-w-0 max-sm:flex-1 wrap-anywhere`}
+                        onclick={handleImport}
+                        disabled={!canImport}
+                        data-testid="import-data-button"
+                    >
+                        <FileImportSolid class="me-2 h-5 w-5" />
+                        {i18n.tr.admin.importData}
+                    </Button>
+
+                    {#if (dataFile && !labelsFile) || (!dataFile && labelsFile)}
+                        <Alert color="yellow">
+                            <ExclamationCircleOutline class="inline" />&nbsp;{i18n.tr.admin.needToUploadBothFiles}
+                        </Alert>
+                    {/if}
+                </div>
+            {/if}
+
+            {#if isUploading}
+                <div class="flex items-center space-x-2">
+                    <Spinner size="6" class="text-blue-600"/>
+                    <span>{i18n.tr.admin.uploading}</span>
+                </div>
+            {/if}
+
+            {#if showImportResult && importResult.error}
+                <div>
+                    <Alert color="red" dismissable>
+                        {i18n.tr.admin.importFailed}
+                    </Alert>
+                </div>
+            {/if}
+        </div>
+    </details>
+</Card>
 
 {#key current_answer_session_id}
     <AnswerSessionAnalysisModal answer_session_id={current_answer_session_id} bind:open={show_analysis_modal}
