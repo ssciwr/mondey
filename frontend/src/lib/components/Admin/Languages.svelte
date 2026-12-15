@@ -3,7 +3,6 @@
 <script lang="ts">
 import type { SelectOptionType } from "flowbite-svelte";
 import {
-	Card,
 	Select,
 	Table,
 	TableBody,
@@ -19,11 +18,11 @@ import DeleteButton from "#lib/components/Admin/DeleteButton.svelte";
 import DeleteModal from "#lib/components/DeleteModal.svelte";
 import { i18n } from "#lib/i18n.svelte.ts";
 
-const langCodes = ISO6391.getAllCodes();
-const langNames = ISO6391.getAllNativeNames();
-const langItems = langCodes.map((k, i) => {
-	return { value: k, name: langNames[i] };
-}) as SelectOptionType<string>[];
+const langItems: SelectOptionType<string>[] = $derived(
+	ISO6391.getAllCodes()
+		.filter((code) => !i18n.locales.includes(code))
+		.map((code) => ({ value: code, name: ISO6391.getNativeName(code) })),
+);
 
 let selectedLangId: string = $state("");
 let currentLanguageId: string = $state("");
@@ -36,7 +35,7 @@ async function createLanguageAndUpdateLanguages() {
 	if (error) {
 		console.log(error);
 	} else {
-		console.log(data);
+		selectedLangId = "";
 		await i18n.load();
 	}
 }
@@ -48,14 +47,23 @@ async function deleteLanguageAndUpdateLanguages() {
 	if (error) {
 		console.log(error);
 	} else {
-		console.log(data);
+		selectedLangId = "";
 		await i18n.load();
 	}
 }
 </script>
 
 <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.languages}</h3>
-<Table>
+<div class="mb-4 grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+	<Select
+		items={langItems}
+		bind:value={selectedLangId}
+		aria-label={i18n.tr.admin.selectLanguage}
+		placeholder={i18n.tr.admin.selectLanguage}
+	/>
+	<AddButton onclick={createLanguageAndUpdateLanguages} disabled={!selectedLangId} />
+</div>
+<Table class="[&_th]:px-2 [&_td]:px-2">
 	<TableHead>
 		<TableHeadCell>Code (ISO 639-1)</TableHeadCell>
 		<TableHeadCell>Name</TableHeadCell>
@@ -82,20 +90,6 @@ async function deleteLanguageAndUpdateLanguages() {
 				</TableBodyCell>
 			</TableBodyRow>
 		{/each}
-		<TableBodyRow>
-			<TableBodyCell></TableBodyCell>
-			<TableBodyCell>
-				<Select
-					class="mt-2"
-					items={langItems}
-					bind:value={selectedLangId}
-					placeholder="Select a language..."
-				/>
-			</TableBodyCell>
-			<TableBodyCell>
-				<AddButton onclick={createLanguageAndUpdateLanguages} disabled={selectedLangId === ''} />
-			</TableBodyCell>
-		</TableBodyRow>
 	</TableBody>
 </Table>
 
