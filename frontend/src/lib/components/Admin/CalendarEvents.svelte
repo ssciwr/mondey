@@ -285,15 +285,12 @@ onMount(() => {
 	</div>
 {/if}
 
-<Modal bind:open={showEditModal} size="lg" outsideclose={false}>
-	<form onsubmit={(event) => {
+<Modal bind:open={showEditModal} size="lg" outsideclose={false}
+	title={currentCalendarEvent ? i18n.tr.admin.editCalendarEvent : i18n.tr.admin.addCalendarEvent}>
+	<form id="calendar-event-form" onsubmit={(event) => {
 		event.preventDefault();
 		saveCalendarEvent();
 	}}>
-		<h3 class="text-xl font-semibold mb-4">
-			{currentCalendarEvent ? i18n.tr.admin.editCalendarEvent : i18n.tr.admin.addCalendarEvent}
-		</h3>
-
 		<div class="space-y-4">
 			<div>
 				<Label for="title" class="mb-2">{i18n.tr.admin.title}</Label>
@@ -332,16 +329,15 @@ onMount(() => {
 				/>
 			</div>
 		</div>
-
-		<div class="flex flex-wrap justify-end gap-2 mt-6 max-sm:flex-col">
-			<Button color="alternative" onclick={() => (showEditModal = false)}>
-				{i18n.tr.admin.cancel}
-			</Button>
-			<Button type="submit" disabled={saving}>
-				{currentCalendarEvent ? i18n.tr.admin.saveChanges : i18n.tr.admin.add}
-			</Button>
-		</div>
 	</form>
+	{#snippet footer()}
+		<Button type="submit" form="calendar-event-form" disabled={saving}>
+			{currentCalendarEvent ? i18n.tr.admin.saveChanges : i18n.tr.admin.add}
+		</Button>
+		<Button color="alternative" onclick={() => (showEditModal = false)}>
+			{i18n.tr.admin.cancel}
+		</Button>
+	{/snippet}
 </Modal>
 
 <DeleteModal
