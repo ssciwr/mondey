@@ -234,6 +234,7 @@ export const translationIds = {
 		edit: "Bearbeiten",
 		delete: "Löschen",
 		reorder: "Neu ordnen",
+		reorderHint: "Einträge ziehen, um die Reihenfolge zu ändern.",
 		deleteAreYouSure: "Möchten Sie dies wirklich löschen?",
 		yes: "Ja",
 		no: "Nein",

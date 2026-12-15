@@ -2,6 +2,7 @@
 
 <script lang="ts">
 import { Modal } from "flowbite-svelte";
+import DotsVerticalOutline from "flowbite-svelte-icons/DotsVerticalOutline.svelte";
 import type { DndEvent } from "svelte-dnd-action";
 import { dndzone } from "svelte-dnd-action";
 import { flip } from "svelte/animate";
@@ -45,11 +46,15 @@ async function post() {
 </script>
 
 <Modal title={i18n.tr.admin.reorder} bind:open autoclose size="lg">
+    <p>{i18n.tr.admin.reorderHint}</p>
     <section use:dndzone="{{items, flipDurationMs}}" onconsider={handleDnd} onfinalize={handleDnd}>
         {#each items as item(item.id)}
             <div animate:flip="{{duration: flipDurationMs}}"
-                 class="border border m-2 p-2 px-4 rounded-lg shadow-sm hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700">
-                {item.text}
+                 class="flex cursor-grab items-center gap-2 border m-2 p-2 px-4 rounded-lg shadow-sm hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:hover:bg-gray-700">
+                <span class="flex shrink-0 -space-x-3" aria-hidden="true">
+                    <DotsVerticalOutline size="sm"/><DotsVerticalOutline size="sm"/>
+                </span>
+                <span class="wrap-anywhere">{item.text}</span>
             </div>
         {/each}
     </section>
