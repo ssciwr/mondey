@@ -1,7 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-import { Card, Toggle } from "flowbite-svelte";
+import { Button, Card, Spinner, Toggle } from "flowbite-svelte";
 import { CheckCircleOutline } from "flowbite-svelte-icons";
 import { onMount } from "svelte";
 import {
@@ -27,46 +27,49 @@ let adminSettings: FeedbackSettings = $state({
 });
 
 let loading: boolean = $state(true);
-let error: string | null = $state(null);
+let loadFailed = $state(false);
+let saving = $state(false);
+let failedUpdate = $state<{
+	field: keyof FeedbackSettings;
+	value: boolean;
+} | null>(null);
 let showSuccessMessage: boolean = $state(false);
 let successTimeout: NodeJS.Timeout | null = $state(null);
 
 // Load admin settings on component mount
-onMount(async () => {
-	await loadAdminSettings();
+onMount(() => {
+	void loadAdminSettings();
+	return () => {
+		if (successTimeout) clearTimeout(successTimeout);
+	};
 });
 
 async function loadAdminSettings() {
+	loading = true;
 	try {
-		loading = true;
-		error = null;
-
-		const response = await getAdminSettings();
-		if (!response.data) {
-			throw new Error("No data received from API");
-		}
-		adminSettings = response.data;
-	} catch (e) {
-		error = e instanceof Error ? e.message : "Failed to load admin settings"; // catches the error above if data missing
+		const { data } = await getAdminSettings({ throwOnError: true });
+		adminSettings = data;
+		loadFailed = false;
+	} catch {
+		loadFailed = true;
 	} finally {
 		loading = false;
 	}
 }
 
 async function updateSettings(field: keyof FeedbackSettings, value: boolean) {
+	if (saving) return;
+	saving = true;
+	showSuccessMessage = false;
+	failedUpdate = null;
+	const previous = adminSettings[field];
+	adminSettings[field] = value;
 	try {
-		error = null;
-		showSuccessMessage = false;
-
-		const response = await updateAdminSettings({
+		const { data } = await updateAdminSettings({
 			body: { [field]: value },
+			throwOnError: true,
 		});
-		if (!response.data) {
-			throw new Error("No data received from API");
-		}
-		const updatedSettings = response.data;
-		adminSettings = updatedSettings;
-
+		adminSettings = data;
 		showSuccessMessage = true;
 
 		if (successTimeout) {
@@ -75,59 +78,49 @@ async function updateSettings(field: keyof FeedbackSettings, value: boolean) {
 		successTimeout = setTimeout(() => {
 			showSuccessMessage = false;
 		}, 3000);
-	} catch (e) {
-		error = e instanceof Error ? e.message : "Failed to update admin settings";
-		adminSettings[field] = !value;
+	} catch {
+		adminSettings[field] = previous;
+		failedUpdate = { field, value };
+	} finally {
+		saving = false;
 	}
 }
 </script>
 
+{#snippet setting(field: keyof FeedbackSettings, label: string)}
+    {@const dependent = field !== "hide_all_feedback"}
+    {@const hidden = dependent && adminSettings.hide_all_feedback}
+    {@const id = field.replaceAll("_", "-")}
+    <div class="flex items-center justify-between gap-3">
+        <label for={id} class="text-sm font-medium text-gray-900 dark:text-white">{label}</label>
+        <Toggle {id} checked={hidden || adminSettings[field]} disabled={saving || hidden}
+            onchange={(e) => updateSettings(field, (e.target as HTMLInputElement).checked)} />
+    </div>
+{/snippet}
+
 <h3 class="mb-3 text-xl font-medium text-gray-900 dark:text-white">{i18n.tr.admin.feedbackConfiguration}</h3>
 
 {#if loading}
-    <p class="text-gray-500">Loading settings...</p>
-{:else if error}
-    <div class="mb-4 p-4 text-red-800 bg-red-100 rounded-lg dark:bg-red-900 dark:text-red-300">
-        {error}
+    <Spinner />
+{:else if loadFailed}
+    <div role="alert" class="flex flex-wrap items-center gap-3 text-red-800 dark:text-red-300">
+        {i18n.tr.admin.feedbackLoadError}
+        <Button color="alternative" onclick={loadAdminSettings}>{i18n.tr.admin.userRetry}</Button>
     </div>
 {:else}
     <Card class="max-w-lg">
-        <div class="space-y-4">
-            <div class="flex items-center justify-between">
-                <label for="hide-milestone-feedback" class="text-sm font-medium text-gray-900 dark:text-white">
-                   {i18n.tr.admin.hideMilestoneFeedback}
-                </label>
-                <Toggle
-                    id="hide-milestone-feedback"
-                    checked={adminSettings.hide_all_feedback || adminSettings.hide_milestone_feedback}
-                    disabled={adminSettings.hide_all_feedback}
-                    onchange={(e) => updateSettings('hide_milestone_feedback', (e.target as HTMLInputElement).checked)}
-                />
-            </div>
-
-            <div class="flex items-center justify-between">
-                <label for="hide-milestone-group-feedback" class="text-sm font-medium text-gray-900 dark:text-white">
-                    {i18n.tr.admin.hideMilestoneGroupFeedback}
-                </label>
-                <Toggle
-                    id="hide-milestone-group-feedback"
-                    checked={adminSettings.hide_all_feedback || adminSettings.hide_milestone_group_feedback}
-                    disabled={adminSettings.hide_all_feedback}
-                    onchange={(e) => updateSettings('hide_milestone_group_feedback', (e.target as HTMLInputElement).checked)}
-                />
-            </div>
-
-            <div class="flex items-center justify-between">
-                <label for="hide-all-feedback" class="text-sm font-medium text-gray-900 dark:text-white">
-                    {i18n.tr.admin.hideAllFeedback}
-                </label>
-                <Toggle
-                    id="hide-all-feedback"
-                    bind:checked={adminSettings.hide_all_feedback}
-                    onchange={(e) => updateSettings('hide_all_feedback', (e.target as HTMLInputElement).checked)}
-                />
-            </div>
+        {@render setting("hide_all_feedback", i18n.tr.admin.hideAllFeedback)}
+        <div class="mt-4 space-y-4 border-s-2 border-gray-200 ps-4 dark:border-gray-600">
+            {@render setting("hide_milestone_feedback", i18n.tr.admin.hideMilestoneFeedback)}
+            {@render setting("hide_milestone_group_feedback", i18n.tr.admin.hideMilestoneGroupFeedback)}
         </div>
+        {#if failedUpdate}
+            {@const retry = failedUpdate}
+            <div role="alert" class="mt-4 flex flex-wrap items-center gap-3 text-red-800 dark:text-red-300">
+                {i18n.tr.admin.unableToSave}
+                <Button color="alternative" onclick={() => updateSettings(retry.field, retry.value)}>{i18n.tr.admin.userRetry}</Button>
+            </div>
+        {/if}
 
         {#if showSuccessMessage}
             <div class="mt-4 p-3 text-green-800 bg-green-100 rounded-lg border border-green-200 dark:bg-green-900 dark:text-green-300 dark:border-green-800">
