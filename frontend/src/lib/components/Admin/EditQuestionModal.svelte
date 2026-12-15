@@ -16,6 +16,8 @@ import {
 	Textarea,
 } from "flowbite-svelte";
 import {
+	createChildQuestion,
+	createUserQuestion,
 	updateChildQuestion,
 	updateUserQuestion,
 } from "#lib/client/sdk.gen.ts";
@@ -59,25 +61,9 @@ let options = $derived.by(() => {
 			})),
 	);
 });
-let update: any;
-let refresh: any;
-let questionsStore: typeof userQuestions | typeof childQuestions =
-	$state(userQuestions);
-
-if (kind === "user") {
-	update = updateUserQuestion;
-	refresh = userQuestions.refresh;
-	questionsStore = userQuestions;
-} else if (kind === "child") {
-	update = updateChildQuestion;
-	refresh = childQuestions.refresh;
-	questionsStore = childQuestions;
-} else {
-	console.log(
-		"Error, kind must be either 'user' or 'child', currently is: ",
-		kind,
-	);
-}
+const questionsStore = $derived(
+	kind === "user" ? userQuestions : childQuestions,
+);
 
 const inputTypes: Array<SelectOptionType<string>> = [
 	{ value: "textarea", name: "Text" },
@@ -165,19 +151,20 @@ async function saveChanges() {
 		question.depends_on_question_id = null;
 		question.show_if_answer = "";
 	}
-	const { data, error } = await update({
-		body: question,
-	});
-	if (error) {
-		console.log(error);
-	} else {
-		console.log(data);
-		await refresh();
+	const create = kind === "user" ? createUserQuestion : createChildQuestion;
+	const update = kind === "user" ? updateUserQuestion : updateChildQuestion;
+	const { data } = await (question.id ? update : create)({ body: question });
+	if (!data) {
+		saveFailed = true;
+		return;
 	}
+	await questionsStore.refresh();
+	open = false;
 }
+let saveFailed = $state(false);
 </script>
 
-<Modal title="Edit user question" bind:open autoclose outsideclose={false}>
+<Modal title="Edit user question" bind:open outsideclose={false}>
 	{#if question && question.text}
 		<div>
 			<div class="flex flex-row items-center">
@@ -322,7 +309,8 @@ async function saveChanges() {
 		</div>
 	{/if}
 	{#snippet footer()}
+		{#if saveFailed}<p role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</p>{/if}
 		<SaveButton onclick={saveChanges} />
-		<CancelButton />
+		<CancelButton onclick={() => {open = false;}} />
 	{/snippet}
 </Modal>

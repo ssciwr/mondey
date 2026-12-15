@@ -66,7 +66,7 @@ function applyChangesToMilestone() {
 </script>
 
 <Modal title={i18n.tr.admin.expectedAgeData} bind:open size="lg">
-	{#if scoreCollection}
+	{#if milestone}
 		<div class="py-1">
 			<Label>{i18n.tr.admin.expectedAge}</Label>
             <IntegerInput bind:value={expected_age_months}/>
@@ -79,6 +79,7 @@ function applyChangesToMilestone() {
             <Label>{i18n.tr.admin.maxRelevantAge}</Label>
             <IntegerInput bind:value={relevant_age_max} min={Math.max(relevant_age_min, expected_age_months)}/>
         </div>
+		{#if scoreCollection}
 		{#key expected_age_months}
 			{#key relevant_age_min}
                 {#key relevant_age_max}
@@ -86,6 +87,7 @@ function applyChangesToMilestone() {
                 {/key}
 			{/key}
 		{/key}
+		{/if}
 	{/if}
 	{#snippet footer()}
 		<SaveButton onclick={applyChangesToMilestone} disabled={!valid}/>

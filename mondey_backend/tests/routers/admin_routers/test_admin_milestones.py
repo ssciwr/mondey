@@ -28,6 +28,36 @@ def test_get_milestone_groups(
     assert response.json() == [milestone_group_admin2, milestone_group_admin1]
 
 
+def test_create_group_and_milestone_with_translations(admin_client: TestClient):
+    draft = {"id": 0, "order": 0, "text": {"de": {"title": "Gruppe"}}, "milestones": []}
+    response = admin_client.post("/admin/milestone-groups/", json=draft)
+    assert response.status_code == 200
+    group = response.json()
+    assert group["text"]["de"]["title"] == "Gruppe"
+    assert group["text"]["de"]["group_id"] == group["id"] > 0
+    assert group["text"]["en"]["title"] == ""
+
+    response = admin_client.post(
+        f"/admin/milestones/{group['id']}",
+        json={
+            "id": 0,
+            "group_id": group["id"],
+            "order": 0,
+            "name": "new",
+            "expected_age_months": 15,
+            "relevant_age_min": 6,
+            "relevant_age_max": 18,
+            "text": {"de": {"title": "Meilenstein"}},
+            "images": [],
+        },
+    )
+    assert response.status_code == 200
+    milestone = response.json()
+    assert milestone["expected_age_months"] == 15
+    assert milestone["text"]["de"]["title"] == "Meilenstein"
+    assert milestone["text"]["de"]["milestone_id"] == milestone["id"] > 0
+
+
 def test_post_milestone_group(admin_client: TestClient):
     response = admin_client.post("/admin/milestone-groups/")
     assert response.status_code == 200

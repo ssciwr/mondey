@@ -4,6 +4,7 @@
 import { Label, Modal } from "flowbite-svelte";
 import { onMount } from "svelte";
 import {
+	createMilestoneGroupAdmin,
 	updateMilestoneGroupAdmin,
 	uploadMilestoneGroupImage,
 } from "#lib/client/sdk.gen.ts";
@@ -33,7 +34,7 @@ const textKeys = ["title", "desc"] as Array<
 >;
 
 onMount(() => {
-	if (milestoneGroup) {
+	if (milestoneGroup?.id) {
 		image = milestoneGroupImageUrl(milestoneGroup.id);
 	}
 });
@@ -49,23 +50,30 @@ export async function saveChanges() {
 	if (!milestoneGroup) {
 		return;
 	}
-	const { data, error } = await updateMilestoneGroupAdmin({
-		body: milestoneGroup,
-	});
-	if (error) {
-		console.log(error);
-	} else {
-		console.log(data);
-		if (files && files.length > 0) {
-			await uploadMilestoneGroupImage({
-				body: { file: files[0] },
-				path: { milestone_group_id: milestoneGroup.id },
-			});
-			await reloadImg(milestoneGroupImageUrl(milestoneGroup.id));
-		}
-		await milestoneGroups.refresh();
+	const persist = milestoneGroup.id
+		? updateMilestoneGroupAdmin
+		: createMilestoneGroupAdmin;
+	const { data } = await persist({ body: milestoneGroup });
+	if (!data) {
+		saveFailed = true;
+		return;
 	}
+	Object.assign(milestoneGroup, data);
+	await milestoneGroups.refresh();
+	if (files?.length) {
+		const { error } = await uploadMilestoneGroupImage({
+			body: { file: files[0] },
+			path: { milestone_group_id: milestoneGroup.id },
+		});
+		if (error) {
+			saveFailed = true;
+			return;
+		}
+		await reloadImg(milestoneGroupImageUrl(milestoneGroup.id));
+	}
+	open = false;
 }
+let saveFailed = $state(false);
 </script>
 
 <Modal title={i18n.tr.admin.edit} bind:open size="xl">
@@ -84,7 +92,7 @@ export async function saveChanges() {
 		<div>
 			<Label for="img_upload" class="pb-2">{i18n.tr.admin.image}</Label>
 			<div class="flex flex-row">
-				<img src={image} width="48" height="48" alt="MilestoneGroup" class="mx-2" />
+				{#if image}<img src={image} width="48" height="48" alt="" class="mx-2" />{/if}
 				<ImageFileUpload
 					bind:files
 					bind:image
@@ -93,7 +101,8 @@ export async function saveChanges() {
 		</div>
 	{/if}
 	{#snippet footer()}
-		<SaveButton onclick={() => {open = false; return saveChanges();}}/>
+		{#if saveFailed}<p role="alert" class="text-red-800 dark:text-red-300">{i18n.tr.admin.unableToSave}</p>{/if}
+		<SaveButton onclick={saveChanges}/>
 		<CancelButton onclick={() => {open = false;}}/>
 	{/snippet}
 </Modal>

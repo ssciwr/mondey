@@ -2357,11 +2357,23 @@ export type GetMilestoneGroupsAdminResponses = {
 export type GetMilestoneGroupsAdminResponse = GetMilestoneGroupsAdminResponses[keyof GetMilestoneGroupsAdminResponses];
 
 export type CreateMilestoneGroupAdminData = {
-    body?: never;
+    /**
+     * Draft
+     */
+    body?: MilestoneGroupAdmin | null;
     path?: never;
     query?: never;
     url: '/admin/milestone-groups/';
 };
+
+export type CreateMilestoneGroupAdminErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateMilestoneGroupAdminError = CreateMilestoneGroupAdminErrors[keyof CreateMilestoneGroupAdminErrors];
 
 export type CreateMilestoneGroupAdminResponses = {
     /**
@@ -2489,7 +2501,10 @@ export type UploadMilestoneGroupImageResponses = {
 };
 
 export type CreateMilestoneData = {
-    body?: never;
+    /**
+     * Draft
+     */
+    body?: MilestoneAdmin | null;
     path: {
         /**
          * Milestone Group Id
@@ -2837,11 +2852,23 @@ export type GetUserQuestionsAdminResponses = {
 export type GetUserQuestionsAdminResponse = GetUserQuestionsAdminResponses[keyof GetUserQuestionsAdminResponses];
 
 export type CreateUserQuestionData = {
-    body?: never;
+    /**
+     * Draft
+     */
+    body?: UserQuestionAdmin | null;
     path?: never;
     query?: never;
     url: '/admin/user-questions/';
 };
+
+export type CreateUserQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateUserQuestionError = CreateUserQuestionErrors[keyof CreateUserQuestionErrors];
 
 export type CreateUserQuestionResponses = {
     /**
@@ -2959,11 +2986,23 @@ export type GetChildQuestionsAdminResponses = {
 export type GetChildQuestionsAdminResponse = GetChildQuestionsAdminResponses[keyof GetChildQuestionsAdminResponses];
 
 export type CreateChildQuestionData = {
-    body?: never;
+    /**
+     * Draft
+     */
+    body?: ChildQuestionAdmin | null;
     path?: never;
     query?: never;
     url: '/admin/child-questions/';
 };
+
+export type CreateChildQuestionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateChildQuestionError = CreateChildQuestionErrors[keyof CreateChildQuestionErrors];
 
 export type CreateChildQuestionResponses = {
     /**
